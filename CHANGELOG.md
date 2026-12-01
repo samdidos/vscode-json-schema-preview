@@ -2,6 +2,18 @@
 
 All notable changes to the "json-schema-preview" extension will be documented in this file.
 
+## [0.23.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.22.0...v0.23.0) (2026-12-01)
+
+
+### Features
+
+* **migration:** report unsupported recursive reference keywords ([#304](https://github.com/samdidos/vscode-json-schema-preview/issues/304)) ([18bcb49](https://github.com/samdidos/vscode-json-schema-preview/commit/18bcb49f89334d232c15e11785a7c3e2fa4534b8))
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn past GHSA-ghv9-86vm-4v8m ([#309](https://github.com/samdidos/vscode-json-schema-preview/issues/309)) ([e49fe03](https://github.com/samdidos/vscode-json-schema-preview/commit/e49fe033210d3010077f6945ab5556ae71518b7b))
+
 ## [0.22.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.21.0...v0.22.0) (2026-11-26)
 
 
