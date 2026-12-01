@@ -328,10 +328,9 @@ function cmdMigrate(args: ParsedArgs, io: CliIO): CliResult {
   if ('fail' in loaded) { return loaded.fail; }
 
   const { schema, changes } = migrateSchema(loaded.schema, target);
-  if (args.flags.has('json')) { return jsonOut({ schema, changes }, EXIT.ok); }
-
   const notes = changes.filter(c => c.kind === 'note');
   const rewrites = changes.filter(c => c.kind !== 'note');
+  if (args.flags.has('json')) { return jsonOut({ schema, changes: rewrites, notes }, EXIT.ok); }
   const changeLog = (rewrites.length
     ? `${rewrites.length} change(s):\n${rewrites.map((c) => `  ${c.path || '(root)'}: ${c.change}`).join('\n')}\n`
     : notes.length ? 'No schema changes.\n' : 'No changes — schema already conforms to the target draft.\n')

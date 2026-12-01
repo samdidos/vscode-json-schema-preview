@@ -27,7 +27,7 @@ suite('[F22-FR-13] unsupported recursive references', () => {
         assert.deepStrictEqual(result.schema, input);
         assert.deepStrictEqual(result.changes, target === supported ? [] : [{
           path: `/${keyword}`, kind: 'note',
-          change: `${keyword} is not defined in ${target}; manual review required (left unchanged).`,
+          change: `${keyword} is not defined in ${target}; manual review required (left unchanged; pointer refers to migrated output).`,
         }]);
       });
     }
@@ -42,6 +42,36 @@ suite('[F22-FR-13] unsupported recursive references', () => {
     assert.deepStrictEqual(result.changes.map(c => c.path), ['/properties/a~1b~0c/allOf/0/$dynamicRef']);
     assert.deepStrictEqual(input.properties['a/b~c'].allOf[0], { $dynamicRef: '#node' });
   });
+
+  test('[F22-FR-08] visits dependency schemas after downgrade and skips property-name arrays', () => {
+    const input = { $schema: META_2019,
+      dependentSchemas: { 'a/b~c': { $recursiveRef: '#' } }, dependentRequired: { x: ['y'] } };
+    const before = JSON.stringify(input);
+    const result = migrateSchema(input, 'draft-07');
+    const notes = result.changes.filter(c => c.kind === 'note');
+    assert.deepStrictEqual(notes.map(c => c.path), ['/dependencies/a~1b~0c/$recursiveRef']);
+    assert.match(notes[0].change, /pointer refers to migrated output/);
+    assert.deepStrictEqual((result.schema as any).dependencies.x, ['y']);
+    assert.strictEqual(JSON.stringify(input), before);
+
+    const existing = migrateSchema({ $schema: META_07, dependencies: {
+      a: { $dynamicRef: '#node' }, names: ['$dynamicRef'],
+    } }, 'draft-07');
+    assert.deepStrictEqual(existing.changes.map(c => c.path), ['/dependencies/a/$dynamicRef']);
+  });
+
+  for (const [source, target, pointer] of [
+    [{ definitions: { X: { $recursiveRef: '#' } } }, '2020-12', '/$defs/X/$recursiveRef'],
+    [{ items: [{ $recursiveRef: '#' }] }, '2020-12', '/prefixItems/0/$recursiveRef'],
+    [{ dependencies: { a: { $dynamicRef: '#node' } } }, '2019-09', '/dependentSchemas/a/$dynamicRef'],
+  ] as const) {
+    test(`[F22-FR-13] labels renamed-container pointer ${pointer} as migrated output`, () => {
+      const result = migrateSchema(source, target);
+      const note = result.changes.find(c => c.kind === 'note')!;
+      assert.strictEqual(note.path, pointer);
+      assert.match(note.change, /pointer refers to migrated output/);
+    });
+  }
 });
 
 suite('[F22-FR-01][F22-FR-02][F22-NFR-01][F22-NFR-02] migrateSchema() — $schema meta-schema', () => {

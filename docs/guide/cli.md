@@ -63,13 +63,15 @@ jstk bundle api/root.schema.json > api.bundled.json
 
 ### `migrate <schema-file> --to <draft>`
 
-Unsupported recursive/dynamic reference keywords are left unchanged and listed
-on stderr for manual review. With `--json`, they are entries in `changes` with
-`kind: "note"`; notes do not count as schema rewrites. <!-- spec:F22-FR-13 -->
-
 Convert a schema between drafts (`2020-12`, `2019-09`, `draft-07`). The migrated
 schema is written to stdout and the list of changes to stderr, so stdout stays a
 clean, pipeable schema.
+
+Unsupported recursive/dynamic reference keywords are left unchanged and listed
+on stderr for manual review. Their pointers refer to the **migrated output**.
+With `--json`, advisory entries are in a separate `notes` array; `changes`
+contains only actual schema rewrites and stays empty for note-only results.
+<!-- spec:F22-FR-13 -->
 
 ```sh
 jstk migrate legacy.schema.json --to 2020-12 > modern.schema.json

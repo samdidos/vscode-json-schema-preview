@@ -48,7 +48,8 @@ untouched (the same conservative stance as F15's `unclassified`).
   `dependencies`.
 - **F22-FR-08** Transformation MUST recurse through every subschema position
   (`properties`, `patternProperties`, `$defs`/`definitions`,
-  `dependentSchemas`, `items`/`prefixItems`, `additionalProperties`/
+  `dependentSchemas`, schema-valued `dependencies` (excluding property-name
+  arrays), `items`/`prefixItems`, `additionalProperties`/
   `additionalItems`/`unevaluated*`, `allOf`/`anyOf`/`oneOf`, `not`/`if`/`then`/
   `else`/`contains`/`propertyNames`).
 - **F22-FR-09** A migration that changes no schema content MUST return no
@@ -61,7 +62,12 @@ untouched (the same conservative stance as F15's `unclassified`).
   and the need for manual review. This MUST apply at every subschema position
   in FR-08, never to instance data in `const`, `enum`, `default` or `examples`.
   Notes MUST NOT count as schema rewrites; both the command and CLI MUST
-  surface them, including when there are no schema changes.
+  surface them, including when there are no schema changes. Note pointers
+  MUST identify locations in the migrated output and be labelled as such.
+  CLI `--json` MUST return rewrites in `changes` and advisory entries in a
+  separate `notes` array, keeping `changes` empty for note-only results.
+  The command MUST use a compact count in its warning and offer a "Show details"
+  action that exposes every note without notification truncation.
 
 ### Command (VS Code)
 

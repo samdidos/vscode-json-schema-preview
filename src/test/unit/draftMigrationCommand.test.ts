@@ -41,9 +41,27 @@ suite('[F22-FR-11] migrateDraftCommand — migration output', () => {
     pickDraft('draft-07');
     await migrateDraftCommand()();
     assert.ok(vscode.window.showWarningMessage.calledWithMatch(/No schema changes.*Manual review required/s));
-    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/\/\$dynamicRef/));
+    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/1 unsupported keyword\./, 'Show details'));
+    assert.ok(!vscode.window.showWarningMessage.firstCall.args[0].includes('\n'));
     assert.ok(!vscode.workspace.openTextDocument.called);
     assert.ok(!vscode.window.showInformationMessage.calledWithMatch(/already conforms/));
+  });
+
+  test('[F22-FR-13] Show details preserves every note in a separate readable document', async () => {
+    const properties = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`field${i}`, { $dynamicRef: '#node' }]));
+    activate(JSON.stringify({ $schema: META_07, properties }));
+    pickDraft('draft-07');
+    const details = { languageId: 'plaintext' };
+    vscode.window.showWarningMessage.resolves('Show details');
+    vscode.workspace.openTextDocument.resolves(details as any);
+    await migrateDraftCommand()();
+    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/25 unsupported keywords\./, 'Show details'));
+    assert.ok(!vscode.window.showWarningMessage.firstCall.args[0].includes('\n'));
+    const arg = vscode.workspace.openTextDocument.firstCall.args[0];
+    assert.strictEqual(arg.language, 'plaintext');
+    assert.match(arg.content, /Pointers refer to the migrated output/);
+    for (let i = 0; i < 25; i++) { assert.ok(arg.content.includes(`/properties/field${i}/$dynamicRef`)); }
+    assert.ok(vscode.window.showTextDocument.calledWith(details, vscode.ViewColumn.Beside));
   });
 
   test('[F22-FR-13][F22-FR-12] notes do not inflate the rewrite count', async () => {

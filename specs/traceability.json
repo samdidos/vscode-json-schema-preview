@@ -2540,7 +2540,7 @@
         "src/DraftMigrationCommand.ts",
         "src/cli/cli.ts"
       ],
-      "note": "Unsupported recursive/dynamic keywords produce advisory notes with JSON Pointers; editor and CLI exclude notes from rewrite counts."
+      "note": "Preserve unsupported recursive/dynamic keywords and report migrated-output pointers at every schema position, including schema-valued dependencies; separate CLI JSON notes from rewrites and offer complete editor details behind a compact warning. Covered by migration, command and CLI tests."
     },
     "F22-NFR-01": {
       "status": "implemented",
