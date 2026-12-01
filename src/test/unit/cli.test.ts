@@ -288,6 +288,19 @@ const MODERN = JSON.stringify({
 });
 
 suite('[F27-FR-08] runCli migrate', () => {
+  test('[F22-FR-13] reports note-only migration in text and JSON without counting a rewrite', async () => {
+    const source = JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#', $dynamicRef: '#node' });
+    const text = await runCli(['migrate', 's.json', '--to', 'draft-07'], makeIO({ '/w/s.json': source }));
+    assert.strictEqual(text.code, EXIT.ok);
+    assert.deepStrictEqual(JSON.parse(text.stdout), JSON.parse(source));
+    assert.match(text.stderr, /No schema changes/);
+    assert.match(text.stderr, /Manual review required/);
+    assert.match(text.stderr, /\/\$dynamicRef/);
+    assert.doesNotMatch(text.stderr, /1 change|already conforms/);
+    const json = await runCli(['migrate', 's.json', '--to', 'draft-07', '--json'], makeIO({ '/w/s.json': source }));
+    assert.strictEqual(JSON.parse(json.stdout).changes[0].kind, 'note');
+  });
+
   test('emits the migrated schema on stdout and the change list on stderr', async () => {
     const r = await runCli(['migrate', 's.json', '--to', 'draft-07'], makeIO({ '/w/s.json': MODERN }));
     assert.strictEqual(r.code, EXIT.ok);

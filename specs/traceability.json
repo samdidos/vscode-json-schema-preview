@@ -2533,6 +2533,15 @@
       ],
       "note": "reports change count / already-conforms"
     },
+    "F22-FR-13": {
+      "status": "implemented",
+      "impl": [
+        "src/draftMigration.ts",
+        "src/DraftMigrationCommand.ts",
+        "src/cli/cli.ts"
+      ],
+      "note": "Unsupported recursive/dynamic keywords produce advisory notes with JSON Pointers; editor and CLI exclude notes from rewrite counts."
+    },
     "F22-NFR-01": {
       "status": "implemented",
       "impl": [

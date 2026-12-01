@@ -84,7 +84,7 @@ that starts *after* that:
 | **Diff & compatibility verdict** | Classifies every change as breaking or not, against Git `HEAD`, a file or a URL — with a CodeLens showing the count while you edit. |
 | **CI gate** | The same verdict headlessly: `npx json-schema-toolkit diff old.json new.json --check --strict`. |
 | **Refactor** | Extract a subschema to `$defs`, inline a `$ref`, rename a definition across every reference, find all references, and delete definitions nothing uses. |
-| **Draft migration** | Convert between draft-07, 2019-09 and 2020-12. |
+| **Draft migration** | Convert between draft-07, 2019-09 and 2020-12, with manual-review notes for unsupported recursive reference keywords. |
 
 <!-- spec:F06,F16,F18 -->
 ### Generate

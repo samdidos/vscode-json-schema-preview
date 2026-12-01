@@ -14,6 +14,36 @@ const META_2020 = 'https://json-schema.org/draft/2020-12/schema';
 const META_2019 = 'https://json-schema.org/draft/2019-09/schema';
 const META_07 = 'http://json-schema.org/draft-07/schema#';
 
+suite('[F22-FR-13] unsupported recursive references', () => {
+  for (const [keyword, supported] of [
+    ['$recursiveRef', '2019-09'], ['$recursiveAnchor', '2019-09'],
+    ['$dynamicRef', '2020-12'], ['$dynamicAnchor', '2020-12'],
+  ] as const) {
+    for (const target of ['draft-07', '2019-09', '2020-12'] as const) {
+      test(`${keyword} to ${target}: preserve the value and advise only for unsupported targets`, () => {
+        const value = keyword === '$recursiveAnchor' ? true : keyword === '$dynamicAnchor' ? 'node' : '#';
+        const input = { $schema: { 'draft-07': META_07, '2019-09': META_2019, '2020-12': META_2020 }[target], [keyword]: value };
+        const result = migrateSchema(input, target);
+        assert.deepStrictEqual(result.schema, input);
+        assert.deepStrictEqual(result.changes, target === supported ? [] : [{
+          path: `/${keyword}`, kind: 'note',
+          change: `${keyword} is not defined in ${target}; manual review required (left unchanged).`,
+        }]);
+      });
+    }
+  }
+
+  test('[F22-FR-08] records nested escaped pointers without interpreting instance data', () => {
+    const input = { $schema: META_07, properties: { 'a/b~c': { allOf: [{ $dynamicRef: '#node' }] } },
+      const: { $dynamicRef: '#data' }, enum: [{ $recursiveRef: '#data' }],
+      default: { $dynamicAnchor: 'data' }, examples: [{ $recursiveAnchor: true }] };
+    const result = migrateSchema(input, 'draft-07');
+    assert.deepStrictEqual(result.schema, input);
+    assert.deepStrictEqual(result.changes.map(c => c.path), ['/properties/a~1b~0c/allOf/0/$dynamicRef']);
+    assert.deepStrictEqual(input.properties['a/b~c'].allOf[0], { $dynamicRef: '#node' });
+  });
+});
+
 suite('[F22-FR-01][F22-FR-02][F22-NFR-01][F22-NFR-02] migrateSchema() — $schema meta-schema', () => {
   test('sets the target meta-schema at the root', () => {
     assert.strictEqual(to({}, '2020-12').$schema, META_2020);

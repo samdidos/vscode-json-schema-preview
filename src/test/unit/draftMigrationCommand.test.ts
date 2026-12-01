@@ -36,6 +36,27 @@ suite('[F22-FR-10] migrateDraftCommand — gating', () => {
 });
 
 suite('[F22-FR-11] migrateDraftCommand — migration output', () => {
+  test('[F22-FR-13][F22-FR-09] note-only results warn without opening an identical editor', async () => {
+    activate(`{"$schema":"${META_07}","$dynamicRef":"#node"}`);
+    pickDraft('draft-07');
+    await migrateDraftCommand()();
+    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/No schema changes.*Manual review required/s));
+    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/\/\$dynamicRef/));
+    assert.ok(!vscode.workspace.openTextDocument.called);
+    assert.ok(!vscode.window.showInformationMessage.calledWithMatch(/already conforms/));
+  });
+
+  test('[F22-FR-13][F22-FR-12] notes do not inflate the rewrite count', async () => {
+    activate(`{"$schema":"${META_07}","$recursiveRef":"#"}`);
+    pickDraft('2020-12');
+    vscode.workspace.openTextDocument.resolves({ languageId: 'json' } as any);
+    await migrateDraftCommand()();
+    assert.ok(vscode.window.showInformationMessage.calledWithMatch(/1 change\./));
+    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/manual review required/i));
+    const arg = vscode.workspace.openTextDocument.firstCall.args[0];
+    assert.strictEqual(JSON.parse(arg.content).$recursiveRef, '#');
+  });
+
   test('[F22-FR-12] opens the migrated schema beside the source and reports the change count', async () => {
     activate(`{"$schema":"${META_07}","definitions":{"X":{"type":"string"}}}`);
     pickDraft('2020-12');

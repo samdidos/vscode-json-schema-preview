@@ -38,8 +38,15 @@ export function migrateDraftCommand() {
     if (!pick) { return; }
 
     const { schema: migrated, changes } = migrateSchema(schema, pick.id);
-    if (changes.length === 0) {
-      vscode.window.showInformationMessage(`Schema already conforms to ${pick.label} — nothing to migrate.`);
+    const notes = changes.filter(c => c.kind === 'note');
+    const changeCount = changes.length - notes.length;
+    const advice = notes.map(c => `${c.path}: ${c.change}`).join('\n');
+    if (changeCount === 0) {
+      if (notes.length) {
+        vscode.window.showWarningMessage(`No schema changes for ${pick.label}. Manual review required:\n${advice}`);
+      } else {
+        vscode.window.showInformationMessage(`Schema already conforms to ${pick.label} — nothing to migrate.`);
+      }
       return;
     }
 
@@ -51,7 +58,8 @@ export function migrateDraftCommand() {
     });
     await vscode.window.showTextDocument(newDoc, vscode.ViewColumn.Beside);
     vscode.window.showInformationMessage(
-      `Migrated to ${pick.label}: ${changes.length} change${changes.length === 1 ? '' : 's'}. Review and save to keep it.`,
+      `Migrated to ${pick.label}: ${changeCount} change${changeCount === 1 ? '' : 's'}. Review and save to keep it.`,
     );
+    if (notes.length) { vscode.window.showWarningMessage(`Manual review required:\n${advice}`); }
   };
 }
