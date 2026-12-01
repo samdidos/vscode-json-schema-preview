@@ -972,6 +972,7 @@
     "check:audit": "npm audit --audit-level=high",
     "check:docs-audit": "node scripts/check-docs-audit.mjs",
     "check:ts7-eslint-support": "node scripts/check-ts7-eslint-support.mjs",
+    "check:stryker-mocha-support": "node scripts/check-stryker-mocha-support.mjs",
     "knip": "knip",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "check:traceability": "node scripts/check-traceability.mjs",
