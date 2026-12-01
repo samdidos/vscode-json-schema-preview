@@ -1,0 +1,70 @@
+name: Watch pinned dependencies for upstream fixes
+
+# Dependabot ignores the major-version bumps of two dependencies
+# (.github/dependabot.yml) because something upstream breaks on them:
+#
+#   typescript 7 — @typescript-eslint/eslint-plugin and /parser peer on
+#     typescript@">=4.8.4 <6.1.0", so `npm ci` fails outright (PR #220).
+#   mocha 12     — @stryker-mutator/mocha-runner cannot load mocha 12's
+#     `run-helpers.cjs`, so the scheduled mutation run dies (issue #258).
+#
+# Those ignore rules are silent by design: nothing tells us when a blocker
+# clears. Each job below probes one blocker on the same bi-weekly cadence as
+# dependabot.yml and FAILS once it has cleared, so GitHub's failed-workflow
+# notification reaches the maintainer; it passes on every other run, so it
+# never becomes noise (S09-SR-12). A failure is the cue to delete that ignore
+# rule (and, for mocha, the `^11` pin in package.json) — read the job log to
+# tell "the blocker cleared" from "the probe itself broke".
+on:
+  schedule:
+    - cron: '0 7 1,15 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript-7:
+    name: typescript-eslint supports TypeScript 7
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check typescript-eslint's TS7 peer support
+        id: check
+        run: npm run check:ts7-eslint-support
+
+      - name: Fail to notify — the TypeScript 7 blocker has cleared
+        if: steps.check.outputs.supported == 'true'
+        run: |
+          echo "::error title=typescript-eslint now supports TypeScript 7::Remove the typescript major-version ignore rule in .github/dependabot.yml (PR #220), let Dependabot open the bump, and confirm npm ci resolves before merging."
+          exit 1
+
+  mocha-12:
+    name: Stryker runs on mocha 12
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+
+      # The probe installs into its own scratch worktree; no npm ci needed here.
+      - name: Dry-run Stryker on the latest mocha
+        id: check
+        run: npm run check:stryker-mocha-support
+
+      - name: Fail to notify — the mocha 12 blocker has cleared
+        if: steps.check.outputs.supported == 'true'
+        run: |
+          echo "::error title=Stryker now runs on mocha 12::Remove the mocha major-version ignore rule in .github/dependabot.yml and the ^11 pin in package.json, then close #258."
+          exit 1

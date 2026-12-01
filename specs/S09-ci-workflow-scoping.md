@@ -128,6 +128,24 @@ drift on the PRs most likely to introduce it.
   it. The job's skip condition MUST follow SR-03's pattern: a job-level `if:`
   fed by a `deps` output the shared `changes` job computes alongside `src` and
   `docs`.
+- **S09-SR-12** Every major-version `ignore` rule in `.github/dependabot.yml`
+  that holds a dependency back because of an upstream blocker MUST be watched
+  by a job in `.github/workflows/dependency-pin-watch.yml` that runs on a
+  schedule, probes whether that blocker has cleared, and **fails** the run
+  once it has — so GitHub's failed-workflow notification reaches the
+  maintainer — while passing on every run where it has not. An ignore rule is
+  silent by design; without a watcher a pin outlives its reason indefinitely.
+  Each probe MUST test what actually breaks: for `typescript`, whether every
+  `@typescript-eslint` package's latest peer range admits TypeScript 7
+  (`npm run check:ts7-eslint-support`); for `mocha`, a real
+  `stryker run --dryRunOnly` with the latest `mocha` and `@stryker-mutator/*`
+  installed into a scratch worktree, never the contributor's working tree
+  (`npm run check:stryker-mocha-support`) — Stryker's peer range already
+  admits mocha 12 while its runner cannot load it, so a peer-range check would
+  report the blocker cleared when it is not. A probe that cannot reach a
+  verdict (a registry or install failure) MUST fail the run too, rather than
+  read as "still blocked". The workflow needs no write permission: the failure
+  is the notification.
 
 ## Non-Functional Requirements
 
@@ -146,9 +164,10 @@ drift on the PRs most likely to introduce it.
 
 - Path-scoping workflows other than `ci.yml` and `codeql.yml`
   (`docs.yml`, `mutation.yml`, `scorecard.yml`, `snyk.yml`,
-  `maturity-refresh.yml`, `refresh-gifs.yml`) — these already trigger on
-  their own schedule/`workflow_dispatch`/`workflow_run` conditions, not on
-  every PR, so they don't have the cost problem this spec addresses.
+  `maturity-refresh.yml`, `refresh-gifs.yml`, `dependency-pin-watch.yml`) —
+  these already trigger on their own schedule/`workflow_dispatch`/
+  `workflow_run` conditions, not on every PR, so they don't have the cost
+  problem this spec addresses.
 - Promoting `integration` to a required check (tracked separately in
   `S08-SR-08`).
 
@@ -172,6 +191,9 @@ drift on the PRs most likely to introduce it.
    fails the check if the VitePress build breaks or `docs/`'s lockfile gains
    a high/critical advisory `npm audit fix` could resolve — but not for one
    with no upstream fix yet (`fixAvailable: false`).
+7. Running `dependency-pin-watch.yml` by hand while both blockers stand
+   passes; a job whose probe reports its blocker cleared — or cannot reach a
+   verdict — fails the run.
 
 ## Relation to Existing Specs
 
@@ -190,6 +212,11 @@ drift on the PRs most likely to introduce it.
 
 ## History
 
+- 2026-12-01 — Added S09-SR-12: one scheduled watcher per pinned major
+  version, failing when the upstream blocker clears (issue #258). The
+  typescript watcher had opened a tracking issue instead, and nothing watched
+  the mocha pin at all; a failed run notifies the maintainer directly and
+  needs no write-scoped token.
 - 2026-11-17 — Added S09-SR-11: a `mutation-smoke` job scoped to the manifest,
   lockfile and Stryker config. The mocha 12 bump of 2026-09-15 passed every
   per-PR check and broke the scheduled mutation run for two months, because no

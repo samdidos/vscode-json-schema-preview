@@ -96,6 +96,64 @@ suite('S09 — a dependency change cannot break the mutation run unseen', () => 
   });
 });
 
+suite('S09 — every pinned major version is watched for its upstream fix', () => {
+  const watch = directivesOf(read('.github/workflows/dependency-pin-watch.yml'));
+  const scripts = JSON.parse(read('package.json')).scripts;
+  /** Each pin's watcher job and the npm script its probe runs. */
+  const WATCHERS: Record<string, { job: string; script: string }> = {
+    typescript: { job: 'typescript-7', script: 'check:ts7-eslint-support' },
+    mocha: { job: 'mocha-12', script: 'check:stryker-mocha-support' },
+  };
+  /** The YAML of one top-level job, up to the next job or the end of file. */
+  const job = (name: string) => {
+    const start = watch.indexOf(`\n  ${name}:\n`);
+    assert.notEqual(start, -1, `dependency-pin-watch.yml has a ${name} job`);
+    const rest = watch.slice(start + 1);
+    const next = rest.slice(1).search(/\n {2}[a-z][\w-]*:\n/);
+    return next === -1 ? rest : rest.slice(0, next + 1);
+  };
+
+  test('[S09-SR-12] every major-version ignore rule in dependabot.yml has a watcher job', () => {
+    const dependabot = directivesOf(read('.github/dependabot.yml'));
+    const pinned = [...dependabot.matchAll(
+      /- dependency-name: "([^"]+)"\n\s+update-types: \["version-update:semver-major"\]/g,
+    )].map((m) => m[1]);
+    assert.ok(pinned.length > 0, 'dependabot.yml pins at least one major version');
+    for (const name of pinned) {
+      const watcher = WATCHERS[name];
+      assert.ok(watcher, `the ${name} major-version pin has a watcher (add one to dependency-pin-watch.yml)`);
+      assert.match(job(watcher.job), new RegExp(`run: npm run ${watcher.script}\\n`));
+      assert.ok(scripts[watcher.script], `package.json defines ${watcher.script}`);
+    }
+  });
+
+  test('[S09-SR-12] a job fails once its blocker clears, and the workflow holds no write token', () => {
+    assert.match(watch, /on:\n\s+schedule:\n\s+- cron: /);
+    assert.match(watch, /^permissions:\n {2}contents: read$/m);
+    assert.doesNotMatch(watch, /: write\b/);
+    for (const { job: name } of Object.values(WATCHERS)) {
+      assert.match(
+        job(name),
+        /id: check\n[\s\S]*if: steps\.check\.outputs\.supported == 'true'\n\s+run: \|\n\s+echo "::error [^\n]+\n\s+exit 1\n/,
+        `${name} fails the run when its probe reports the blocker cleared`,
+      );
+    }
+  });
+
+  test('[S09-SR-12] the mocha probe is a real Stryker dry run on the latest releases, in a scratch worktree', () => {
+    const probe = read(`scripts/${/node scripts\/(\S+)/.exec(scripts['check:stryker-mocha-support'])?.[1]}`);
+    assert.match(probe, /git worktree add --detach/);
+    assert.match(probe, /git worktree remove --force/);
+    for (const name of ['mocha', '@stryker-mutator/core', '@stryker-mutator/mocha-runner']) {
+      assert.ok(probe.includes(`'${name}'`), `the probe overlays the latest ${name}`);
+    }
+    assert.match(probe, /`\$\{name\}@latest`/);
+    assert.match(probe, /run\('npx stryker run --dryRunOnly', scratch\) === 0/);
+    // A probe that cannot run must fail, not read as "still blocked".
+    assert.match(probe, /process\.exit\(1\)/);
+  });
+});
+
 suite('S18 — the scheduled mutation run keeps the published score current', () => {
   const mutation = directivesOf(read('.github/workflows/mutation.yml'));
   /** The YAML of one top-level job, up to the next job or the end of file. */

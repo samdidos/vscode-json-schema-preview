@@ -4999,6 +4999,17 @@
       "specifiedAt": "2026-11-17",
       "implementedAt": "2026-11-17"
     },
+    "S09-SR-12": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/dependency-pin-watch.yml",
+        "scripts/check-ts7-eslint-support.mjs",
+        "scripts/check-stryker-mocha-support.mjs"
+      ],
+      "note": "one scheduled job per dependabot.yml major-version pin; each fails the run when its blocker clears or its probe cannot reach a verdict; the mocha probe is a real Stryker dry run in a scratch worktree",
+      "specifiedAt": "2026-12-01",
+      "implementedAt": "2026-12-01"
+    },
     "S10-NFR-01": {
       "status": "manual",
       "impl": [

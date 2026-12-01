@@ -116,11 +116,11 @@
 - **`typescript`'s major-version bumps are ignored in `dependabot.yml`** (PR
   #220): `npm ci` fails outright on typescript 7.x because
   `@typescript-eslint/eslint-plugin`/`parser` peer on
-  `typescript@">=4.8.4 <6.1.0"`. `.github/workflows/typescript-eslint-ts7-watch.yml`
-  runs `npm run check:ts7-eslint-support` bi-weekly and opens a tracking
-  issue the one time that peer range starts allowing TS 7 — nothing else
-  watches for this, so don't remove the ignore rule without checking that
-  issue (or rerunning the check) first.
+  `typescript@">=4.8.4 <6.1.0"`. The `typescript-7` job of
+  `.github/workflows/dependency-pin-watch.yml` runs `npm run
+  check:ts7-eslint-support` bi-weekly and **fails** once that peer range
+  allows TS 7 (S09-SR-12) — the failed-run notification is the only signal,
+  so don't remove the ignore rule without rerunning the check first.
 - **`mocha`'s major-version bumps are ignored in `dependabot.yml`**: mocha
   12 ships `lib/cli/run-helpers` as `.cjs`, which
   `@stryker-mutator/mocha-runner` (through 10.1.1) requires extension-less,
@@ -128,8 +128,11 @@
   "mocha"`. Stryker only runs in the scheduled `mutation.yml`, never per-PR, so
   a dependency bump that breaks it merges green — after touching mocha or
   Stryker versions, run `npx stryker run --dryRunOnly` (about two minutes)
-  before trusting CI. Lifting the pin is tracked in
-  [#258](https://github.com/samdidos/vscode-json-schema-preview/issues/258).
+  before trusting CI. The `mocha-12` job of the same pin-watch workflow
+  dry-runs the latest Stryker against the latest mocha in a scratch worktree
+  (`npm run check:stryker-mocha-support`) and fails once it passes — that's
+  the cue to drop the ignore rule and the `^11` pin
+  ([#258](https://github.com/samdidos/vscode-json-schema-preview/issues/258)).
 
 ## Agnosticity & standardization (project principle)
 

@@ -7,9 +7,9 @@
 //
 // Fetches each package's *latest* published peerDependencies.typescript
 // range from the npm registry and checks whether it overlaps `>=7.0.0`.
-// Purely informational — exits 0 either way — but writes a `supported`
-// step output so a CI workflow can act on it (open a tracking issue only
-// when the answer flips to true, not on every run).
+// Exits 0 whenever it reaches a verdict and writes it to a `supported` step
+// output; .github/workflows/dependency-pin-watch.yml fails the run when it is
+// true, which is what notifies the maintainer (S09-SR-12).
 //
 // Run standalone: node scripts/check-ts7-eslint-support.mjs
 
@@ -56,6 +56,9 @@ async function main() {
     console.log(`  ${name}@${version}  peer typescript: ${range ?? '(none declared)'}  →  ${label}`);
   }
 
+  if (results.some((r) => r.supportsTs7 === null)) {
+    throw new Error('could not read a peer range — no verdict (S09-SR-12: fail rather than report "still blocked")');
+  }
   const allSupport = results.every((r) => r.supportsTs7 === true);
   console.log('─'.repeat(48));
   console.log(allSupport
