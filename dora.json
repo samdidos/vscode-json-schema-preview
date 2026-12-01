@@ -1,12 +1,12 @@
 {
   "$comment": "DORA delivery-performance metrics (S14) computed from git by scripts/dora-metrics.mjs — do not edit by hand. Run `npm run dora`. NEVER read by the maturity scorer.",
-  "generatedAt": "2026-11-26",
-  "releaseCount": 27,
+  "generatedAt": "2026-12-01",
+  "releaseCount": 28,
   "firstRelease": "2026-06-18",
-  "lastRelease": "2026-11-26",
+  "lastRelease": "2026-12-01",
   "metrics": {
     "deploymentFrequency": {
-      "medianIntervalDays": 2,
+      "medianIntervalDays": 2.1,
       "perWeek": 1.2,
       "band": "High"
     },
@@ -15,9 +15,9 @@
       "band": "High"
     },
     "changeFailureRate": {
-      "percent": 18.5,
+      "percent": 17.9,
       "failures": 5,
-      "of": 27,
+      "of": 28,
       "band": "Medium"
     },
     "timeToRestore": {
@@ -293,6 +293,16 @@
       "commits": 10,
       "intervalDays": 3.7,
       "leadTimeDays": 1.7,
+      "isPatch": false,
+      "failure": false,
+      "restoreDays": null
+    },
+    {
+      "tag": "v0.23.0",
+      "date": "2026-12-01",
+      "commits": 9,
+      "intervalDays": 5,
+      "leadTimeDays": 0.2,
       "isPatch": false,
       "failure": false,
       "restoreDays": null
