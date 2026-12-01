@@ -288,6 +288,34 @@ const MODERN = JSON.stringify({
 });
 
 suite('[F27-FR-08] runCli migrate', () => {
+  test('[F22-FR-13] reports note-only migration in text and JSON without counting a rewrite', async () => {
+    const source = JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#', $dynamicRef: '#node' });
+    const text = await runCli(['migrate', 's.json', '--to', 'draft-07'], makeIO({ '/w/s.json': source }));
+    assert.strictEqual(text.code, EXIT.ok);
+    assert.deepStrictEqual(JSON.parse(text.stdout), JSON.parse(source));
+    assert.match(text.stderr, /No schema changes/);
+    assert.match(text.stderr, /Manual review required/);
+    assert.match(text.stderr, /\/\$dynamicRef/);
+    assert.doesNotMatch(text.stderr, /1 change|already conforms/);
+    const json = await runCli(['migrate', 's.json', '--to', 'draft-07', '--json'], makeIO({ '/w/s.json': source }));
+    const parsed = JSON.parse(json.stdout);
+    assert.deepStrictEqual(parsed.changes, []);
+    assert.strictEqual(parsed.notes[0].kind, 'note');
+    assert.strictEqual(parsed.notes[0].path, '/$dynamicRef');
+  });
+
+  test('[F22-FR-09][F22-FR-13] JSON keeps actual rewrites separate from dependency notes', async () => {
+    const source = JSON.stringify({ $schema: 'https://json-schema.org/draft/2019-09/schema',
+      dependentSchemas: { a: { $recursiveRef: '#' } } });
+    const r = await runCli(['migrate', 's.json', '--to', 'draft-07', '--json'], makeIO({ '/w/s.json': source }));
+    const parsed = JSON.parse(r.stdout);
+    assert.strictEqual(r.code, EXIT.ok);
+    assert.strictEqual(parsed.changes.length, 2);
+    assert.ok(parsed.changes.every((c: any) => c.kind !== 'note'));
+    assert.deepStrictEqual(parsed.notes.map((c: any) => c.path), ['/dependencies/a/$recursiveRef']);
+    assert.strictEqual(parsed.schema.dependencies.a.$recursiveRef, '#');
+  });
+
   test('emits the migrated schema on stdout and the change list on stderr', async () => {
     const r = await runCli(['migrate', 's.json', '--to', 'draft-07'], makeIO({ '/w/s.json': MODERN }));
     assert.strictEqual(r.code, EXIT.ok);

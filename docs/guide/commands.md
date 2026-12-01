@@ -304,6 +304,14 @@ Rewrites the active schema between drafts — **draft-07**, **2019-09**, and **2
 
 ![Migrating a draft-07 schema to 2020-12, with the change list](/demo-draft-migration.gif)
 
+Recursive reference keywords are preserved: `$recursiveRef`/`$recursiveAnchor`
+belong to 2019-09, while `$dynamicRef`/`$dynamicAnchor` belong to 2020-12.
+When the target draft does not define a keyword, a compact warning shows how many
+keywords need manual review. Choose **Show details** to open the full note list;
+its JSON Pointers refer to the **migrated output**, including renamed containers.
+These notes are not counted as schema changes and do not open an identical schema
+editor when there is nothing to rewrite. <!-- spec:F22-FR-13 -->
+
 | Toolbar | Command Palette |
 |---------|----------------|
 | ✅ (swap icon, schema files only) | ✅ |

@@ -48,12 +48,26 @@ untouched (the same conservative stance as F15's `unclassified`).
   `dependencies`.
 - **F22-FR-08** Transformation MUST recurse through every subschema position
   (`properties`, `patternProperties`, `$defs`/`definitions`,
-  `dependentSchemas`, `items`/`prefixItems`, `additionalProperties`/
+  `dependentSchemas`, schema-valued `dependencies` (excluding property-name
+  arrays), `items`/`prefixItems`, `additionalProperties`/
   `additionalItems`/`unevaluated*`, `allOf`/`anyOf`/`oneOf`, `not`/`if`/`then`/
   `else`/`contains`/`propertyNames`).
-- **F22-FR-09** A migration that changes nothing MUST return an empty change
-  list, so the command can report "already conforms" rather than opening an
-  identical copy.
+- **F22-FR-09** A migration that changes no schema content MUST return no
+  rewrite entries. Advisory notes (FR-13) MUST NOT cause the command to open an
+  identical copy; with neither rewrites nor notes it MUST report "already conforms".
+- **F22-FR-13** When a schema node contains `$recursiveRef` or
+  `$recursiveAnchor` and the target is not 2019-09, or `$dynamicRef` or
+  `$dynamicAnchor` and the target is not 2020-12, the transform MUST preserve
+  each keyword and add a `kind: "note"` change entry naming its JSON Pointer
+  and the need for manual review. This MUST apply at every subschema position
+  in FR-08, never to instance data in `const`, `enum`, `default` or `examples`.
+  Notes MUST NOT count as schema rewrites; both the command and CLI MUST
+  surface them, including when there are no schema changes. Note pointers
+  MUST identify locations in the migrated output and be labelled as such.
+  CLI `--json` MUST return rewrites in `changes` and advisory entries in a
+  separate `notes` array, keeping `changes` empty for note-only results.
+  The command MUST use a compact count in its warning and offer a "Show details"
+  action that exposes every note without notification truncation.
 
 ### Command (VS Code)
 
@@ -64,8 +78,8 @@ untouched (the same conservative stance as F15's `unclassified`).
   and open the migrated schema in a new editor beside the source (JSON output
   for JSON/JSONC sources, YAML output for YAML sources), leaving the original
   file untouched — mirroring the sample-data / generate-types commands.
-- **F22-FR-12** The command MUST report the change count (and surface the "no
-  changes" case), and MUST surface an unparsable source as an error rather than
+- **F22-FR-12** The command MUST report the schema-rewrite count, excluding
+  FR-13 notes, surface the "no changes" case, and MUST surface an unparsable source as an error rather than
   producing partial output.
 
 ## Non-Functional Requirements
@@ -80,9 +94,8 @@ untouched (the same conservative stance as F15's `unclassified`).
 
 - `$recursiveRef`/`$recursiveAnchor` ↔ `$dynamicRef`/`$dynamicAnchor`
   conversion — the 2019-09 and 2020-12 semantics differ enough that an automatic
-  rewrite would be lossy; these are left untouched (a change note MAY advise
-  manual review in a later revision — tracked in
-  [#251](https://github.com/samdidos/vscode-json-schema-preview/issues/251)).
+  rewrite would be lossy; these are left untouched, with manual-review notes
+  as specified by FR-13 ([#251](https://github.com/samdidos/vscode-json-schema-preview/issues/251)).
 - Draft-04/06 as *targets* (only as recognised legacy *sources* via FR-03/04).
 - Format-vocabulary / `$vocabulary` declaration management.
 - In-place rewriting of the source file (output is always a new editor).

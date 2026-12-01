@@ -4,7 +4,7 @@
 // logic lives in `draftMigration`; this is thin VS Code glue.
 import * as vscode from 'vscode';
 import * as YAML from 'yaml';
-import { migrateSchema, type TargetDraft } from './draftMigration';
+import { migrateSchema, type MigrationResult, type TargetDraft } from './draftMigration';
 import { parseSchemaText } from './schemaPointer';
 import { isJsonSchemaFile } from './PreviewWebPanel';
 import { isYaml } from './languages';
@@ -16,6 +16,18 @@ const DRAFT_PICKS: DraftPick[] = [
   { label: 'Draft 2019-09', description: '$defs, dependentRequired/Schemas', id: '2019-09' },
   { label: 'Draft-07', description: 'widely supported; definitions, dependencies', id: 'draft-07' },
 ];
+
+async function showNotes(notes: MigrationResult['changes'], prefix = ''): Promise<void> {
+  const action = await vscode.window.showWarningMessage(
+    `${prefix}Manual review required for ${notes.length} unsupported keyword${notes.length === 1 ? '' : 's'}.`,
+    'Show details',
+  );
+  if (action !== 'Show details') { return; }
+  const content = 'Manual review required\nPointers refer to the migrated output.\n\n'
+    + notes.map(c => `${c.path}: ${c.change}`).join('\n');
+  const details = await vscode.workspace.openTextDocument({ content, language: 'plaintext' });
+  await vscode.window.showTextDocument(details, vscode.ViewColumn.Beside);
+}
 
 export function migrateDraftCommand() {
   return async (): Promise<void> => {
@@ -38,8 +50,14 @@ export function migrateDraftCommand() {
     if (!pick) { return; }
 
     const { schema: migrated, changes } = migrateSchema(schema, pick.id);
-    if (changes.length === 0) {
-      vscode.window.showInformationMessage(`Schema already conforms to ${pick.label} — nothing to migrate.`);
+    const notes = changes.filter(c => c.kind === 'note');
+    const changeCount = changes.length - notes.length;
+    if (changeCount === 0) {
+      if (notes.length) {
+        await showNotes(notes, `No schema changes for ${pick.label}. `);
+      } else {
+        vscode.window.showInformationMessage(`Schema already conforms to ${pick.label} — nothing to migrate.`);
+      }
       return;
     }
 
@@ -51,7 +69,8 @@ export function migrateDraftCommand() {
     });
     await vscode.window.showTextDocument(newDoc, vscode.ViewColumn.Beside);
     vscode.window.showInformationMessage(
-      `Migrated to ${pick.label}: ${changes.length} change${changes.length === 1 ? '' : 's'}. Review and save to keep it.`,
+      `Migrated to ${pick.label}: ${changeCount} change${changeCount === 1 ? '' : 's'}. Review and save to keep it.`,
     );
+    if (notes.length) { await showNotes(notes); }
   };
 }

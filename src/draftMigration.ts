@@ -8,9 +8,11 @@ import { isObject } from './schemaPointer';
 export type TargetDraft = '2020-12' | '2019-09' | 'draft-07';
 
 interface MigrationChange {
-  /** JSON-Pointer-ish path to the change site (`''` = root). */
+  /** JSON-Pointer-ish path in the migrated output (`''` = root). */
   path: string;
   change: string;
+  /** Advisory only: the schema content was not rewritten at this site. */
+  kind?: 'note';
 }
 
 export interface MigrationResult {
@@ -32,7 +34,7 @@ const RANK: Record<TargetDraft, number> = { 'draft-07': 0, '2019-09': 1, '2020-1
 const SCHEMA_SINGLE = ['not', 'if', 'then', 'else', 'contains', 'propertyNames',
   'additionalProperties', 'additionalItems', 'unevaluatedProperties', 'unevaluatedItems'];
 const SCHEMA_ARRAY = ['allOf', 'anyOf', 'oneOf', 'prefixItems'];
-const SCHEMA_MAP = ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'];
+const SCHEMA_MAP = ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies'];
 
 interface Ctx {
   target: TargetDraft;
@@ -61,6 +63,18 @@ function transform(node: unknown, path: string, ctx: Ctx, isRoot: boolean): unkn
 
   if (isRoot) { obj = setMetaSchema(obj, path, ctx); }
 
+  for (const [keyword, supported] of [
+    ['$recursiveRef', '2019-09'], ['$recursiveAnchor', '2019-09'],
+    ['$dynamicRef', '2020-12'], ['$dynamicAnchor', '2020-12'],
+  ] as const) {
+    if (keyword in obj && ctx.target !== supported) {
+      ctx.changes.push({
+        path: `${path}/${keyword}`, kind: 'note',
+        change: `${keyword} is not defined in ${ctx.target}; manual review required (left unchanged; pointer refers to migrated output).`,
+      });
+    }
+  }
+
   obj = renameId(obj, path, ctx);
   obj = fixExclusiveBounds(obj, path, ctx);
   obj = migrateDefinitions(obj, path, ctx);
@@ -82,7 +96,12 @@ function transform(node: unknown, path: string, ctx: Ctx, isRoot: boolean): unkn
     if (isObject(obj[key])) {
       const src = obj[key] as Record<string, unknown>;
       const next: Record<string, unknown> = {};
-      for (const k of Object.keys(src)) { next[k] = transform(src[k], `${path}/${key}/${k}`, ctx, false); }
+      for (const k of Object.keys(src)) {
+        // Draft-07 dependencies also accepts property-name arrays, not schemas.
+        if (key === 'dependencies' && Array.isArray(src[k])) { next[k] = src[k]; continue; }
+        const token = k.replace(/~/g, '~0').replace(/\//g, '~1');
+        next[k] = transform(src[k], `${path}/${key}/${token}`, ctx, false);
+      }
       obj[key] = next;
     }
   }
