@@ -105,9 +105,8 @@ the reviews decide what ships.
 
 ## Coming up
 
-Posts I'm planning, roughly in this order:
-
-<!-- Reorder / trim to match what you actually want to write. -->
+I might write a few more articles on specific subjects that are core values for
+this project, such as:
 
 - **Spec-driven development with AI agents**: requirements, traceability, and
   why the guarantees live in CI and git hooks rather than in any one AI tool.
