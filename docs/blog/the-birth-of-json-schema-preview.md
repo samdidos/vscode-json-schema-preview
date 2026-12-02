@@ -2,21 +2,11 @@
 title: The birth of JSON Schema Preview
 date: 2026-12-02
 author: Samuel Cardinal
-draft: true
 ---
-
-> **DRAFT — not published.** This file lives under `docs/blog/drafts/`, which is
-> excluded from the site build (`srcExclude` in `.vitepress/config.ts`). Edit it
-> freely; when it's ready, move it up to `docs/blog/`, add it to the blog
-> sidebar, and replace the "first post is on its way" placeholder in
-> `docs/blog/index.md`.
 
 # The birth of JSON Schema Preview
 
 ## A small itch
-
-<!-- Your personal hook: the specific moment that made you start. One or two
-honest sentences beat any polished intro. -->
 
 JSON Schema is everywhere: config files, API contracts, CI pipelines. But
 *reading* a schema is miserable. You open a `.schema.json`, scroll through nested
@@ -69,9 +59,6 @@ Every release is built in CI with signed build provenance, so you can check that
 what you install is what the repository built.
 
 ## Small project, short time, with AI
-
-<!-- Your honest take: how did working with AI feel day to day? What
-surprised you? Keep it short here; the deep dive is a later post. -->
 
 I didn't build this alone, and I didn't build it by hand. Most of the code was
 written with AI agents working alongside me. That's the main reason a side

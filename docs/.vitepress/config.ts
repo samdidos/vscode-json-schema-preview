@@ -128,6 +128,7 @@ export default defineConfig({
           text: 'Blog',
           items: [
             { text: 'All posts', link: '/blog/' },
+            { text: 'The birth of JSON Schema Preview', link: '/blog/the-birth-of-json-schema-preview' },
           ],
         },
       ],
