@@ -23,13 +23,22 @@ inputs:
       **/*.schema.yaml
       **/*.schema.yml
   base:
-    description: Commit to compare against. Defaults to the pull request's base, or the push's previous commit.
+    description: >-
+      Commit to compare against. Empty (the default) means the pull request's
+      base as merged (the merge commit's first parent, falling back to the
+      event's base SHA), or the push's previous commit.
     required: false
-    default: ${{ github.event.pull_request.base.sha || github.event.before }}
+    default: ''
   strict:
     description: Also fail when a change cannot be classified as safe ("compatibility unknown").
     required: false
     default: 'false'
+  working-directory:
+    description: >-
+      Directory of the checked-out repository, for a checkout into a
+      subdirectory (actions/checkout's `path`). Any directory inside it works.
+    required: false
+    default: '.'
   node-version:
     description: >-
       Node.js version the action sets up to build and run the CLI. It stays on
@@ -62,8 +71,11 @@ runs:
     - name: Compare changed schemas
       id: gate
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         GATE_BASE: ${{ inputs.base }}
+        GATE_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        GATE_PUSH_BEFORE: ${{ github.event.before }}
         GATE_SCHEMAS: ${{ inputs.schemas }}
         GATE_STRICT: ${{ inputs.strict }}
         GATE_CLI: ${{ github.action_path }}/../cli/dist/cli.js

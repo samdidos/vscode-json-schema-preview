@@ -67,17 +67,28 @@ existing consumers).
 - **F26-FR-09** The repository MUST ship a composite GitHub Action at
   `compat-gate/` (`uses: samdidos/vscode-json-schema-preview/compat-gate@<ref>`)
   that compares every schema file a push or pull request **changed** against
-  its version at a base commit — by default the pull request's base, or the
-  push's previous commit — and gates on the F26-FR-03 verdict. Schema files
-  are selected by glob patterns (input `schemas`, default
-  `**/*.schema.json`, `**/*.schema.yaml`, `**/*.schema.yml`); a renamed file
-  is compared with its old path, and a newly added file is reported as new,
-  not compared. A deleted schema file MUST count as breaking.
+  its version at a base commit — input `base`, by default the pull request's
+  base **as merged** (the checked-out merge commit's first parent, so commits
+  that landed on the base branch after the event are not attributed to the
+  pull request; the event's base SHA when the checkout is not a merge commit),
+  or the push's previous commit — and gates on the F26-FR-03 verdict. A base
+  commit that cannot be fetched (e.g. after a force-push) MUST fail the step
+  with a message naming the commit, not a stack trace. Schema files are
+  selected by glob patterns (input `schemas`, default `**/*.schema.json`,
+  `**/*.schema.yaml`, `**/*.schema.yml`), matched against each path verbatim,
+  whatever characters it contains (non-ASCII included) — a changed schema MUST
+  NOT be skipped because of its name. A renamed file is compared with its old
+  path, and a newly added file is reported as new, not compared. A deleted
+  schema file MUST count as breaking. The action MUST work with the
+  repository checked out into a subdirectory (input `working-directory`).
 - **F26-FR-10** The action MUST fail the step when any compared file is
   breaking, and, with input `strict: true`, also when any is unclassified
   (F26-FR-02/03). It MUST write a job summary leading with the overall verdict,
   then one row per file, with each file's F26-FR-04 report, and set the output
-  `verdict` to `compatible`, `breaking` or `unknown`.
+  `verdict` to `compatible`, `breaking` or `unknown`. A file that could not be
+  compared (F26-FR-11) fails the step and sets `verdict` to `breaking`: a gate
+  that cannot prove a change safe MUST NOT pass it. A file name MUST NOT be
+  able to break the summary table's columns.
 - **F26-FR-11** The action MUST wrap the CLI's `diff --check` (F27) rather than
   reimplement any comparison, and MUST run the CLI built from the action's own
   ref, so a pinned action ref pins the classifier too and no package is
