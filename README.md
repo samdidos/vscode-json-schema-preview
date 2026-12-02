@@ -13,7 +13,6 @@
 
 <!-- spec:S21 -->
 [![Visual Studio Marketplace Version](https://vsmarketplacebadges.dev/version/samdidos.json-schema-preview.svg)](https://marketplace.visualstudio.com/items?itemName=samdidos.json-schema-preview)
-[![Visual Studio Marketplace Installs](https://vsmarketplacebadges.dev/installs/samdidos.json-schema-preview.svg)](https://marketplace.visualstudio.com/items?itemName=samdidos.json-schema-preview)
 [![Open VSX](https://img.shields.io/open-vsx/v/samdidos/json-schema-preview?label=Open%20VSX)](https://open-vsx.org/extension/samdidos/json-schema-preview)
 [![npm: json-schema-toolkit](https://img.shields.io/npm/v/json-schema-toolkit?label=npm%20%C2%B7%20CLI&logo=npm)](https://www.npmjs.com/package/json-schema-toolkit)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-json--schema--toolkit-6E56CF)](https://registry.modelcontextprotocol.io/?q=json-schema-toolkit)
