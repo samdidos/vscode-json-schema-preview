@@ -56,11 +56,11 @@ suite('[F26-FR-09] compat-gate action — changed schemas against the base', () 
   teardown(() => fs.rmSync(repo, { recursive: true, force: true }));
 
   const commit = () => { git('add', '-A'); git('commit', '-qm', 'change'); };
-  const run = (env: Record<string, string> = {}): Run => {
+  const run = (env: Record<string, string> = {}, cwd = repo): Run => {
     const summaryFile = path.join(repo, '.summary');
     const outputFile = path.join(repo, '.output');
     const r = spawnSync(process.execPath, [GATE], {
-      cwd: repo, encoding: 'utf-8',
+      cwd, encoding: 'utf-8',
       env: {
         ...process.env, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GATE_SCHEMAS: '', GATE_STRICT: 'false',
         GITHUB_STEP_SUMMARY: summaryFile, GITHUB_OUTPUT: outputFile, ...env,
@@ -111,10 +111,80 @@ suite('[F26-FR-09] compat-gate action — changed schemas against the base', () 
     assert.match(r.summary, /\| `we\\\|ird\.schema\.json` \| 🆕 new \|/);
   });
 
+  test('escapes a backslash before a `|`, so it cannot cancel the pipe\'s escape', function () {
+    if (process.platform === 'win32') { this.skip(); }
+    write('a\\|b.schema.json', '{}');
+    commit();
+    const r = run();
+    // `\\` then `\|`: both escaped, the cell boundary survives.
+    assert.match(r.summary, /\| `a\\\\\\\|b\.schema\.json` \| 🆕 new \|/);
+  });
+
+  test('fences a backtick in a file name with a longer code span', function () {
+    if (process.platform === 'win32') { this.skip(); }
+    write('tick`s.schema.json', '{}');
+    commit();
+    assert.match(run().summary, /\| ``tick`s\.schema\.json`` \| 🆕 new \|/);
+  });
+
+  test('compares a schema whose name is not ASCII rather than skipping it', () => {
+    // git quotes such names (core.quotePath) unless asked for raw output (-z).
+    write('café.schema.json', '{}');
+    git('add', '-A');
+    git('commit', '-qm', 'add');
+    base = git('rev-parse', 'HEAD');
+    write('café.schema.json', '{"BREAK":1}');
+    commit();
+    const r = run();
+    assert.strictEqual(r.code, 1, r.stdout);
+    assert.match(r.summary, /\| `café\.schema\.json` \| ⛔ breaking \|/);
+  });
+
+  test('runs from a subdirectory of the checkout (working-directory)', () => {
+    write('nested/deep/item.schema.yaml', 'a: 2');
+    commit();
+    const r = run({}, path.join(repo, 'nested'));
+    assert.strictEqual(r.code, 0, r.stdout);
+    assert.match(r.summary, /\| `nested\/deep\/item\.schema\.yaml` \| ✅ compatible \|/);
+  });
+
+  test('on a pull request, compares against the base as merged, not the event\'s older base SHA', () => {
+    const main = git('rev-parse', '--abbrev-ref', 'HEAD');
+    git('checkout', '-qb', 'feature');
+    write('api.schema.json', '{"ok":1}');
+    commit();
+    git('checkout', '-q', main);
+    // The base branch moves after the event: this break is not the PR's.
+    write('old.schema.json', '{"BREAK":1}');
+    commit();
+    git('-c', 'user.name=t', 'merge', '-q', '--no-ff', '--no-edit', 'feature');
+    const r = run({ GATE_BASE: '', GATE_PR_BASE: base });
+    assert.strictEqual(r.code, 0, r.stdout);
+    assert.match(r.summary, /\| `api\.schema\.json` \| ✅ compatible \|/);
+    assert.doesNotMatch(r.summary, /old\.schema\.json/);
+  });
+
+  test('falls back to the event\'s base SHA, then the push\'s previous commit, when HEAD is not a merge', () => {
+    write('api.schema.json', '{"BREAK":1}');
+    commit();
+    assert.strictEqual(run({ GATE_BASE: '', GATE_PR_BASE: base }).code, 1);
+    assert.strictEqual(run({ GATE_BASE: '', GATE_PUSH_BEFORE: base }).code, 1);
+  });
+
+  test('a base commit that cannot be fetched fails with a message naming it, not a stack trace', () => {
+    const missing = 'deadbeef'.repeat(5);
+    const r = run({ GATE_BASE: missing });
+    assert.strictEqual(r.code, 1);
+    assert.strictEqual(r.output, 'verdict=breaking\n');
+    assert.match(r.summary, new RegExp(`No base to compare against[\\s\\S]*${missing}`));
+    assert.match(r.summary, /force-push/);
+  });
+
   test('passes when there is no base commit to compare against', () => {
     const r = run({ GATE_BASE: '0000000000000000000000000000000000000000' });
     assert.strictEqual(r.code, 0);
     assert.strictEqual(r.output, 'verdict=compatible\n');
+    assert.strictEqual(run({ GATE_BASE: '' }).code, 0, 'no event base either');
   });
 });
 

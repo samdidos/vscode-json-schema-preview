@@ -2917,7 +2917,7 @@
         "compat-gate/action.yml",
         "compat-gate/gate.mjs"
       ],
-      "note": "compat-gate composite action; gate.mjs selects changed schemas by glob, follows renames, lists new files, counts deletions as breaking; tested end to end against a stub CLI",
+      "note": "compat-gate composite action; gate.mjs selects changed schemas by glob from raw (-z) git paths so non-ASCII names match, follows renames, lists new files, counts deletions as breaking; base defaults to the PR merge commit's first parent (else event base SHA / push before), unreachable base fails with a message; runs from any directory in the checkout (working-directory input); tested end to end against a stub CLI",
       "specifiedAt": "2026-11-23",
       "implementedAt": "2026-11-23"
     },
@@ -2926,7 +2926,7 @@
       "impl": [
         "compat-gate/gate.mjs"
       ],
-      "note": "gate.mjs exit code / verdict output / job summary per F26-FR-03/04",
+      "note": "gate.mjs exit code / verdict output / job summary per F26-FR-03/04; error maps to verdict=breaking; file names escaped (\\, |, backtick fence) so the table keeps its columns",
       "specifiedAt": "2026-11-23",
       "implementedAt": "2026-11-23"
     },

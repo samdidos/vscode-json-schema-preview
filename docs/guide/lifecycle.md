@@ -165,14 +165,18 @@ jobs:
         with:
           strict: true
           # node-version: '22'    # Node the action sets up (default 26); it stays on PATH for later steps
+          # working-directory: repo  # if actions/checkout used `path: repo`
           # schemas: |            # which files count as schemas (these are the defaults)
           #   **/*.schema.json
           #   **/*.schema.yaml
           #   **/*.schema.yml
 ```
 
-A renamed schema is compared with its old path, a new one is listed as new, and a
-deleted one counts as breaking. The action builds the CLI from its own commit,
+On a pull request the action compares against the base branch as merged (the
+merge commit's first parent), so commits that landed on the base branch since
+the PR was opened aren't blamed on it. A renamed schema is compared with its
+old path, a new one is listed as new, and a deleted one counts as breaking. A
+schema that can't be compared at all fails the check (`verdict` = `breaking`). The action builds the CLI from its own commit,
 so pinning the action pins the classifier and nothing is downloaded from npm. It
 compares each file on its own: a breaking change made inside a file another
 schema `$ref`s is caught only when that file is itself one of the changed
