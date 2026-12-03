@@ -24,7 +24,9 @@ export const EXEMPT_SCOPES = new Set(['deps']);
 export function parseFixesTrailers(message) {
   const ids = [];
   for (const line of message.split(/\r?\n/)) {
-    const m = /^fixes:\s*(.+?)\s*$/i.exec(line.trim());
+    // The line is already trimmed, so no `\s*` around a lazy capture (which
+    // backtracks, Sonar S8786): capture the rest; each id is trimmed below.
+    const m = /^fixes:(.*)$/i.exec(line.trim());
     if (!m) continue;
     for (const part of m[1].split(',')) {
       const id = part.trim();

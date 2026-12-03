@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile } from './helpers/ui';
 
@@ -17,8 +17,8 @@ import { openFile } from './helpers/ui';
  * an array, an enum and a $defs section — enough for the symbol list to be
  * worth looking at without seeding anything.
  */
-test('demo-outline: read a schema through its document symbols', () =>
-  runDemo('outline', async (window, capture) => {
+test('demo-outline: read a schema through its document symbols', async () => {
+  expect(await runDemo('outline', async (window, capture) => {
     await capture('workspace');
 
     await openFile(window, 'person.schema.json');
@@ -31,4 +31,5 @@ test('demo-outline: read a schema through its document symbols', () =>
 
     await window.waitForTimeout(1_000);
     await capture('symbols-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

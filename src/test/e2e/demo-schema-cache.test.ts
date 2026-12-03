@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { startFixtureHttpServer } from './helpers/fixtureServer';
@@ -51,7 +51,7 @@ test('demo-schema-cache: cache a remote schema locally from the $schema quick fi
 `);
 
   try {
-    await runDemo('schema-cache', async (window, capture) => {
+    expect(await runDemo('schema-cache', async (window, capture) => {
       await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
       await window.waitForTimeout(1_200);
       // The status bar shows the remote origin this file depends on.
@@ -112,7 +112,7 @@ test('demo-schema-cache: cache a remote schema locally from the $schema quick fi
 
       await window.waitForTimeout(1_000);
       await capture('cached-hold');
-    }, true, [DATA_REL_PATH]);
+    }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
   } finally {
     await server.close();
   }

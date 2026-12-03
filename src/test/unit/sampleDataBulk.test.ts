@@ -139,8 +139,9 @@ suite('[F16-FR-10] renderJsonl() — JSONL output', () => {
   });
 
   test('every line round-trips as JSON', () => {
-    const jsonl = renderJsonl(generateMany(PERSON, 4).instances);
-    for (const line of jsonl.split('\n')) { JSON.parse(line); }
+    const instances = generateMany(PERSON, 4).instances;
+    const lines = renderJsonl(instances).split('\n');
+    assert.deepStrictEqual(lines.map((line: string) => JSON.parse(line)), instances);
   });
 
   test('renders an empty list as an empty string', () => {

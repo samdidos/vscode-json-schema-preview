@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile, clickFirstMatch } from './helpers/ui';
 
@@ -6,8 +6,8 @@ import { openFile, clickFirstMatch } from './helpers/ui';
  * Demonstrates the Workspace Trust gate: in restricted mode the preview command
  * shows a warning instead of running the Python tool.
  */
-test('demo-workspace-trust: preview is blocked in untrusted workspaces', () =>
-  runDemo('workspace-trust', async (window, capture) => {
+test('demo-workspace-trust: preview is blocked in untrusted workspaces', async () => {
+  expect(await runDemo('workspace-trust', async (window, capture) => {
     // VS Code shows a Workspace Trust modal — capture it
     await capture('trust-dialog');
 
@@ -43,4 +43,5 @@ test('demo-workspace-trust: preview is blocked in untrusted workspaces', () =>
 
     await window.waitForTimeout(800);
     await capture('trust-warning-hold');
-  }, false /* untrusted */));
+  }, false /* untrusted */)).toBeGreaterThan(0);
+});

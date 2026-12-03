@@ -1,9 +1,9 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile } from './helpers/ui';
 
-test('demo-binding: bind a JSON data file to a schema and see status bar update', () =>
-  runDemo('binding', async (window, capture) => {
+test('demo-binding: bind a JSON data file to a schema and see status bar update', async () => {
+  expect(await runDemo('binding', async (window, capture) => {
     await capture('workspace');
 
     // Open a data file that has no inline $schema (so the status bar shows "unbound")
@@ -36,4 +36,5 @@ test('demo-binding: bind a JSON data file to a schema and see status bar update'
 
     await window.waitForTimeout(500);
     await capture('binding-done-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

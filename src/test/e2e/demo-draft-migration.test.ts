@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { runCommand } from './helpers/ui';
@@ -33,10 +33,10 @@ const SCHEMA_REL_PATH = 'schemas/legacy.schema.json';
  * file-search for this fixture, not environmental flakiness. Pre-opening via
  * CLI args sidesteps that code path entirely.
  */
-test('demo-draft-migration: migrate a schema to a newer draft', () => {
+test('demo-draft-migration: migrate a schema to a newer draft', async () => {
   seedWorkspaceFile(SCHEMA_REL_PATH, LEGACY_SCHEMA);
 
-  return runDemo('draft-migration', async (window, capture) => {
+  expect(await runDemo('draft-migration', async (window, capture) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('schema-open');
 
@@ -48,5 +48,5 @@ test('demo-draft-migration: migrate a schema to a newer draft', () => {
     await window.keyboard.press('Enter'); // pick the first draft (2020-12)
     await window.waitForTimeout(2_000);
     await capture('migrated');
-  }, true, [SCHEMA_REL_PATH]);
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
 });

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { installCursor, openFileVisible, clickEditorOverflowAction, clickSelector } from './helpers/mouse';
 
@@ -13,8 +13,8 @@ import { installCursor, openFileVisible, clickEditorOverflowAction, clickSelecto
  * first row in each follow-up quick-pick (language, destination) instead of
  * blindly pressing Enter — so the whole flow stays mouse-driven.
  */
-test('demo-codegen-mouse: generate TypeScript types from a schema', () =>
-  runDemo('codegen-mouse', async (window, capture) => {
+test('demo-codegen-mouse: generate TypeScript types from a schema', async () => {
+  expect(await runDemo('codegen-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -44,4 +44,5 @@ test('demo-codegen-mouse: generate TypeScript types from a schema', () =>
 
     await window.waitForTimeout(800);
     await capture('generated-types-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

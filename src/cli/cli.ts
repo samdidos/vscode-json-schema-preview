@@ -28,6 +28,7 @@ import {
 } from '../schemaTests';
 import { enrichInferredSchema } from '../inferenceEnrich';
 import { resolveWithin, outsideRootMessage } from '../pathSafety';
+import { byCodeUnit } from '../compare';
 
 /** Injected side-effect surface so `runCli` stays pure and testable. */
 export interface CliIO {
@@ -578,7 +579,7 @@ async function cmdValidateWorkspace(args: ParsedArgs, io: CliIO): Promise<CliRes
   const dir = path.resolve(io.cwd, dirArg ?? '.');
   const files = io.walk(dir)
     .filter((f) => languageIdForPath(f) !== undefined)
-    .sort();
+    .sort(byCodeUnit);
 
   const results: FileResult[] = [];
   for (const abs of files) {

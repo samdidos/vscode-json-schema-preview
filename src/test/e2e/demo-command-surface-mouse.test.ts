@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { installCursor, clickSelector, typeSlowly } from './helpers/mouse';
 
@@ -14,8 +14,8 @@ const SCHEMA_REL_PATH = 'schemas/person.schema.json';
  * Then the walkthrough, opened by clicking through the Help menu rather than
  * typing a command — the route a first-time user actually takes.
  */
-test('demo-command-surface-mouse: browse the grouped toolbar menu, then the walkthrough', () =>
-  runDemo('command-surface-mouse', async (window, capture) => {
+test('demo-command-surface-mouse: browse the grouped toolbar menu, then the walkthrough', async () => {
+  expect(await runDemo('command-surface-mouse', async (window, capture) => {
     await installCursor(window);
     // Opened through VS Code's launch args — this demo used to wait for an
     // editor before opening one, which never resolved.
@@ -90,4 +90,5 @@ test('demo-command-surface-mouse: browse the grouped toolbar menu, then the walk
 
     await window.waitForTimeout(1_500);
     await capture('walkthrough-hold');
-  }, true, [SCHEMA_REL_PATH]));
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
+});

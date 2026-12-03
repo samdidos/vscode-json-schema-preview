@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, clickEditorOverflowAction, clickSelector } from './helpers/mouse';
@@ -36,10 +36,10 @@ const SCHEMA_REL_PATH = 'schemas/legacy.schema.json';
  * (Ctrl+P + typing) in this variant too — the mouse-driven moments are the
  * toolbar/menu clicks below, which are unaffected.
  */
-test('demo-draft-migration-mouse: migrate a schema to a newer draft from the editor toolbar', () => {
+test('demo-draft-migration-mouse: migrate a schema to a newer draft from the editor toolbar', async () => {
   seedWorkspaceFile(SCHEMA_REL_PATH, LEGACY_SCHEMA);
 
-  return runDemo('draft-migration-mouse', async (window, capture) => {
+  expect(await runDemo('draft-migration-mouse', async (window, capture) => {
     await installCursor(window);
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('workspace');
@@ -57,5 +57,5 @@ test('demo-draft-migration-mouse: migrate a schema to a newer draft from the edi
 
     await window.waitForTimeout(800);
     await capture('migrated-hold');
-  }, true, [SCHEMA_REL_PATH]);
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
 });

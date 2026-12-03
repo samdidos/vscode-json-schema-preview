@@ -21,7 +21,7 @@ export function previewJsonSchema(context: vscode.ExtensionContext) {
   return async (uri: vscode.Uri) => {
     uri = uri || ((await promptForJsonSchemaFile()) as vscode.Uri);
     if (uri) {
-      openJsonSchema(context, uri);
+      await openJsonSchema(context, uri);
     }
   };
 }
@@ -123,7 +123,9 @@ export function isJsonSchemaFile(document?: vscode.TextDocument) {
   }
   if (isYaml(document.languageId)) {
     const text = document.getText();
-    const match = text.match(/^\$schema:\s*(.+)$/m);
+    // No `\s*` before the capture: it overlapped `.+` and backtracked
+    // (Sonar S8786); the captured value is trimmed below instead.
+    const match = /^\$schema:(.+)$/m.exec(text);
     if (match) {
       return isJsonSchemaMetaRef(match[1].trim().replace(/^["']|["']$/g, ''));
     }

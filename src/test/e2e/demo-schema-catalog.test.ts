@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile, seedUserSettings } from './helpers/launch';
 import { startFixtureHttpServer } from './helpers/fixtureServer';
@@ -56,7 +56,7 @@ test('demo-schema-catalog: a catalog binds a file by name, with nothing in the f
   });
 
   try {
-    await runDemo('schema-catalog', async (window, capture) => {
+    expect(await runDemo('schema-catalog', async (window, capture) => {
       await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
       await capture('workspace');
 
@@ -75,7 +75,7 @@ test('demo-schema-catalog: a catalog binds a file by name, with nothing in the f
 
       await window.waitForTimeout(1_000);
       await capture('validated-hold');
-    }, true, [DATA_REL_PATH]);
+    }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
   } finally {
     await server.close();
   }

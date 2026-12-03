@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { openFile } from './helpers/ui';
@@ -6,7 +6,7 @@ import { openFile } from './helpers/ui';
 // Same seeded binding as the mouse twin (S08-SR-19): person-invalid.json ships
 // unbound so demo-showcase can bind it on camera, which left this demo ending
 // on the "No schema bound" refusal instead of on validation errors.
-test('demo-validation: validate an invalid JSON file against its schema', () => {
+test('demo-validation: validate an invalid JSON file against its schema', async () => {
   seedWorkspaceFile(
     '.vscode/settings.json',
     JSON.stringify(
@@ -20,7 +20,7 @@ test('demo-validation: validate an invalid JSON file against its schema', () => 
     ),
   );
 
-  return runDemo('validation', async (window, capture) => {
+  expect(await runDemo('validation', async (window, capture) => {
     await capture('workspace');
 
     await openFile(window, 'person-invalid.json');
@@ -43,5 +43,5 @@ test('demo-validation: validate an invalid JSON file against its schema', () => 
 
     await window.waitForTimeout(800);
     await capture('validation-result-hold');
-  });
+  })).toBeGreaterThan(0);
 });

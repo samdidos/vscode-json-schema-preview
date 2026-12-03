@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { openFile } from './helpers/ui';
@@ -35,11 +35,11 @@ const CONTACT_SCHEMA = `{
  * contact.schema.json (which $refs a sibling address.schema.json), runs the
  * command from the palette, and accepts the "Bundle" mode.
  */
-test('demo-bundling: bundle a schema with an external $ref into $defs', () => {
+test('demo-bundling: bundle a schema with an external $ref into $defs', async () => {
   seedWorkspaceFile('schemas/address.schema.json', ADDRESS_SCHEMA);
   seedWorkspaceFile('schemas/contact.schema.json', CONTACT_SCHEMA);
 
-  return runDemo('bundling', async (window, capture) => {
+  expect(await runDemo('bundling', async (window, capture) => {
     await capture('workspace');
 
     await openFile(window, 'contact.schema.json');
@@ -64,5 +64,5 @@ test('demo-bundling: bundle a schema with an external $ref into $defs', () => {
 
     await window.waitForTimeout(800);
     await capture('bundled-schema-hold');
-  });
+  })).toBeGreaterThan(0);
 });

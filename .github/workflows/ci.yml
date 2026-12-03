@@ -94,7 +94,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run lint
 
   type-check:
@@ -110,7 +110,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run type-check
 
   compile:
@@ -126,7 +126,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run compile
 
   bundle-size:
@@ -142,7 +142,10 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      # Lifecycle scripts stay off for every dependency (Sonar githubactions:S6505);
+      # vsce-sign is the one `vsce package` needs, so it alone is rebuilt.
+      - run: npm rebuild @vscode/vsce-sign
       - run: npm run package && npm run check:bundle-size
 
   coverage:
@@ -163,7 +166,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Run tests with coverage
         run: npm run test:coverage
@@ -188,7 +191,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run check:audit
 
   security:
@@ -218,7 +221,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Knip (unused files, exports, dependencies)
         run: npm run knip
@@ -244,7 +247,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Integration tests (xvfb)
         if: runner.os == 'Linux'
@@ -274,7 +277,8 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
-      - run: npm ci --prefix docs
+      - run: npm ci --ignore-scripts --prefix docs
+      - run: npm rebuild esbuild --prefix docs
       - run: npm run build --prefix docs
       - run: npm run check:docs-audit
 
@@ -298,5 +302,5 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run test:mutation:smoke

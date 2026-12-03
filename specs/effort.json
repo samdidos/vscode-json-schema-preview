@@ -986,6 +986,23 @@
     "taggedTests": 5,
     "requirements": 5
    }
+  },
+  "S22": {
+   "points": 2,
+   "basePoints": 2,
+   "tshirt": "S",
+   "hoursMin": 2,
+   "hoursMax": 4,
+   "factors": [],
+   "justification": "A committed scope file for SonarQube Cloud Automatic Analysis, a README badge, and resolving the findings of the first analysis; the external-service setup (EXT) offsets the small repository footprint, so it stays at its band. The LOC figure counts the whole README, which this spec only adds a badge to.",
+   "estimator": "the project's AI coding agent (Claude Code)",
+   "estimatedAt": "2026-12-03",
+   "evidence": {
+    "implFiles": 2,
+    "implLoc": 280,
+    "taggedTests": 7,
+    "requirements": 8
+   }
   }
  }
 }

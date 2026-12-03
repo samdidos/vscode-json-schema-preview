@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, openFileVisible, clickSelector, dismissByClickingEditor } from './helpers/mouse';
@@ -17,7 +17,7 @@ const AUTH_ITEM_SELECTOR =
  * the $(unlock) status-bar item to launch the Configure Schema Authentication
  * flow — no command palette involved.
  */
-test('demo-schema-auth-mouse: click the status-bar lock indicator to configure auth', () => {
+test('demo-schema-auth-mouse: click the status-bar lock indicator to configure auth', async () => {
   // Ship a fixture carrying a remote $schema so the auth status-bar item shows.
   seedWorkspaceFile(
     'data/remote-person.json',
@@ -32,7 +32,7 @@ test('demo-schema-auth-mouse: click the status-bar lock indicator to configure a
     ),
   );
 
-  return runDemo('schema-auth-mouse', async (window, capture) => {
+  expect(await runDemo('schema-auth-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -68,5 +68,5 @@ test('demo-schema-auth-mouse: click the status-bar lock indicator to configure a
 
     await window.waitForTimeout(700);
     await capture('schema-auth-hold');
-  });
+  })).toBeGreaterThan(0);
 });

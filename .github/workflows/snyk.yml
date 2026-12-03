@@ -28,9 +28,11 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Snyk Open Source test
         # No-op until the SNYK_TOKEN secret is configured (see header).
         if: env.SNYK_TOKEN != ''
-        run: npx --yes snyk test --severity-threshold=high --all-projects
+        # Exact version with lifecycle scripts off (Sonar githubactions:S6505/S8543):
+        # the launcher fetches its checksum-verified binary on first run instead.
+        run: npm exec --yes --ignore-scripts --package=snyk@1.1309.0 -- snyk test --severity-threshold=high --all-projects

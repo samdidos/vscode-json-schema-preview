@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import path from 'path';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
@@ -50,11 +50,11 @@ const BASELINE_REL_PATH = 'schemas/order.v1.schema.json';
  * for its save dialog, and the reason `runDemo` hands the body its
  * `ElectronApplication`. Nothing appears on screen but the report.
  */
-test('demo-schema-diff: compare a schema against a previous version', () => {
+test('demo-schema-diff: compare a schema against a previous version', async () => {
   seedWorkspaceFile(SCHEMA_REL_PATH, ORDER_V2);
   seedWorkspaceFile(BASELINE_REL_PATH, ORDER_V1);
 
-  return runDemo('schema-diff', async (window, capture, { app, workspaceDir }) => {
+  expect(await runDemo('schema-diff', async (window, capture, { app, workspaceDir }) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('schema-open');
 
@@ -79,5 +79,5 @@ test('demo-schema-diff: compare a schema against a previous version', () => {
 
     await window.waitForTimeout(1_200);
     await capture('diff-report-hold');
-  }, true, [SCHEMA_REL_PATH]);
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
 });

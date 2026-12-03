@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, openFileVisible, clickEditorAction } from './helpers/mouse';
@@ -14,7 +14,7 @@ import { installCursor, openFileVisible, clickEditorAction } from './helpers/mou
  * it here at WorkspaceFolder scope, the way demo-workspace-validation does,
  * lets the one demo of the extension's headline feature actually show it.
  */
-test('demo-validation-mouse: click the editor-title Validate icon on an invalid file', () => {
+test('demo-validation-mouse: click the editor-title Validate icon on an invalid file', async () => {
   seedWorkspaceFile(
     '.vscode/settings.json',
     JSON.stringify(
@@ -28,7 +28,7 @@ test('demo-validation-mouse: click the editor-title Validate icon on an invalid 
     ),
   );
 
-  return runDemo('validation-mouse', async (window, capture) => {
+  expect(await runDemo('validation-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -58,5 +58,5 @@ test('demo-validation-mouse: click the editor-title Validate icon on an invalid 
 
     await window.waitForTimeout(800);
     await capture('problems-panel-hold');
-  });
+  })).toBeGreaterThan(0);
 });

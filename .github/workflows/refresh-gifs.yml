@@ -34,9 +34,13 @@ jobs:
         id: find
         env:
           GH_TOKEN: ${{ github.token }}
+          # Through the environment, not interpolated into the script, so a
+          # crafted input cannot inject shell (Sonar githubactions:S7630).
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BRANCH: ${{ inputs.branch }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "branch=${{ inputs.branch }}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "branch=$INPUT_BRANCH" >> "$GITHUB_OUTPUT"
           else
             branch=$(gh pr list \
               --repo ${{ github.repository }} \
@@ -116,7 +120,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       # ffmpeg encodes every demo GIF (S08-SR-16) and converts the showcase
       # recording; xdotool drives the real X11 pointer for demo-showcase-mouse
@@ -129,7 +133,10 @@ jobs:
 
       # The extension's preview feature shells out to json-schema-for-humans.
       - name: Install Python preview renderer
-        run: pip3 install json-schema-for-humans
+        # Hash-locked and wheels only, so no package's setup script runs
+        # (Sonar githubactions:S8541/S8544). Regenerate the lock from the .in file.
+        run: |
+          pip3 install --only-binary :all: --require-hashes -r .github/requirements/preview-renderer.txt
 
       # VS Code (Electron) needs a display on Linux.
       - name: Start virtual display
@@ -156,7 +163,7 @@ jobs:
           if [ -z "$GREP" ]; then
             echo "No changed/new feature specs since the previous release — skipping demo capture."
           else
-            npx playwright test --config playwright.e2e.config.ts --grep "$GREP"
+            ./node_modules/.bin/playwright test --config playwright.e2e.config.ts --grep "$GREP"
           fi
 
       # Failure screenshots/error context and the raw showcase recording —
@@ -250,11 +257,14 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       # Matches the GIF-refresh environment (preview renders with this when present).
       - name: Install Python renderer
-        run: pip3 install json-schema-for-humans
+        # Hash-locked and wheels only, so no package's setup script runs
+        # (Sonar githubactions:S8541/S8544). Regenerate the lock from the .in file.
+        run: |
+          pip3 install --only-binary :all: --require-hashes -r .github/requirements/preview-renderer.txt
 
       - name: Build extension bundle
         run: npm run compile
@@ -269,9 +279,9 @@ jobs:
           SMOKE_GREP: ${{ needs.detect-features.outputs.smoke-grep }}
         run: |
           if [ "$ALL" = "true" ]; then
-            npx playwright test --config playwright.e2e.config.ts --grep-invert mouse
+            ./node_modules/.bin/playwright test --config playwright.e2e.config.ts --grep-invert mouse
           elif [ -n "$SMOKE_GREP" ]; then
-            npx playwright test --config playwright.e2e.config.ts --grep "$SMOKE_GREP"
+            ./node_modules/.bin/playwright test --config playwright.e2e.config.ts --grep "$SMOKE_GREP"
           else
             echo "No changed/new feature specs since the previous release — skipping UI smoke."
           fi

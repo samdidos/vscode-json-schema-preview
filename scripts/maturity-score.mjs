@@ -102,7 +102,7 @@ function actionPinRatio() {
     // Anchored to a `uses:` step key at the start of a line (after optional
     // `- `) — a bare substring match also caught `statuses: write` permission
     // lines and miscounted them as unpinned actions.
-    for (const m of text.matchAll(/^\s*(?:-\s+)?uses:\s*([^\s]+)/gm)) {
+    for (const m of text.matchAll(/^[ \t]*(?:-[ \t]+)?uses:[ \t]*(\S+)/gm)) {
       const ref = m[1];
       if (ref.startsWith('./') || ref.startsWith('docker://')) continue; // local / not a pinnable action ref
       external++;

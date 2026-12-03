@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { installCursor, openFileVisible, clickEditorOverflowAction, clickSelector } from './helpers/mouse';
 
@@ -8,8 +8,8 @@ import { installCursor, openFileVisible, clickEditorOverflowAction, clickSelecto
  * clicks through the overflow menu and the format quick-pick instead of using
  * the Command Palette.
  */
-test('demo-sample-data-mouse: generate a valid sample instance from a schema', () =>
-  runDemo('sample-data-mouse', async (window, capture) => {
+test('demo-sample-data-mouse: generate a valid sample instance from a schema', async () => {
+  expect(await runDemo('sample-data-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -33,4 +33,5 @@ test('demo-sample-data-mouse: generate a valid sample instance from a schema', (
 
     await window.waitForTimeout(800);
     await capture('generated-sample-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

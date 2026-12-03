@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { installCursor, openFileVisible, clickEditorAction } from './helpers/mouse';
 
@@ -6,8 +6,8 @@ import { installCursor, openFileVisible, clickEditorAction } from './helpers/mou
  * Mouse-driven twin of demo-preview: instead of the command palette, the preview
  * is launched by clicking the Preview icon in the editor title bar.
  */
-test('demo-preview-mouse: click the editor-title Preview icon to open the preview', () =>
-  runDemo('preview-mouse', async (window, capture) => {
+test('demo-preview-mouse: click the editor-title Preview icon to open the preview', async () => {
+  expect(await runDemo('preview-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -24,4 +24,5 @@ test('demo-preview-mouse: click the editor-title Preview icon to open the previe
 
     await window.waitForTimeout(800);
     await capture('preview-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

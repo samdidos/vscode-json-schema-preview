@@ -15,6 +15,14 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname, relative, isAbsolute } from 'path';
 import { fileURLToPath } from 'url';
 
+// Code-unit order, as `.sort()` with no comparator gives — kept local because
+// this generator imports nothing outside Node (S18-NFR-01).
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REPORT_PATH = join(ROOT, 'reports', 'mutation', 'mutation.json');
 const OUT_PATH = join(ROOT, 'mutation-score.json');
@@ -59,7 +67,7 @@ export function computeMutationScore(reportPath = REPORT_PATH, rootDir = ROOT) {
     if (mutants === 0) continue;
     files[rel] = { mutants, tallies, score: scoreOf(tallies) };
   }
-  const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
+  const sorted = Object.fromEntries(Object.keys(files).sort(byCodeUnit).map((k) => [k, files[k]]));
   const stryker = JSON.parse(readFileSync(join(rootDir, 'stryker.config.json'), 'utf-8'));
   return {
     $comment:

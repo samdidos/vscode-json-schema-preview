@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, typeSlowly, clickSelector } from './helpers/mouse';
@@ -10,7 +10,7 @@ import { installCursor, typeSlowly, clickSelector } from './helpers/mouse';
  * types the command, but with the animated cursor/typing for continuity, and
  * clicks the "Copy Report" action on the summary notification with the mouse.
  */
-test('demo-workspace-validation-mouse: validate every bound file across the workspace', () => {
+test('demo-workspace-validation-mouse: validate every bound file across the workspace', async () => {
   // Bind both the valid and invalid person fixtures to person.schema.json at
   // WorkspaceFolder scope, so the scan has one passing and one failing file.
   seedWorkspaceFile(
@@ -29,7 +29,7 @@ test('demo-workspace-validation-mouse: validate every bound file across the work
     ),
   );
 
-  return runDemo('workspace-validation-mouse', async (window, capture) => {
+  expect(await runDemo('workspace-validation-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -64,5 +64,5 @@ test('demo-workspace-validation-mouse: validate every bound file across the work
 
     await window.waitForTimeout(800);
     await capture('workspace-validation-hold');
-  });
+  })).toBeGreaterThan(0);
 });

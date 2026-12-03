@@ -1,0 +1,4 @@
+# Python preview renderer for the demo-GIF workflow (refresh-gifs.yml).
+# Edit this file, then regenerate the hash-locked preview-renderer.txt with:
+#   pip-compile --generate-hashes --allow-unsafe preview-renderer.in
+json-schema-for-humans==1.5.1

@@ -72,7 +72,7 @@ function serveMcp(): void {
       });
     }
   });
-  process.stdin.on('end', () => { chain.then(() => process.exit(0)); });
+  process.stdin.on('end', () => { void chain.then(() => process.exit(0)); });
 }
 
 if (process.argv[2] === 'mcp') {

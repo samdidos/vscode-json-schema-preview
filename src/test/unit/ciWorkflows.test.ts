@@ -204,3 +204,60 @@ suite('S18 — the scheduled mutation run keeps the published score current', ()
     assert.match(publish, /scores\(fresh\) !== scores\(committed\) \|\| !\(ageDays < 14\)/);
   });
 });
+
+suite('S09 — workflows run no untrusted install-time or injected code', () => {
+  const YAML = require('yaml');
+  type Step = { run?: string; uses?: string };
+  /** Every `run:` script in every workflow, labelled with its file. */
+  const runScripts = (): { file: string; run: string }[] =>
+    workflows.flatMap((file) => {
+      const wf = YAML.parse(read(`.github/workflows/${file}`));
+      return Object.values(wf.jobs as Record<string, { steps?: Step[] }>)
+        .flatMap((job) => job.steps ?? [])
+        .filter((s): s is Step & { run: string } => typeof s.run === 'string')
+        .map((s) => ({ file, run: directivesOf(s.run) }));
+    });
+
+  test('[S09-SR-13] every npm install disables lifecycle scripts', () => {
+    const offenders = runScripts().filter(({ run }) =>
+      // A command, at the start of a line or after a shell operator — not the
+      // words `npm ci` inside an echoed message.
+      run.split('\n').some((l) => /(^|&&|\|\||;)\s*npm (ci|install|i)\b/.test(l.trim()) && !l.includes('--ignore-scripts')),
+    );
+    assert.deepEqual(offenders, [], 'pass --ignore-scripts and re-enable a needed package with `npm rebuild <name>`');
+  });
+
+  test('[S09-SR-13] scripts are re-enabled only for the named packages that need them', () => {
+    const rebuilt = runScripts().flatMap(({ run }) => [...run.matchAll(/npm rebuild (\S+)/g)].map((m) => m[1]));
+    assert.ok(rebuilt.length > 0, 'the vsce and docs jobs rebuild their one package');
+    for (const pkg of rebuilt) {
+      assert.ok(['@vscode/vsce-sign', 'esbuild'].includes(pkg), `unexpected npm rebuild of ${pkg}`);
+    }
+  });
+
+  test('[S09-SR-13] no tool is fetched on demand by a bare npx', () => {
+    const offenders = runScripts().filter(({ run }) => /(^|[\s;&|])npx\s/m.test(run));
+    assert.deepEqual(offenders, [], 'run ./node_modules/.bin/<tool> or `npm exec --yes --ignore-scripts --package=<tool>@<x.y.z>`');
+    for (const { run } of runScripts()) {
+      for (const m of run.matchAll(/npm exec ([^\n]*)/g)) {
+        assert.match(m[1], /--ignore-scripts --package=[@\w/.-]+@\d+\.\d+\.\d+ --/, `pin an exact version: ${m[0]}`);
+      }
+    }
+  });
+
+  test('[S09-SR-13] Python packages install hash-locked and wheels only', () => {
+    const pip = runScripts().filter(({ run }) => /\bpip3? install\b/.test(run));
+    assert.ok(pip.length > 0);
+    for (const { file, run } of pip) {
+      assert.match(run, /--only-binary :all: --require-hashes -r \.github\/requirements\/\S+\.txt/, file);
+    }
+    assert.match(read('.github/requirements/preview-renderer.txt'), /^json-schema-for-humans==\S+ \\\n\s+--hash=sha256:/m);
+  });
+
+  test('[S09-SR-14] no run script interpolates a user-controlled expression', () => {
+    const offenders = runScripts().filter(({ run }) =>
+      /\$\{\{\s*(inputs\.|github\.event\.|github\.head_ref)/.test(run),
+    );
+    assert.deepEqual(offenders.map((o) => o.file), [], 'pass the value through env: and read it as a shell variable');
+  });
+});

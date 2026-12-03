@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile } from './helpers/ui';
 
@@ -7,8 +7,8 @@ import { openFile } from './helpers/ui';
  * Authentication…" surfaces the auth-provider Quick Pick and the cache-locally
  * workflow that eliminates IntelliSense red squiggles for private schemas.
  */
-test('demo-schema-auth: configure auth for a remote schema', () =>
-  runDemo('schema-auth', async (window, capture) => {
+test('demo-schema-auth: configure auth for a remote schema', async () => {
+  expect(await runDemo('schema-auth', async (window, capture) => {
     await capture('workspace');
 
     // Open the person schema (any file activates the extension)
@@ -38,4 +38,5 @@ test('demo-schema-auth: configure auth for a remote schema', () =>
 
     await window.waitForTimeout(500);
     await capture('schema-auth-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

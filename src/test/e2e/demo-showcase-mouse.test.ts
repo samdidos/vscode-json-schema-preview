@@ -1,4 +1,5 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { statSync } from 'fs';
 import path from 'path';
 import { launchVSCode, seedUserSettings } from './helpers/launch';
 import { startRecording, Recording } from './helpers/recorder';
@@ -112,6 +113,7 @@ test('demo-showcase-mouse: infer, preview, configure and generate code in one fl
 
   const { app, window, workspaceDir } = await launchVSCode();
   let recording: Recording | undefined;
+  const videoPath = path.join(process.cwd(), 'videos', 'showcase.mp4');
 
   try {
     const bounds = await app.evaluate(({ BrowserWindow }) => {
@@ -119,7 +121,7 @@ test('demo-showcase-mouse: infer, preview, configure and generate code in one fl
       return win.getContentBounds();
     });
 
-    recording = startRecording(display, bounds, path.join(process.cwd(), 'videos', 'showcase.mp4'));
+    recording = startRecording(display, bounds, videoPath);
     await window.waitForTimeout(1_000); // let ffmpeg actually start grabbing frames
 
     const cursor = createRealCursor({ x: bounds.x, y: bounds.y });
@@ -428,4 +430,8 @@ test('demo-showcase-mouse: infer, preview, configure and generate code in one fl
     await recording?.stop();
     await app.close();
   }
+
+  // The recording is this demo's whole output: an empty file means ffmpeg
+  // grabbed nothing, and the GIF built from it would be blank.
+  expect(statSync(videoPath).size).toBeGreaterThan(0);
 });

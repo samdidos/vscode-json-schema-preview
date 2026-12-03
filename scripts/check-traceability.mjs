@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
+import { byCodeUnit } from './compare.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SPECS_DIR = join(ROOT, 'specs');
@@ -260,7 +261,7 @@ console.log(
   `(${Object.keys(matrix.requirements).length - tracked.length} predate stamping)`,
 );
 console.log('By status             :');
-for (const [s, n] of Object.entries(byStatus).sort()) {
+for (const [s, n] of Object.entries(byStatus).sort(([a], [b]) => byCodeUnit(a, b))) {
   console.log(`  ${s.padEnd(13)} ${n}`);
 }
 

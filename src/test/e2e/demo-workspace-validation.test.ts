@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 
@@ -8,7 +8,7 @@ import { seedWorkspaceFile } from './helpers/launch';
  * the palette (its only entry point — no icon or status-bar affordance), and
  * shows the summary notification with its "Copy Report" action.
  */
-test('demo-workspace-validation: validate every bound file across the workspace', () => {
+test('demo-workspace-validation: validate every bound file across the workspace', async () => {
   seedWorkspaceFile(
     '.vscode/settings.json',
     JSON.stringify(
@@ -25,7 +25,7 @@ test('demo-workspace-validation: validate every bound file across the workspace'
     ),
   );
 
-  return runDemo('workspace-validation', async (window, capture) => {
+  expect(await runDemo('workspace-validation', async (window, capture) => {
     await capture('workspace');
 
     await window.keyboard.press('Control+Shift+p');
@@ -48,5 +48,5 @@ test('demo-workspace-validation: validate every bound file across the workspace'
 
     await window.waitForTimeout(800);
     await capture('workspace-validation-hold');
-  });
+  })).toBeGreaterThan(0);
 });

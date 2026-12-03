@@ -1,14 +1,14 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile, runCommand } from './helpers/ui';
 import { seedUserSettings } from './helpers/launch';
 
-test('demo-live-update: preview refreshes as the schema is edited', () => {
+test('demo-live-update: preview refreshes as the schema is edited', async () => {
   // Pre-seed liveUpdate so the demo can skip the settings-editing step and
   // go straight to demonstrating the live-refresh behaviour.
   seedUserSettings({ 'jsonschema.preview.liveUpdate': true });
 
-  return runDemo('live-update', async (window, capture) => {
+  expect(await runDemo('live-update', async (window, capture) => {
     await openFile(window, 'bookshelf.schema.yaml');
     await capture('schema-open');
 
@@ -35,5 +35,5 @@ test('demo-live-update: preview refreshes as the schema is edited', () => {
 
     await window.waitForTimeout(800);
     await capture('preview-live-updated-hold');
-  });
+  })).toBeGreaterThan(0);
 });

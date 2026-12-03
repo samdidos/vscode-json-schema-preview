@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedUserSettings } from './helpers/launch';
 import { installCursor, openFileVisible, clickEditorAction, clickSelector, typeSlowly } from './helpers/mouse';
@@ -8,11 +8,11 @@ import { installCursor, openFileVisible, clickEditorAction, clickSelector, typeS
  * title icon, then the schema title is edited (with visible typing) to trigger a
  * live refresh.
  */
-test('demo-live-update-mouse: open preview via icon, then live-edit the schema', () => {
+test('demo-live-update-mouse: open preview via icon, then live-edit the schema', async () => {
   // Pre-seed liveUpdate so the demo goes straight to the live-refresh behaviour.
   seedUserSettings({ 'jsonschema.preview.liveUpdate': true });
 
-  return runDemo('live-update-mouse', async (window, capture) => {
+  expect(await runDemo('live-update-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -39,5 +39,5 @@ test('demo-live-update-mouse: open preview via icon, then live-edit the schema',
 
     await window.waitForTimeout(800);
     await capture('preview-live-updated-hold');
-  });
+  })).toBeGreaterThan(0);
 });

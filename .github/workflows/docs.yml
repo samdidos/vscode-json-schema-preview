@@ -5,10 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Write scopes are granted only to the job that deploys (Sonar
+# githubactions:S8233); the build job runs with read access alone.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -32,7 +32,13 @@ jobs:
           cache-dependency-path: docs/package-lock.json
 
       - name: Install docs dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
+        working-directory: docs
+
+      # Lifecycle scripts stay off (Sonar githubactions:S6505); esbuild, which
+      # VitePress builds with, is the one package whose install step is rebuilt.
+      - name: Rebuild esbuild
+        run: npm rebuild esbuild
         working-directory: docs
 
       - name: Build docs
@@ -46,6 +52,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish the Pages deployment
+      id-token: write # OIDC token actions/deploy-pages verifies the deployment with
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

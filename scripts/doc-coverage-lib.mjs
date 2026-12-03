@@ -86,7 +86,9 @@ export function slugify(str) {
     .replace(rControl, '')
     .replace(rSpecial, '-')
     .replace(/-{2,}/g, '-')
-    .replace(/^-+|-+$/g, '')
+    // Runs were collapsed to a single `-` above, so one `-` per end is all
+    // there is to strip — no `-+$`, which backtracks (Sonar S8786).
+    .replace(/^-|-$/g, '')
     .replace(/^(\d)/, '_$1')
     .toLowerCase();
 }
@@ -158,7 +160,7 @@ export function computeDocCoverage(rootDir) {
     if (!/^[FS]\d{2}-.*\.md$/.test(name)) continue;
     const text = readFileSync(join(specsDir, name), 'utf-8');
     const id = name.slice(0, 3);
-    const title = /^#\s+\S+\s+—\s+(.+)$/m.exec(text)?.[1] ?? name;
+    const title = /^#[ \t]+\S+[ \t]+—[ \t]+(\S.*)$/m.exec(text)?.[1] ?? name;
     const defs = [...text.matchAll(DEF_RE)];
     const seen = new Set();
     const reqs = [];

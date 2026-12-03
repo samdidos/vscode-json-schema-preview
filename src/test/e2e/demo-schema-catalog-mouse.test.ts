@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile, seedUserSettings } from './helpers/launch';
 import { startFixtureHttpServer } from './helpers/fixtureServer';
@@ -58,7 +58,7 @@ test('demo-schema-catalog-mouse: a catalog binds by file name, and the schema do
   });
 
   try {
-    await runDemo('schema-catalog-mouse', async (window, capture) => {
+    expect(await runDemo('schema-catalog-mouse', async (window, capture) => {
       await installCursor(window);
       await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
       await capture('workspace');
@@ -79,7 +79,7 @@ test('demo-schema-catalog-mouse: a catalog binds by file name, and the schema do
 
       await window.waitForTimeout(900);
       await capture('problems-panel-hold');
-    }, true, [DATA_REL_PATH]);
+    }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
   } finally {
     await server.close();
   }

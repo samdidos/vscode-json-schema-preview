@@ -63,6 +63,7 @@ system-quality area using RFC-2119 key words (MUST, SHOULD, MAY).
 | [S19-defect-attribution.md](S19-defect-attribution.md) | Attributing each fix to the requirement it repaired via a `Fixes:` commit trailer, so defect counts are recorded rather than inferred |
 | [S20-ai-assistance.md](S20-ai-assistance.md) | AI assistance safety & verification (opt-in, deterministic verification, model agnosticity) |
 | [S21-distribution.md](S21-distribution.md) | Publishing each release's single attested `.vsix` to the VS Code Marketplace and Open VSX |
+| [S22-code-quality-analysis.md](S22-code-quality-analysis.md) | Advisory code-quality analysis by SonarQube Cloud Automatic Analysis (code smells, duplication, complexity, quality-gate badge) — no token, no coverage import |
 
 ## Scope
 

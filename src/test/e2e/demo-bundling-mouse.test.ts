@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, openFileVisible, clickEditorOverflowAction, clickSelector } from './helpers/mouse';
@@ -36,11 +36,11 @@ const CONTACT_SCHEMA = `{
  * which $refs a sibling address.schema.json, so the result visibly inlines
  * the referenced schema into $defs.
  */
-test('demo-bundling-mouse: bundle a schema with an external $ref into $defs', () => {
+test('demo-bundling-mouse: bundle a schema with an external $ref into $defs', async () => {
   seedWorkspaceFile('schemas/address.schema.json', ADDRESS_SCHEMA);
   seedWorkspaceFile('schemas/contact.schema.json', CONTACT_SCHEMA);
 
-  return runDemo('bundling-mouse', async (window, capture) => {
+  expect(await runDemo('bundling-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -59,5 +59,5 @@ test('demo-bundling-mouse: bundle a schema with an external $ref into $defs', ()
 
     await window.waitForTimeout(800);
     await capture('bundled-schema-hold');
-  });
+  })).toBeGreaterThan(0);
 });

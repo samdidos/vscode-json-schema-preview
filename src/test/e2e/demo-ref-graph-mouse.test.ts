@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, clickEditorOverflowAction } from './helpers/mouse';
@@ -45,10 +45,10 @@ const SCHEMA_REL_PATH = 'schemas/organisation.schema.json';
  * own — it lives in the editor-title overflow under the "JSON Schema" submenu —
  * so this opens it the way a reader browsing the toolbar would find it.
  */
-test('demo-ref-graph-mouse: open the $ref graph from the editor toolbar', () => {
+test('demo-ref-graph-mouse: open the $ref graph from the editor toolbar', async () => {
   seedWorkspaceFile(SCHEMA_REL_PATH, ORG_SCHEMA);
 
-  return runDemo('ref-graph-mouse', async (window, capture) => {
+  expect(await runDemo('ref-graph-mouse', async (window, capture) => {
     await installCursor(window);
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('schema-open');
@@ -61,5 +61,5 @@ test('demo-ref-graph-mouse: open the $ref graph from the editor toolbar', () => 
 
     await window.waitForTimeout(1_200);
     await capture('graph-hold');
-  }, true, [SCHEMA_REL_PATH]);
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
 });

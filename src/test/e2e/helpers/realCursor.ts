@@ -37,7 +37,10 @@ export interface RealCursor {
  * the real OS pointer physically sits. xdotool here is purely cosmetic — it
  * makes the recording show a real cursor arriving at the right spot.
  */
-export function createRealCursor(origin: { x: number; y: number }, start = { x: 700, y: 460 }): RealCursor {
+/** Where the cursor starts, relative to the window origin, unless a demo says otherwise. */
+const DEFAULT_START: Readonly<{ x: number; y: number }> = { x: 700, y: 460 };
+
+export function createRealCursor(origin: { x: number; y: number }, start: { x: number; y: number } = DEFAULT_START): RealCursor {
   let current = { x: origin.x + start.x, y: origin.y + start.y };
 
   const glideTo = async (x: number, y: number, steps = 20): Promise<void> => {

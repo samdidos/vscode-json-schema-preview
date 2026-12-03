@@ -31,18 +31,26 @@ export interface DemoContext {
  *                  launch, bypassing Quick Open (Ctrl+P) — useful for a
  *                  freshly-seeded file whose search-index visibility a demo
  *                  can't otherwise depend on.
+ * @returns The number of frames captured, so each demo can assert it produced
+ *          output — a demo that captured nothing would build an empty GIF.
  */
 export async function runDemo(
   name: string,
   fn: (window: Page, capture: CaptureFunction, ctx: DemoContext) => Promise<void>,
   trusted = true,
   openFiles: string[] = [],
-): Promise<void> {
+): Promise<number> {
   const { app, window, workspaceDir } = await (trusted ? launchVSCode(openFiles) : launchVSCodeUntrusted(openFiles));
-  const capture = captureSequence(window, name);
+  const record = captureSequence(window, name);
+  let frames = 0;
+  const capture: CaptureFunction = async (label) => {
+    await record(label);
+    frames++;
+  };
   try {
     await fn(window, capture, { app, workspaceDir });
   } finally {
     await app.close();
   }
+  return frames;
 }

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { runCommand } from './helpers/ui';
@@ -29,11 +29,11 @@ const ORDER_DATA = `{
 
 const DATA_REL_PATH = 'data/order.json';
 
-test('demo-inline-binding: bind a data file to a schema through its own $schema field', () => {
+test('demo-inline-binding: bind a data file to a schema through its own $schema field', async () => {
   seedWorkspaceFile('schemas/order.schema.json', ORDER_SCHEMA);
   seedWorkspaceFile(DATA_REL_PATH, ORDER_DATA);
 
-  return runDemo('inline-binding', async (window, capture) => {
+  expect(await runDemo('inline-binding', async (window, capture) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('workspace');
 
@@ -68,5 +68,5 @@ test('demo-inline-binding: bind a data file to a schema through its own $schema 
     await capture('schema-written');
     await window.waitForTimeout(1_000);
     await capture('schema-written-hold');
-  }, true, [DATA_REL_PATH]);
+  }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
 });
