@@ -68,6 +68,11 @@ suite('globToRegExp() / fileMatches()', () => {
     assert.ok(fileMatches(['.github/workflows/*.yml'], '.github/workflows/ci.yml'));
     assert.ok(!fileMatches(['.github/workflows/*.yml'], 'ci.yml'));
   });
+  test('[F12-FR-08] treats backslashes in a raw Windows path as separators', () => {
+    assert.ok(fileMatches(['tsconfig.json'], 'C:\\proj\\tsconfig.json'));
+    assert.ok(fileMatches(['**/.github/workflows/*.yml'], 'C:\\proj\\.github\\workflows\\ci.yml'));
+    assert.ok(!fileMatches(['tsconfig.json'], 'C:\\proj\\tsconfig.json.bak'));
+  });
   test('no patterns never matches', () => {
     assert.ok(!fileMatches(undefined, 'x.json'));
     assert.ok(!fileMatches([], 'x.json'));

@@ -69,6 +69,9 @@ export function globToRegExp(glob: string): RegExp {
  */
 export function fileMatches(patterns: string[] | undefined, fileName: string): boolean {
   if (!patterns?.length) { return false; }
+  // Outside every workspace folder, asRelativePath returns the raw OS path —
+  // backslashes on Windows — while fileMatch globs use `/` (F12-FR-08).
+  fileName = fileName.replace(/\\/g, '/');
   const base = fileName.split('/').pop() ?? fileName;
   return patterns.some(p => {
     const rx = globToRegExp(p);
@@ -91,4 +94,21 @@ export function rankByFileMatch(
     (fileMatches(e.fileMatch, fileName) ? suggested : rest).push(e);
   }
   return { suggested, rest };
+}
+
+/**
+ * Catalog entries to offer as one-click binding suggestions for `fileName`
+ * (F12-FR-12): those whose `fileMatch` matches, in catalog order, one per
+ * distinct schema URL, at most `max`.
+ */
+export function suggestedEntries(entries: CatalogEntry[], fileName: string, max = 3): CatalogEntry[] {
+  const out: CatalogEntry[] = [];
+  const seen = new Set<string>();
+  for (const e of entries) {
+    if (out.length >= max) { break; }
+    if (seen.has(e.url) || !fileMatches(e.fileMatch, fileName)) { continue; }
+    seen.add(e.url);
+    out.push(e);
+  }
+  return out;
 }
