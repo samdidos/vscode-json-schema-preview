@@ -15,6 +15,7 @@ interface DetectModule {
   affectedDemos(changedSpecIds: string[], demos: DemoEntry[]): DemoEntry[];
   buildGrepPattern(names: string[], variant: 'mouse' | 'smoke'): string;
   resolveForceOverride(forceInput: string, demos: DemoEntry[]): ForceOverride | null;
+  safeRevision(value: unknown): string;
 }
 const loadModule = async (): Promise<DetectModule> =>
   import('../../../scripts/detect-changed-features.mjs');
@@ -26,6 +27,16 @@ const FAKE_DEMOS: DemoEntry[] = [
 ];
 
 suite('S08 — release-scoped demo selection', () => {
+  test('[S08-SR-12] safeRevision accepts git revisions and refuses option-shaped input', async () => {
+    const { safeRevision } = await loadModule();
+    for (const ok of ['HEAD', 'HEAD~1', 'v1.2.3', 'origin/main', 'abc123^', 'main@{1}']) {
+      assert.strictEqual(safeRevision(ok), ok);
+    }
+    for (const bad of ['--output=/tmp/x', '-p', '', 'a b', 'x;rm', undefined]) {
+      assert.throws(() => safeRevision(bad), /Not a git revision/);
+    }
+  });
+
   test('[S08-SR-12] parseChangedSpecIds extracts spec ids from a diff listing, ignoring non-spec files', async () => {
     const { parseChangedSpecIds } = await loadModule();
     const diff = [

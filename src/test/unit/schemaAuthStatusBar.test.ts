@@ -26,7 +26,7 @@ setup(() => vscode.resetAll());
 suite('[F07-FR-10] SchemaAuthStatusBar construction', () => {
   test('creates a right-aligned status bar item at priority 1 and tracks it', () => {
     const ctx = makeContext();
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, ctx);
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, ctx);
     assert.ok(
       vscode.window.createStatusBarItem.calledWith(
         'jsonschema.auth', vscode.StatusBarAlignment.Right, 1,
@@ -36,26 +36,26 @@ suite('[F07-FR-10] SchemaAuthStatusBar construction', () => {
   });
 
   test('[F07-FR-16] names the entry so it is identifiable in the status bar hide menu', () => {
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     assert.strictEqual(statusBarItem.name, 'JSON Schema Authentication');
   });
 
   test('[F07-FR-16] creates the entry with an explicit, stable id', () => {
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     assert.strictEqual(
       vscode.window.createStatusBarItem.firstCall.args[0], 'jsonschema.auth',
     );
   });
 
   test('registers onDidChangeActiveTextEditor and onDidChangeSessions listeners', () => {
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     assert.ok(vscode.window.onDidChangeActiveTextEditor.called);
     assert.ok(vscode.authentication.onDidChangeSessions.called);
   });
 
   test('hides on construction when there is no active editor', async () => {
     vscode.window.activeTextEditor = undefined;
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     await tick();
     assert.ok(statusBarItem.hide.called);
   });
@@ -64,21 +64,30 @@ suite('[F07-FR-10] SchemaAuthStatusBar construction', () => {
 suite('[F07-FR-10] SchemaAuthStatusBar — schema resolution', () => {
   test('hides when the active document has no schema at all', async () => {
     vscode.window.activeTextEditor = { document: makeDoc(undefined) };
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     await tick();
     assert.ok(statusBarItem.hide.called);
   });
 
+  test('hides, without an unhandled rejection, when the credential lookup fails', async () => {
+    vscode.window.activeTextEditor = { document: makeDoc('https://example.com/s.json') };
+    SchemaAuthStatusBar.register({ isConfigured: async () => { throw new Error('keychain locked'); } }, makeContext());
+    await tick();
+    await tick();
+    assert.ok(statusBarItem.hide.called);
+    assert.ok(!statusBarItem.show.called);
+  });
+
   test('hides when the schema is a local path (not remote)', async () => {
     vscode.window.activeTextEditor = { document: makeDoc('./local.schema.json') };
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     await tick();
     assert.ok(statusBarItem.hide.called);
   });
 
   test('shows $(unlock) with a warning background when the remote schema is not configured', async () => {
     vscode.window.activeTextEditor = { document: makeDoc('https://example.com/s.json') };
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     await tick();
     assert.strictEqual(statusBarItem.text, '$(unlock)');
     assert.strictEqual(statusBarItem.tooltip, 'Schema at example.com may require authentication\nClick to configure');
@@ -94,7 +103,7 @@ suite('[F07-FR-10] SchemaAuthStatusBar — schema resolution', () => {
     vscode.workspace.asRelativePath.callsFake(() => 'data.json');
     setConfig('json', 'schemas', [{ url: 'https://bound.example.com/s.json', fileMatch: ['data.json'] }]);
     vscode.window.activeTextEditor = { document: makeDoc('https://inline.example.com/s.json') };
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     await tick();
     assert.strictEqual(statusBarItem.text, '$(unlock)');
     assert.strictEqual(statusBarItem.tooltip, 'Schema at bound.example.com may require authentication\nClick to configure');
@@ -102,7 +111,7 @@ suite('[F07-FR-10] SchemaAuthStatusBar — schema resolution', () => {
 
   test('shows $(lock) with no background override when the remote schema is configured', async () => {
     vscode.window.activeTextEditor = { document: makeDoc('https://example.com/s.json') };
-    new SchemaAuthStatusBar({ isConfigured: async () => true }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => true }, makeContext());
     await tick();
     assert.strictEqual(statusBarItem.text, '$(lock)');
     assert.strictEqual(statusBarItem.tooltip, 'Schema authenticated\nClick to manage credentials for example.com');
@@ -114,7 +123,7 @@ suite('[F07-FR-10] SchemaAuthStatusBar — schema resolution', () => {
 suite('[F07-FR-10] SchemaAuthStatusBar — refresh on events', () => {
   test('re-evaluates when the active editor changes', async () => {
     vscode.window.activeTextEditor = undefined;
-    new SchemaAuthStatusBar({ isConfigured: async () => false }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => false }, makeContext());
     await tick();
     assert.ok(statusBarItem.hide.called);
 
@@ -127,7 +136,7 @@ suite('[F07-FR-10] SchemaAuthStatusBar — refresh on events', () => {
   test('re-evaluates the current document when the GitHub session changes', async () => {
     let configured = false;
     vscode.window.activeTextEditor = { document: makeDoc('https://example.com/s.json') };
-    new SchemaAuthStatusBar({ isConfigured: async () => configured }, makeContext());
+    SchemaAuthStatusBar.register({ isConfigured: async () => configured }, makeContext());
     await tick();
     assert.strictEqual(statusBarItem.text, '$(unlock)');
 

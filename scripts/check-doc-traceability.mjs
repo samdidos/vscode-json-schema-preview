@@ -26,6 +26,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join, dirname, relative, extname } from 'path';
 import { fileURLToPath } from 'url';
+import { byCodeUnit } from './compare.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SPECS_DIR = join(ROOT, 'specs');
@@ -169,9 +170,9 @@ function scanFile(file, knownFeatureIds, knownReqIds, impl, errors, documented) 
     }
 
     if (kind === 'start') {
-      stack.push({ idsKey: [...idsRaw].sort().join(','), idsRaw, line });
+      stack.push({ idsKey: [...idsRaw].sort(byCodeUnit).join(','), idsRaw, line });
     } else if (kind === 'end') {
-      const idsKey = [...idsRaw].sort().join(',');
+      const idsKey = [...idsRaw].sort(byCodeUnit).join(',');
       if (stack.length === 0) {
         errors.push(`${rel}:${line}: <!-- ${tagText} --> has no matching start tag`);
         continue;
@@ -208,7 +209,7 @@ for (const file of [...requiredFiles, ...optionalFiles]) {
   scanFile(file, knownFeatureIds, knownReqIds, impl, errors, documented);
 }
 
-const allFeatures = [...knownFeatureIds].sort();
+const allFeatures = [...knownFeatureIds].sort(byCodeUnit);
 // Entirely unimplemented features are excluded from coverage and from the
 // undocumented warning: documenting them is an error (S07-SR-09), so nagging
 // about missing docs would be contradictory.

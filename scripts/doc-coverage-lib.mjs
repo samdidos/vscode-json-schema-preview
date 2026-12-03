@@ -52,7 +52,9 @@ const TAG_RE = new RegExp(
   `<!--\\s*spec:\\s*(${ID_TOKEN}(?:\\s*,\\s*${ID_TOKEN})*)\\s*(start|end)?\\s*-->`,
   'g',
 );
-const HEADING_RE = /^(#{1,6})\s+(.+?)\s*$/gm;
+// `[ \t]` rather than `\s`: `\s` also matches newlines, so `\s+(.+?)\s*$`
+// could run across lines and backtrack (Sonar S8786).
+const HEADING_RE = /^(#{1,6})[ \t]+(\S.*)$/gm;
 
 // VitePress's own heading slugifier (@mdit-vue/shared), replicated exactly so
 // generated anchors match the site's (S07-SR-13).
@@ -66,7 +68,9 @@ export function slugify(str) {
     .replace(rControl, '')
     .replace(rSpecial, '-')
     .replace(/-{2,}/g, '-')
-    .replace(/^-+|-+$/g, '')
+    // Runs were collapsed to a single `-` above, so one `-` per end is all
+    // there is to strip — no `-+$`, which backtracks (Sonar S8786).
+    .replace(/^-|-$/g, '')
     .replace(/^(\d)/, '_$1')
     .toLowerCase();
 }
@@ -134,7 +138,7 @@ export function computeDocCoverage(rootDir) {
     if (!/^[FS]\d{2}-.*\.md$/.test(name)) continue;
     const text = readFileSync(join(specsDir, name), 'utf-8');
     const id = name.slice(0, 3);
-    const title = /^#\s+\S+\s+—\s+(.+)$/m.exec(text)?.[1] ?? name;
+    const title = /^#[ \t]+\S+[ \t]+—[ \t]+(\S.*)$/m.exec(text)?.[1] ?? name;
     const defs = [...text.matchAll(DEF_RE)];
     const seen = new Set();
     const reqs = [];

@@ -72,9 +72,6 @@ export class SchemaBindingManager {
     this.statusBar.command = 'jsonschema.bindToCurrentFile';
     context.subscriptions.push(this.statusBar);
 
-    // Clean up any temp bindings left by previous extension versions
-    this.cleanupTemporaryBindings();
-
     const refresh = () => this.refresh(vscode.window.activeTextEditor?.document);
 
     vscode.window.onDidChangeActiveTextEditor(e => this.refresh(e?.document), null, context.subscriptions);

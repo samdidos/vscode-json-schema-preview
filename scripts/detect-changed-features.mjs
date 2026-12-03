@@ -29,6 +29,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEMOS } from './demo-registry.mjs';
+import { byCodeUnit } from './compare.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -40,7 +41,7 @@ export function parseChangedSpecIds(diffOutput) {
     const m = /^specs\/([FS]\d{2})-.*\.md$/.exec(line.trim());
     if (m) ids.add(m[1]);
   }
-  return [...ids].sort();
+  return [...ids].sort(byCodeUnit);
 }
 
 /** Registry entries whose `specs` intersect the changed set. */
@@ -81,7 +82,7 @@ export function resolveForceOverride(forceInput, demos = DEMOS) {
   if (unknown.length) {
     throw new Error(
       `Unknown demo name(s) in the "demos" override: ${unknown.join(', ')}. ` +
-      `Valid names: ${[...known].sort().join(', ')}.`
+      `Valid names: ${[...known].sort(byCodeUnit).join(', ')}.`
     );
   }
   return { all: false, demos: demos.filter((d) => names.includes(d.name)) };
@@ -97,9 +98,22 @@ function writeOutputs(fields) {
   }
 }
 
+/**
+ * A git revision taken from the command line, refused unless it looks like
+ * one — in particular, never a value starting with `-` that git would parse
+ * as an option (argument injection, Sonar jssecurity:S8705). Callers also
+ * pass `--end-of-options`, so the check and git agree.
+ */
+export function safeRevision(value) {
+  if (typeof value !== 'string' || !/^[\w./@^~{}-]+$/.test(value) || value.startsWith('-')) {
+    throw new Error(`Not a git revision: ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
 function resolvePreviousTag(head) {
   try {
-    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', head], {
+    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', '--end-of-options', safeRevision(head)], {
       cwd: ROOT,
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -110,7 +124,7 @@ function resolvePreviousTag(head) {
 }
 
 function diffSpecFiles(base, head) {
-  return execFileSync('git', ['diff', '--name-only', base, head, '--', 'specs'], {
+  return execFileSync('git', ['diff', '--name-only', '--end-of-options', safeRevision(base), safeRevision(head), '--', 'specs'], {
     cwd: ROOT,
     encoding: 'utf-8',
   });

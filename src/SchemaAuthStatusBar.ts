@@ -6,7 +6,16 @@ import { extractInlineSchemaUrl } from './SchemaBindingManager';
 export class SchemaAuthStatusBar {
   private readonly item: vscode.StatusBarItem;
 
-  constructor(
+  /** Creates the status bar entry and shows it for the active editor. The
+   *  first refresh is asynchronous, so it starts here rather than in the
+   *  constructor. */
+  static register(auth: SchemaAuthManager, context: vscode.ExtensionContext): SchemaAuthStatusBar {
+    const bar = new SchemaAuthStatusBar(auth, context);
+    bar.refresh(vscode.window.activeTextEditor?.document);
+    return bar;
+  }
+
+  private constructor(
     private readonly auth: SchemaAuthManager,
     context: vscode.ExtensionContext,
   ) {
@@ -22,16 +31,18 @@ export class SchemaAuthStatusBar {
     this.item.name = 'JSON Schema Authentication';
     context.subscriptions.push(this.item);
 
-    const refresh = (doc?: vscode.TextDocument) => this.update(doc);
-
     context.subscriptions.push(
-      vscode.window.onDidChangeActiveTextEditor(e => refresh(e?.document)),
+      vscode.window.onDidChangeActiveTextEditor(e => this.refresh(e?.document)),
       vscode.authentication.onDidChangeSessions(() =>
-        refresh(vscode.window.activeTextEditor?.document)
+        this.refresh(vscode.window.activeTextEditor?.document)
       ),
     );
+  }
 
-    refresh(vscode.window.activeTextEditor?.document);
+  /** Fire-and-forget update; a failed lookup hides the entry rather than
+   *  leaving a stale state or an unhandled rejection behind. */
+  private refresh(doc?: vscode.TextDocument): void {
+    this.update(doc).catch(() => this.item.hide());
   }
 
   private async update(doc?: vscode.TextDocument): Promise<void> {

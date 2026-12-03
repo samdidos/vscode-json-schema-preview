@@ -12,6 +12,7 @@ import { createAjv } from '../ajvFactory';
 import { lintSchema } from '../schemaLinter';
 import { generateAndValidate } from '../sampleDataGenerator';
 import { extractJson } from './extract';
+import { byCodeUnit } from '../compare';
 
 type VerifyStage = 'parse' | 'compile' | 'lint' | 'sample' | 'scope';
 
@@ -179,7 +180,7 @@ function stripDescriptions(value: unknown): unknown {
   if (Array.isArray(value)) { return value.map(stripDescriptions); }
   if (!isRecord(value)) { return value; }
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(value).sort()) {
+  for (const key of Object.keys(value).sort(byCodeUnit)) {
     if (key === 'description') { continue; }
     out[key] = stripDescriptions(value[key]);
   }

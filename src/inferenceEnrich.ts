@@ -8,6 +8,7 @@
 // The model-assisted pass (F32-FR-10) builds on this; it never replaces it.
 
 import { collectDataEntries } from './schemaCoverage';
+import { byCodeUnit } from './compare';
 
 type Schema = Record<string, unknown>;
 
@@ -75,7 +76,7 @@ export function detectEnum(values: readonly string[]): string[] | undefined {
   if (distinct.length > ENUM_MAX_DISTINCT) { return undefined; }
   if (distinct.length / values.length > ENUM_MAX_DISTINCT_RATIO) { return undefined; }
   if (distinct.some(v => v.trim() === '')) { return undefined; }
-  return distinct.sort();
+  return distinct.sort(byCodeUnit);
 }
 
 function isObject(v: unknown): v is Schema {

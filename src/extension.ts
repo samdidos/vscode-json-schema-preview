@@ -70,7 +70,7 @@ export function activate(context: vscode.ExtensionContext) {
     if (!cfg.get<boolean>('autoOpen')) { return; }
     if (!isJsonSchemaFile(doc)) { return; }
     if (doc.uri.scheme === 'untitled') { return; }
-    openJsonSchema(context, doc.uri, /* silent */ true);
+    void openJsonSchema(context, doc.uri, /* silent */ true);
   }
 
   // ── Automatic schema-cache revalidation (F08-FR-14/17) ─────────────────────
@@ -117,7 +117,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     vscode.workspace.onDidSaveTextDocument(document => {
       if (openJsonSchemaFiles[document.uri.fsPath]) {
-        openJsonSchema(context, document.uri);
+        void openJsonSchema(context, document.uri);
       }
       if (vscode.window.activeTextEditor?.document) {
         setJsonSchemaPreviewContext(vscode.window.activeTextEditor.document);
@@ -151,7 +151,10 @@ export function activate(context: vscode.ExtensionContext) {
   // ── Binding manager & auth status bar ─────────────────────────────────────
   const catalogManager = new SchemaCatalogManager(context, authManager);
   const bindingManager = new SchemaBindingManager(context, catalogManager);
-  new SchemaAuthStatusBar(authManager, context);
+  // Clean up temp bindings left by previous extension versions — started here,
+  // not in the constructor, so constructing the manager stays synchronous.
+  void bindingManager.cleanupTemporaryBindings();
+  SchemaAuthStatusBar.register(authManager, context);
 
   // ── Code action provider (Options 1: lightbulb on $schema lines) ──────────
   context.subscriptions.push(
