@@ -3,7 +3,9 @@
 // the spec pages turn into "Documented in" links. These tests run it on the
 // real repository so a parsing regression shows up as a wrong link.
 import * as assert from 'assert';
-import { resolve } from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
+import { join, resolve } from 'path';
 
 interface DocSection {
   file: string;
@@ -48,6 +50,32 @@ suite('S07 — documentation depth library', () => {
     assert.ok(templates.length > 0, 'the spec/maturity page templates carry spec tags');
     for (const s of templates) {
       assert.strictEqual(s.page, null, `${s.file} must not be linked as a site page`);
+    }
+  });
+
+  test('[S07-SR-13] a tag pair opening above a heading documents that heading, past comments but not past prose', async () => {
+    const { computeDocCoverage } = await loadModule();
+    const root = fs.mkdtempSync(join(os.tmpdir(), 'doc-cov-'));
+    try {
+      fs.mkdirSync(join(root, 'specs'));
+      fs.mkdirSync(join(root, 'docs'));
+      fs.writeFileSync(join(root, 'specs', 'traceability.json'), '{"requirements":{}}');
+      fs.writeFileSync(join(root, 'specs', 'F01-x.md'), '# F01 — X\n\n- **F01-FR-01** The thing MUST work.\n');
+      const page = (between: string) => [
+        '# Page', '', '## Before', '', 'Intro text.', '',
+        '<!-- spec:F01 start -->', between, '## Target', '', 'Body text.', '<!-- spec:F01 end -->', '',
+      ].join('\n');
+      const headingFor = (between: string) => {
+        fs.writeFileSync(join(root, 'docs', 'page.md'), page(between));
+        return computeDocCoverage(root).specs.find((s) => s.id === 'F01')?.sections[0]?.heading;
+      };
+      assert.strictEqual(headingFor(''), 'Target');
+      assert.strictEqual(headingFor('<!-- an editorial note -->\n<!-- another -->'), 'Target');
+      assert.strictEqual(headingFor('Some prose first.'), 'Before');
+      // A stray comment opener is not a complete comment.
+      assert.strictEqual(headingFor('<!-<!-- x -->- y'), 'Before');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
   });
 });
