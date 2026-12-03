@@ -6202,69 +6202,58 @@
     "S22-NFR-01": {
       "status": "implemented",
       "impl": [
-        ".github/workflows/sonarqube.yml"
+        ".sonarcloud.properties"
       ],
-      "note": "contents: read only, SHA-pinned actions, token from secret",
+      "note": "no SONAR_TOKEN or other Sonar secret in any workflow",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
     "S22-NFR-02": {
       "status": "implemented",
       "impl": [
-        ".github/workflows/sonarqube.yml"
+        ".sonarcloud.properties"
       ],
-      "note": "not referenced by scripts/verify.mjs or scripts/bootstrap.mjs",
+      "note": "not referenced by scripts/verify.mjs, scripts/bootstrap.mjs or package.json scripts",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
     "S22-SR-01": {
       "status": "implemented",
       "impl": [
-        ".github/workflows/sonarqube.yml"
+        ".sonarcloud.properties"
       ],
-      "note": "push to main, PRs to main, manual dispatch; fetch-depth 0",
+      "note": "Automatic Analysis by the GitHub App; no scanner workflow, no sonar-project.properties",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
     "S22-SR-02": {
       "status": "implemented",
       "impl": [
-        "sonar-project.properties",
-        ".github/workflows/sonarqube.yml"
+        ".sonarcloud.properties"
       ],
-      "note": "sonar.coverage.exclusions=**/*; no code-scanning upload, no security-events permission",
+      "note": "no coverage report paths; nothing uploaded to code scanning",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
     "S22-SR-03": {
       "status": "implemented",
       "impl": [
-        "sonar-project.properties"
+        ".sonarcloud.properties"
       ],
-      "note": "project key, organization, sources (src, scripts, .github) and tests committed",
+      "note": "sources src, scripts, .github; tests src/test",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
     "S22-SR-04": {
-      "status": "implemented",
+      "status": "manual",
       "impl": [
-        ".github/workflows/sonarqube.yml"
+        ".sonarcloud.properties"
       ],
-      "note": "token check step warns and gates checkout + scan",
+      "note": "keeping the SonarQube Cloud check out of required status checks is a branch-protection setting",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
     "S22-SR-05": {
-      "status": "implemented",
-      "impl": [
-        "sonar-project.properties",
-        ".github/workflows/sonarqube.yml"
-      ],
-      "note": "qualitygate.wait=false, no continue-on-error; keeping it out of required checks is a branch-protection setting",
-      "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
-    },
-    "S22-SR-06": {
       "status": "implemented",
       "impl": [
         "README.md"
@@ -6273,12 +6262,12 @@
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
-    "S22-SR-07": {
+    "S22-SR-06": {
       "status": "manual",
       "impl": [
-        "sonar-project.properties"
+        ".sonarcloud.properties"
       ],
-      "note": "fix in code where a fix exists; false positives are triaged as Safe/False positive in SonarQube Cloud with a reason; no NOSONAR, no scope narrowing",
+      "note": "fix in code where a fix exists; false positives triaged as Safe/False positive in SonarQube Cloud with a reason; no NOSONAR",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     }

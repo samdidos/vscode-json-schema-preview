@@ -44,7 +44,7 @@
 | Maturity scoring | `MATURITY.md` (scores computed by `scripts/maturity-score.mjs` — never hand-edit) |
 | Spec effort estimates (advisory, never in the maturity score) | `specs/effort.json` (rubric: `specs/S13-spec-effort-estimation.md`, validated by `npm run check:spec-effort`) <!-- spec:S13 --> |
 | Feature customer-value estimates (advisory, never in the maturity score) | `specs/value.json` (rubric: `specs/S16-feature-value-estimation.md`, validated by `npm run check:spec-value`; `npm run spec-value:report` ranks by value and RICE) <!-- spec:S16 --> |
-| Code-quality analysis (smells, duplication, complexity — advisory, not coverage or security) | `sonar-project.properties` + `.github/workflows/sonarqube.yml` (spec: `specs/S22-code-quality-analysis.md`) <!-- spec:S22 --> |
+| Code-quality analysis (smells, duplication, complexity — advisory, not coverage or security) | `.sonarcloud.properties` — SonarQube Cloud Automatic Analysis, no CI scan or token (spec: `specs/S22-code-quality-analysis.md`) <!-- spec:S22 --> |
 | Project constitution | `.specify/memory/constitution.md` |
 
 ## Rules that gate your change

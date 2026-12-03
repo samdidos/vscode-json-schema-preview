@@ -994,13 +994,13 @@
    "hoursMin": 2,
    "hoursMax": 4,
    "factors": [],
-   "justification": "One advisory workflow and a properties file following the existing Snyk/Open VSX token-guard pattern; the external-service setup (EXT) offsets the reused pattern (PATTERN), so it stays at its band. The LOC figure counts the whole README, which this spec only adds a badge to.",
+   "justification": "A committed scope file for SonarQube Cloud Automatic Analysis, a README badge, and resolving the findings of the first analysis; the external-service setup (EXT) offsets the small repository footprint, so it stays at its band. The LOC figure counts the whole README, which this spec only adds a badge to.",
    "estimator": "the project's AI coding agent (Claude Code)",
    "estimatedAt": "2026-12-03",
    "evidence": {
-    "implFiles": 3,
-    "implLoc": 350,
-    "taggedTests": 9,
+    "implFiles": 2,
+    "implLoc": 280,
+    "taggedTests": 7,
     "requirements": 8
    }
   }
