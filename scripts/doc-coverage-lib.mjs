@@ -52,9 +52,27 @@ const TAG_RE = new RegExp(
   `<!--\\s*spec:\\s*(${ID_TOKEN}(?:\\s*,\\s*${ID_TOKEN})*)\\s*(start|end)?\\s*-->`,
   'g',
 );
-// `[ \t]` rather than `\s`: `\s` also matches newlines, so `\s+(.+?)\s*$`
-// could run across lines and backtrack (Sonar S8786).
-const HEADING_RE = /^(#{1,6})[ \t]+(\S.*)$/gm;
+// Horizontal whitespace only: stripCode() blanks inline code to spaces, so a
+// heading made entirely of code (`## \`jsonschema.preview.syncScroll\``) is
+// "##" plus spaces in the stripped text — a `\s` here would run across the
+// line break and take the next line (e.g. a table header) as the heading.
+/** True when `text` is only whitespace and complete HTML comments — nothing a
+ *  reader would see. A linear scan: deleting comments and checking what is
+ *  left reads as (incomplete) HTML sanitisation, and a regex alternation over
+ *  adjacent comments backtracks exponentially when it fails. */
+function onlyBlanksAndComments(text) {
+  let i = 0;
+  while (i < text.length) {
+    if (/\s/.test(text[i])) { i++; continue; }
+    if (!text.startsWith('<!--', i)) return false;
+    const close = text.indexOf('-->', i + 4);
+    if (close === -1) return false;
+    i = close + 3;
+  }
+  return true;
+}
+
+const HEADING_RE = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm;
 
 // VitePress's own heading slugifier (@mdit-vue/shared), replicated exactly so
 // generated anchors match the site's (S07-SR-13).
@@ -110,9 +128,13 @@ function collectDocFiles(path_, acc = []) {
 }
 
 /** Map a scanned file to its docs-site page path ('/guide/commands'), or null
- *  for repository-only documents (README.md), which link to the repo host. */
+ *  for repository-only documents (README.md) and dynamic-route templates,
+ *  which link to the repo host. */
 function pageOf(rel) {
   if (!rel.startsWith('docs/')) return null;
+  // A dynamic-route template (docs/specs/[id].md) is not a page of its own —
+  // VitePress renders one page per param — so link its source instead.
+  if (/\[[^\]/]+\]/.test(rel)) return null;
   const p = rel.slice('docs/'.length).replace(/\.md$/, '');
   return '/' + (p.endsWith('index') ? p.slice(0, -'index'.length) : p);
 }
@@ -227,11 +249,16 @@ export function computeDocCoverage(rootDir) {
       } else if (t.kind === 'end') {
         const open = stack.pop();
         if (!open) continue;
-        // A pair usually sits under a heading; a pair wrapping a whole page
-        // (tag above the H1) is labelled by the first heading it contains.
-        const heading =
-          [...headings].reverse().find((h) => h.index <= open.index) ??
-          headings.find((h) => h.index >= open.end && h.index < t.index);
+        // A pair opening directly above a heading (nothing but whitespace or
+        // comments between) documents that heading's section — the same rule
+        // the single-tag branch below applies. Otherwise it sits under the
+        // preceding heading; a pair with none before it (wrapping a whole
+        // page, tag above the H1) is labelled by the first heading it contains.
+        const firstInside = headings.find((h) => h.index >= open.end && h.index < t.index);
+        const leadsWithHeading = firstInside && onlyBlanksAndComments(text.slice(open.end, firstInside.index));
+        const heading = leadsWithHeading
+          ? firstInside
+          : ([...headings].reverse().find((h) => h.index <= open.index) ?? firstInside);
         regions.push({ from: open.end, to: t.index, ids: open.ids, heading });
         continue;
       } else {

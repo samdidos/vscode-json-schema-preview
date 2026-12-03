@@ -2,6 +2,7 @@
 // Requirement matrix table (S10-SR-03/04/05): lists every spec with its
 // per-status requirement breakdown, filterable by status, kind, and free
 // text. All data comes from the build-time loader — never hand-copied.
+import InlineCode from './InlineCode.vue'
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { data } from '../specs.data'
@@ -271,9 +272,9 @@ const sorted = computed(() => {
               <a :href="withBase(`/specs/${spec.id}`)">{{ spec.id }}</a>
             </td>
             <td v-if="shows('title')">
-              <a class="spec-title-link" :href="withBase(`/specs/${spec.id}`)">{{
-                spec.title
-              }}</a>
+              <a class="spec-title-link" :href="withBase(`/specs/${spec.id}`)"
+                ><InlineCode :text="spec.title"
+              /></a>
             </td>
             <td v-if="shows('kind')">{{ spec.kind }}</td>
             <td v-if="shows('requirements')" class="spec-matrix-badges">

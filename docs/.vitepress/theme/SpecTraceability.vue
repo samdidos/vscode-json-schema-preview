@@ -2,6 +2,7 @@
 // Per-spec requirement traceability table (S10-SR-07), rendered at the bottom
 // of every generated spec page: each requirement's status, implementing
 // files (linked to the repository), and matrix note.
+import InlineCode from './InlineCode.vue'
 import { computed } from 'vue'
 import { useData } from 'vitepress'
 import { data } from '../specs.data'
@@ -50,7 +51,7 @@ const spec = computed(() => data.specs.find((s) => s.id === params.value?.id))
               </template>
               <span v-if="req.impl.length === 0">—</span>
             </td>
-            <td class="spec-traceability-note">{{ req.note ?? '' }}</td>
+            <td class="spec-traceability-note"><InlineCode :text="req.note" /></td>
           </tr>
         </tbody>
       </table>
