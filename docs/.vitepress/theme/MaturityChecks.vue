@@ -5,6 +5,7 @@
 // listed, marked as not counted (S12-SR-08). All values come from the
 // build-time loader (S12-NFR-01); the dimension is picked via the dynamic
 // route's `dimension` param.
+import InlineCode from './InlineCode.vue'
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data } from '../maturity.data'
@@ -46,8 +47,8 @@ const dim = computed(() => data.dimensions.find((d) => d.slug === params.value?.
           :style="{ width: `${((check.earned ?? 0) / check.points) * 100}%` }"
         />
       </span>
-      <p class="maturity-check-note"><strong>Measures:</strong> {{ check.note }}</p>
-      <p class="maturity-check-why"><strong>Why this weight:</strong> {{ check.why }}</p>
+      <p class="maturity-check-note"><strong>Measures:</strong> <InlineCode :text="check.note" /></p>
+      <p class="maturity-check-why"><strong>Why this weight:</strong> <InlineCode :text="check.why" /></p>
     </section>
 
     <p class="maturity-checks-footer">

@@ -448,9 +448,15 @@ suite('[S21-SR-09] the README header and the docs home link every distribution c
     'https://www.npmjs.com/package/json-schema-toolkit',
     'https://registry.modelcontextprotocol.io/?q=json-schema-toolkit',
   ];
-  /** Whole link targets, compared for equality so a lookalike host cannot pass. */
+  /** Whole link targets — markdown `](url)` or HTML `href="url"` (the docs
+   *  home lays the channels out as HTML cards) — compared for equality so a
+   *  lookalike host cannot pass. */
   const linksIn = (text: string): Set<string> =>
-    new Set([...text.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)].map(([, url]) => url));
+    new Set(
+      [...text.matchAll(/\]\((https:\/\/[^)\s]+)\)|href="(https:\/\/[^"\s]+)"/g)].map(
+        ([, md, html]) => md ?? html,
+      ),
+    );
 
   test('the README header (before the first section) links all four', () => {
     const readme = fs.readFileSync(path.join(CHECKOUT, 'README.md'), 'utf-8');

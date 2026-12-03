@@ -3,6 +3,7 @@
 // score, tier, the three dimensions, factors and justification — visibly
 // labelled as a judgement with provenance, never mixed into the maturity
 // score (S16-NFR-01). System spec pages render nothing (S16-SR-06).
+import InlineCode from './InlineCode.vue'
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data } from '../specValue.data'
@@ -37,7 +38,7 @@ const est = computed(() => (params.value?.id ? data.features[params.value.id] : 
       impact <strong>{{ est.impact }}</strong> ({{ IMPACT_LABEL[est.impact] }}) ·
       confidence <strong>{{ est.confidence.toFixed(1) }}</strong> ({{ CONFIDENCE_LABEL[est.confidence] }})
     </span>
-    <span class="spec-value-why">{{ est.justification }}</span>
+    <span class="spec-value-why"><InlineCode :text="est.justification" /></span>
     <span class="spec-value-meta">
       Advisory only — a judgement about worth, not a measurement, estimated by
       {{ est.estimator }} on {{ est.estimatedAt }}; not part of the maturity score.

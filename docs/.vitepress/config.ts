@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vitepress'
 import { SPECS_DIR, listSpecFiles } from './specsSource'
 import { readMaturityScore } from './maturitySource'
+import { inlineCodeHtml } from './theme/inlineCode'
 
 const readSpecJson = (name: string) =>
   JSON.parse(readFileSync(resolve(SPECS_DIR, name), 'utf-8'))
@@ -22,12 +23,15 @@ function specSidebarItems(kind: 'feature' | 'system') {
       const points: number | undefined = effort.specs?.[spec.id]?.points
       const score: number | undefined = value.features?.[spec.id]?.score
       const rice = score && points ? (score / points).toFixed(2) : null
-      const badges = [
-        tshirt ? `<span class="spec-nav-badge">${tshirt}</span>` : '',
+      // One floated group, so the two badges never split across lines.
+      const badgeItems = [
         rice ? `<span class="spec-nav-badge spec-nav-rice">${rice}</span>` : '',
+        tshirt ? `<span class="spec-nav-badge">${tshirt}</span>` : '',
       ].join('')
+      const badges = badgeItems ? `<span class="spec-nav-badges">${badgeItems}</span>` : ''
       return {
-        text: `${spec.id} · ${spec.title}${badges}`,
+        // Titles are markdown (`$ref`): render their inline code, escaped.
+        text: `${spec.id} · ${inlineCodeHtml(spec.title)}${badges}`,
         link: `/specs/${spec.id}`,
       }
     })

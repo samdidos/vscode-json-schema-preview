@@ -134,7 +134,7 @@ once in [S20](S20-ai-assistance.md); this spec covers the features themselves.
 
 1. With `jsonschema.ai.enabled` false, every AI command explains it is off,
    offers to enable it, and issues no model request.
-2. A model response wrapped in a ```json fence, with prose before and after, is
+2. A model response wrapped in a `` ```json `` fence, with prose before and after, is
    extracted to the JSON value.
 3. A draft that fails Ajv compilation is retried with the compiler's message,
    and a draft that never verifies is shown marked unverified with its problems.

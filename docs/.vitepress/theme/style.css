@@ -225,11 +225,22 @@
 
 /* ── Sidebar advisory-metric badges (S10-SR-11) ───────────────────────────── */
 /* Injected into the sidebar label markup by config.ts, so they can't be
-   scoped to a component. Dimmed and pushed right so they read as annotation
-   on the spec name rather than part of it. */
-.VPSidebarItem .text .spec-nav-badge {
+   scoped to a component — and VitePress reuses that label for the prev/next
+   pager, so both are styled. Dimmed and pushed right so they read as
+   annotation on the spec name rather than part of it. */
+.spec-nav-badges {
   float: right;
   margin-left: 6px;
+  white-space: nowrap;
+}
+.VPDocFooter .spec-nav-badges {
+  float: none;
+}
+.spec-nav-badge + .spec-nav-badge {
+  margin-left: 4px;
+}
+.spec-nav-badge {
+  display: inline-block;
   padding: 0 5px;
   border-radius: 6px;
   background-color: var(--vp-c-default-soft);
@@ -239,6 +250,118 @@
   font-variant-numeric: tabular-nums;
   line-height: 18px;
 }
-.VPSidebarItem .text .spec-nav-rice {
+.spec-nav-badge.spec-nav-rice {
   color: var(--vp-c-brand-1);
+}
+
+/* Inline code in sidebar/pager labels (spec titles such as `$ref`). */
+.VPSidebarItem .text code,
+.VPDocFooter .title code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background-color: var(--vp-code-bg);
+  color: var(--vp-code-color);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.85em;
+}
+
+/* ── Home "Get it" section (S21-SR-09) ────────────────────────────────────── */
+/* The four distribution channels as cards, grouped extension / outside the
+   editor. Markup lives in docs/index.md so the links stay in the page source
+   (distribution.test.ts reads them there). */
+.vp-doc .get-it-lead {
+  margin: 0 0 1.5rem;
+  font-size: 1.05rem;
+  color: var(--vp-c-text-2);
+}
+.vp-doc .get-it-group {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+.get-it-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.get-it-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 80% at 0% 0%, var(--vp-c-brand-soft), transparent 60%),
+    var(--vp-c-bg-soft);
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.get-it-card:hover {
+  border-color: var(--vp-c-brand-1);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -14px var(--vp-c-brand-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .get-it-card { transition: none; }
+  .get-it-card:hover { transform: none; }
+}
+.get-it-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background-color: var(--vp-c-default-soft);
+  font-size: 22px;
+}
+.get-it-name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+.get-it-for,
+.get-it-hint {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+.get-it-hint {
+  color: var(--vp-c-text-3);
+}
+.vp-doc .get-it-cmd {
+  display: block;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.vp-doc .get-it-cta {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0 18px;
+  border-radius: 20px;
+  /* Same look as the hero's brand buttons (.VPButton.medium.brand above). */
+  background-color: var(--vp-c-brand-2);
+  color: #0f172a;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 38px;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+/* Spacing above the CTA, kept separate from margin-top:auto (which pins it to
+   the card bottom so CTAs line up across a row). */
+.get-it-hint {
+  margin-bottom: 14px;
+}
+.vp-doc .get-it-cta:hover {
+  background-color: var(--vp-c-brand-3);
+  color: #0f172a;
 }
