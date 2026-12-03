@@ -34,9 +34,17 @@ export function refCompletionContext(text: string, languageId: string, offset: n
   return { prefix: text.slice(contentStart, offset), contentStart, contentEnd };
 }
 
-/** RFC 6901 token escape: `~` → `~0`, then `/` → `~1`. */
+/**
+ * A pointer token as it appears in a `$ref` fragment: the RFC 6901 escape
+ * (`~` → `~0`, then `/` → `~1`), then percent-encoding of the ASCII
+ * characters a URI fragment cannot hold (RFC 6901 §6), `%` included.
+ * Non-ASCII stays as is, as an IRI fragment allows (F13-FR-14).
+ */
 export function escapePointerToken(token: string): string {
-  return token.replace(/~/g, '~0').replace(/\//g, '~1');
+  return token
+    .replace(/~/g, '~0')
+    .replace(/\//g, '~1')
+    .replace(/[\x00-\x20"#%<>[\\\]^`{|}\x7f]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
 }
 
 /** Keywords whose values are instance data, never subschemas (F13-FR-14). */

@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { refCandidates, refCompletionContext } from './refCompletion';
-import { parseSchemaText } from './schemaPointer';
+import { parseRef, parseSchemaText, refKind } from './schemaPointer';
 import { isJsonSchemaFile } from './PreviewWebPanel';
 import { languageForSchemaSource } from './languages';
 
@@ -20,6 +20,8 @@ const MAX_FILES = 500;
 const DECLARES_SCHEMA = /"?\$schema"?\s*:/;
 /** How long a workspace scan is reused across keystrokes. */
 const FILE_LIST_TTL_MS = 10_000;
+/** A referenced file larger than this offers no targets (F13-FR-15). */
+const MAX_REF_FILE_BYTES = 1024 * 1024;
 
 export class SchemaRefCompletionProvider implements vscode.CompletionItemProvider {
   private fileList: { at: number; files: Promise<string[]> } | undefined;
@@ -43,9 +45,11 @@ export class SchemaRefCompletionProvider implements vscode.CompletionItemProvide
     const offset = document.offsetAt(position);
     // Cheap guard first: `"` is a trigger character, so this runs on every
     // quote typed in any JSON/YAML file. A `$ref` value sits on its key's line;
-    // anywhere else, skip the schema check and the parse altogether.
+    // or, when a formatter wraps it, on the line before; anywhere else, skip
+    // the schema check and the parse altogether.
     const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
-    if (!text.slice(lineStart, offset).includes('$ref')) { return undefined; }
+    const prevLineStart = lineStart > 0 ? text.lastIndexOf('\n', lineStart - 2) + 1 : 0;
+    if (!text.slice(prevLineStart, offset).includes('$ref')) { return undefined; }
     if (!isJsonSchemaFile(document)) { return undefined; }
     const ctx = refCompletionContext(text, document.languageId, offset);
     if (!ctx) { return undefined; }
@@ -53,11 +57,16 @@ export class SchemaRefCompletionProvider implements vscode.CompletionItemProvide
     const dir = path.dirname(document.uri.fsPath);
     const needFiles = !ctx.prefix.includes('#');
     const files = needFiles ? await this.relativeSchemaFiles(document.uri.fsPath) : [];
+    // After `<file>#`, read that file off the extension host's hot path:
+    // asynchronously, and only up to a size cap.
+    const referenced = !needFiles && refKind(ctx.prefix) === 'relative'
+      ? await loadSchemaFile(path.resolve(dir, parseRef(ctx.prefix).uri))
+      : undefined;
     const candidates = refCandidates(
       ctx.prefix,
       parseSchemaText(text, document.languageId),
       files,
-      rel => loadSchemaFile(path.resolve(dir, rel)),
+      () => referenced,
     );
 
     const range = new vscode.Range(document.positionAt(ctx.contentStart), document.positionAt(ctx.contentEnd));
@@ -116,9 +125,10 @@ async function discoverSchemaFiles(): Promise<string[]> {
   return hits.filter((f): f is string => f !== undefined);
 }
 
-function loadSchemaFile(file: string): unknown {
+async function loadSchemaFile(file: string): Promise<unknown> {
   try {
-    return parseSchemaText(fs.readFileSync(file, 'utf-8'), languageForSchemaSource(file));
+    if ((await fs.promises.stat(file)).size > MAX_REF_FILE_BYTES) { return undefined; }
+    return parseSchemaText(await fs.promises.readFile(file, 'utf-8'), languageForSchemaSource(file));
   } catch {
     return undefined;
   }

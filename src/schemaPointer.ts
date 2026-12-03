@@ -25,17 +25,29 @@ export function unescapePointerToken(token: string): string {
 /**
  * Parse a JSON Pointer fragment into its decoded segments. Accepts an optional
  * leading `#` and/or `/`. An empty pointer (`''`, `#`, `#/`… ) yields `[]`,
- * which denotes the document root.
+ * which denotes the document root. A `#`-prefixed pointer is the URI fragment
+ * form, so it is percent-decoded first (RFC 6901 §6, F13-FR-03); a malformed
+ * `%` sequence is read literally. A bare pointer (`/a/b`, e.g. Ajv's
+ * `instancePath`) is the plain string form and is not decoded.
  */
 export function parseJsonPointer(fragment: string): string[] {
   let f = fragment;
-  if (f.startsWith('#')) { f = f.slice(1); }
+  if (f.startsWith('#')) { f = percentDecode(f.slice(1)); }
   if (f === '' || f === '/') { return []; }
   if (f.startsWith('/')) { f = f.slice(1); }
   return f.split('/').map(unescapePointerToken);
 }
 
-export type RefKind = 'local' | 'relative' | 'remote';
+function percentDecode(s: string): string {
+  if (!s.includes('%')) { return s; }
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+export type RefKind ='local' | 'relative' | 'remote';
 
 /** Split a `$ref` into the document part (before `#`) and the fragment. */
 export function parseRef(ref: string): { uri: string; fragment: string } {

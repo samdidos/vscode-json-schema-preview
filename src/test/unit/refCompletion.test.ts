@@ -8,6 +8,7 @@ const {
   refCompletionContext, referenceTargets, refCandidates, escapePointerToken,
 } = require('../../refCompletion');
 const { SchemaRefCompletionProvider, toRelativeRef } = require('../../SchemaRefCompletionProvider');
+const { parseJsonPointer, resolvePointer } = require('../../schemaPointer');
 
 const META = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -74,6 +75,24 @@ suite('[F13-FR-14] referenceTargets — the document\'s own targets', () => {
 
   test('escapes pointer tokens per RFC 6901', () => {
     assert.strictEqual(escapePointerToken('a~/b'), 'a~0~1b');
+  });
+
+  test('percent-encodes ASCII a URI fragment cannot hold, leaving non-ASCII as is', () => {
+    assert.strictEqual(escapePointerToken('my def'), 'my%20def');
+    assert.strictEqual(escapePointerToken('50%'), '50%25');
+    assert.strictEqual(escapePointerToken('a"#<>[\\]^`{|}\tb'), 'a%22%23%3C%3E%5B%5C%5D%5E%60%7B%7C%7D%09b');
+    assert.strictEqual(escapePointerToken("Café-ok_.!$&'()*+,;=:@?"), "Café-ok_.!$&'()*+,;=:@?");
+    assert.deepStrictEqual(referenceTargets({ $defs: { 'my def': {} } }), ['#/$defs/my%20def']);
+  });
+
+  test('every offered pointer resolves back to its definition', () => {
+    const names = ['plain', 'a/b~c', 'my def', '50%', '%41', 'x#y', 'Café', 'q"<>`'];
+    const root = { $defs: Object.fromEntries(names.map(n => [n, { title: n }])) };
+    for (const ref of referenceTargets(root)) {
+      const segments = parseJsonPointer(ref);
+      assert.strictEqual((resolvePointer(root, segments) as { title: string }).title, segments[1], ref);
+    }
+    assert.strictEqual(referenceTargets(root).length, names.length);
   });
 
   test('is empty for a non-object root', () => {
@@ -188,6 +207,22 @@ suite('[F13-FR-14][F13-FR-15][F13-FR-16] SchemaRefCompletionProvider', () => {
     const items = await new SchemaRefCompletionProvider().provideCompletionItems(doc, { __offset: after(text, 'yaml#/') });
     assert.deepStrictEqual(items.map((i: { label: string }) => i.label), ['./shared/name.schema.yaml#/$defs/Name']);
     assert.strictEqual(vscode.workspace.findFiles.callCount, 0, 'no workspace scan once a file is chosen');
+  });
+
+  test('offers no targets from a referenced file over 1 MiB', async () => {
+    const big = { $schema: META, $defs: { Big: {} }, description: 'x'.repeat(1024 * 1024) };
+    fs.writeFileSync(path.join(tmp, 'big.schema.json'), JSON.stringify(big));
+    const text = mainText('./big.schema.json#/');
+    const doc = makeDoc(text, path.join(tmp, 'main.schema.json'));
+    const items = await new SchemaRefCompletionProvider().provideCompletionItems(doc, { __offset: after(text, 'json#/') });
+    assert.deepStrictEqual(items, []);
+  });
+
+  test('completes a $ref whose value a formatter wrapped onto the next line', async () => {
+    const text = `{\n  "$schema": "${META}",\n  "$defs": { "A": {} },\n  "$ref":\n    "#/"\n}`;
+    const doc = makeDoc(text, path.join(tmp, 'main.schema.json'));
+    const items = await new SchemaRefCompletionProvider().provideCompletionItems(doc, { __offset: after(text, '"#/') });
+    assert.deepStrictEqual(items.map((i: { label: string }) => i.label), ['#/$defs/A']);
   });
 
   test('reuses the workspace scan between keystrokes', async () => {

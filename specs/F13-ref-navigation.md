@@ -34,7 +34,10 @@ schema *authors*.
 ### Reference Resolution
 
 - **F13-FR-03** JSON Pointer fragments MUST be resolved per RFC 6901,
-  including the `~0` / `~1` escape sequences, against the parsed document
+  including the `~0` / `~1` escape sequences and, for a `#` fragment, the
+  percent-decoding of its URI fragment representation (§6) before the
+  pointer is split and unescaped — a malformed `%` sequence is read
+  literally — against the parsed document
   (`jsonc-parser` for JSON/JSONC; the `yaml` AST for YAML so source ranges are
   available).
 - **F13-FR-04** Same-document refs (`#/…`) MUST resolve to the target's exact
@@ -96,7 +99,10 @@ schema *authors*.
   cursor is inside the string value of a `$ref`, a `CompletionItemProvider`
   MUST offer the document's own targets: a JSON Pointer
   (`#/$defs/Address`) for every entry of every `$defs` / `definitions`
-  object at any depth, with tokens escaped per RFC 6901 (`~0`, `~1`), and
+  object at any depth, with tokens escaped per RFC 6901 (`~0`, `~1`) and
+  then percent-encoded where a URI fragment cannot hold the ASCII character
+  (space, `%`, `"`, `#`, `<`, `>`, `[`, `\`, `]`, `^`, `` ` ``, `{`, `|`,
+  `}` and control characters; non-ASCII is left as is), and
   `#<name>` for every `$anchor`. Values of `enum`, `const`, `default` and
   `examples` are data, not schemas, and MUST NOT be searched. Keys of a
   name-to-schema map (`properties`, `patternProperties`, `$defs`,
@@ -109,12 +115,15 @@ schema *authors*.
   (`./common.schema.json`, `../shared/id.schema.json`); a file with no
   relative path from it (another Windows drive) MUST NOT be offered. Once the value is a
   relative path followed by `#`, completion MUST offer that file's targets per
-  F13-FR-14, prefixed with the path. Remote (`http(s)://`) values MUST get no
-  candidates.
+  F13-FR-14, prefixed with the path; that file MUST be read asynchronously,
+  and a file over 1 MiB MUST offer no targets. Remote (`http(s)://`) values
+  MUST get no candidates.
 - **F13-FR-16** Accepting a candidate MUST replace the whole string content
   of the `$ref` value (not only the word before the cursor), so completing a
   half-typed pointer never leaves a fragment of the old text. Typing `#` or
-  `/` inside the value MUST re-trigger completion.
+  `/` inside the value MUST re-trigger completion. An unquoted YAML value
+  cannot start with `#` (YAML reads it as a comment), so a local pointer in
+  YAML needs a quoted value; the user guide MUST say so.
 
 ## Non-Functional Requirements
 
