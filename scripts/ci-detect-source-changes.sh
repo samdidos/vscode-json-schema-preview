@@ -21,7 +21,7 @@ HEAD_SHA="${HEAD_SHA:-${GITHUB_SHA:-HEAD}}"
 src_result=true
 docs_result=true
 deps_result=true
-if [ -n "${BASE_SHA:-}" ] && git cat-file -e "$BASE_SHA" 2>/dev/null; then
+if [[ -n "${BASE_SHA:-}" ]] && git cat-file -e "$BASE_SHA" 2>/dev/null; then
   changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
 
   if grep -qE "$SRC_PATTERN" <<<"$changed"; then

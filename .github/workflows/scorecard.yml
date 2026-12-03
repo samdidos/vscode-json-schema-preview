@@ -7,7 +7,10 @@ on:
   push:
     branches: [main]
 
-permissions: read-all
+# Specific scopes rather than read-all (Sonar githubactions:S8234). The
+# analysis job declares its own, which replace these for that job.
+permissions:
+  contents: read
 
 jobs:
   analysis:

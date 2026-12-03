@@ -39,7 +39,7 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       # The key ends in the run id because a cache entry is immutable: every
       # run saves a new one and restores the newest earlier one by prefix. A

@@ -314,7 +314,7 @@ suite('S21 — Open VSX publishing', () => {
   test('[S21-SR-01] every release that reaches the Marketplace job is also published to Open VSX', () => {
     assert.ok(job, 'publish.yml must define a publish-open-vsx job');
     assert.ok(job.needs?.includes('publish'));
-    assert.ok(runs().some((r) => /\bovsx@[^ ]+ publish json-schema-preview\.vsix/.test(r)));
+    assert.ok(runs().some((r) => /--package=ovsx@[^ ]+ -- ovsx publish json-schema-preview\.vsix/.test(r)));
   });
 
   test('[S21-SR-02] publishes the released, attested .vsix at a pinned ovsx version — never a rebuild', () => {
@@ -322,6 +322,7 @@ suite('S21 — Open VSX publishing', () => {
     assert.match(all, /gh release download "\$TAG"[^\n]*json-schema-preview\.vsix/);
     assert.match(all, /gh attestation verify json-schema-preview\.vsix/);
     assert.match(all, /ovsx@\d+\.\d+\.\d+ /);
+    assert.match(all, /npm exec --yes --ignore-scripts /, 'ovsx must install with lifecycle scripts off');
     assert.doesNotMatch(all, /vsce package|npm ci|npm run/);
     const verify = runs().findIndex((r) => r.includes('attestation verify'));
     const publish = runs().findIndex((r) => r.includes('ovsx@'));
@@ -391,11 +392,11 @@ suite('S21 — CLI staged publishing', () => {
   });
 
   test('[S21-SR-06] installs an exact npm version that has `npm stage`', () => {
-    const m = /npm install -g npm@(\d+)\.(\d+)\.(\d+)\b/.exec(runs);
+    const m = /npm install -g --ignore-scripts npm@(\d+)\.(\d+)\.(\d+)\b/.exec(runs);
     assert.ok(m, 'npm must be pinned to an exact version');
     const [major, minor] = [Number(m[1]), Number(m[2])];
     assert.ok(major > 11 || (major === 11 && minor >= 15), `npm ${m[1]}.${m[2]} predates npm stage (11.15.0)`);
-    const install = runs.indexOf('npm install -g npm@');
+    const install = runs.indexOf('npm install -g --ignore-scripts npm@');
     assert.ok(install >= 0 && install < runs.indexOf('npm stage publish'));
   });
 

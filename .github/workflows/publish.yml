@@ -54,11 +54,16 @@ jobs:
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
+          # Passed through the environment, never interpolated into the script,
+          # so a crafted input cannot inject shell (Sonar githubactions:S7630).
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "push" ]; then
-            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
           else
             version=$(node -p "require('./.github/release-please/manifest.json')['.']")
             tag="v$version"
@@ -100,10 +105,14 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      # Lifecycle scripts stay off for every dependency (Sonar githubactions:S6505);
+      # vsce-sign is the one `vsce package` needs, so it alone is rebuilt.
+      - run: npm rebuild @vscode/vsce-sign
 
+      # The locked devDependency's own binary, never an on-demand npx download.
       - name: Package extension
-        run: npx @vscode/vsce package --no-dependencies -o json-schema-preview.vsix
+        run: ./node_modules/.bin/vsce package --no-dependencies -o json-schema-preview.vsix
 
       - name: Generate SLSA build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -118,7 +127,7 @@ jobs:
           allow-no-subscriptions: true # only Marketplace/DevOps access is needed, no Azure subscription
 
       - name: Publish to Visual Studio Marketplace
-        run: npx @vscode/vsce publish --azure-credential --packagePath json-schema-preview.vsix
+        run: ./node_modules/.bin/vsce publish --azure-credential --packagePath json-schema-preview.vsix
 
       - name: Upload VSIX to GitHub Release
         env:
@@ -194,4 +203,5 @@ jobs:
         if: steps.token.outputs.present == 'true'
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx --yes ovsx@1.4.0 publish json-schema-preview.vsix
+        # Exact version, installed with lifecycle scripts off (Sonar githubactions:S6505).
+        run: npm exec --yes --ignore-scripts --package=ovsx@1.4.0 -- ovsx publish json-schema-preview.vsix

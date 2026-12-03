@@ -58,7 +58,8 @@ and removing the workflow removes the integration completely.
     `codeql.yml`, `snyk.yml`, `scorecard.yml` and the Trivy step in `ci.yml`.
 - **S22-SR-03** The analysis scope MUST be defined in a committed
   `sonar-project.properties` at the repository root — project key,
-  organization, sources (`src`) and tests (`src/test`, excluded from sources)
+  organization, sources (`src`, `scripts`, `.github`) and tests (`src/test`,
+  excluded from sources)
   — not in the SonarQube Cloud web UI, so a change of scope is reviewed like
   any other change.
 - **S22-SR-04** When the `SONAR_TOKEN` secret is unavailable — the repository
@@ -76,6 +77,15 @@ and removing the workflow removes the integration completely.
 - **S22-SR-06** `README.md` MUST carry a SonarQube Cloud quality-gate badge
   for the project key in `sonar-project.properties`, linking to that
   project's SonarQube Cloud dashboard.
+
+- **S22-SR-07** A finding the analysis reports MUST be resolved in code when
+  a correct fix exists. A finding that is not a defect in this context (a
+  security hotspot on a developer script that runs a tool by name from
+  `PATH`, for instance) MUST be reviewed in SonarQube Cloud and marked
+  *Safe* / *False positive* with the reason recorded there. Findings MUST
+  NOT be silenced with in-code suppression comments (`// NOSONAR`), which
+  bind the source to one vendor, or hidden by excluding the files they are
+  in from the analysis.
 
 ## Non-Functional Requirements
 

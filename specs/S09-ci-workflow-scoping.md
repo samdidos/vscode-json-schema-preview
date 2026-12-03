@@ -146,6 +146,27 @@ drift on the PRs most likely to introduce it.
   verdict (a registry or install failure) MUST fail the run too, rather than
   read as "still blocked". The workflow needs no write permission: the failure
   is the notification.
+- **S09-SR-13** Workflows MUST NOT let a dependency run install-time code it
+  was not explicitly trusted to run:
+  - every `npm ci` / `npm install` in a workflow MUST pass `--ignore-scripts`;
+    a package whose install step a job genuinely needs is re-enabled by name
+    with `npm rebuild <package>` (today: `@vscode/vsce-sign` where `vsce`
+    packages the extension, `esbuild` where the docs site builds);
+  - a tool MUST run either from the locked `./node_modules/.bin`, or through
+    `npm exec --yes --ignore-scripts --package=<name>@<exact version>` —
+    never a bare `npx <tool>` that can fetch a package on demand;
+  - Python packages MUST install from a hash-locked requirements file under
+    `.github/requirements/`, wheels only (`--only-binary :all:
+    --require-hashes`), so no `setup.py` runs.
+
+  Lifecycle scripts are the usual vehicle of npm supply-chain attacks, and a
+  CI job holds tokens worth stealing; the cost of the allow-list is one named
+  `npm rebuild` line where a job needs it.
+- **S09-SR-14** A workflow `run:` script MUST NOT interpolate a
+  user-controlled expression — `${{ inputs.* }}`, `${{ github.event.* }}` or
+  `${{ github.head_ref }}` — into its text. The value MUST be passed through
+  the step's `env:` and read as a shell variable, so it is data to the shell
+  rather than code (script injection).
 
 ## Non-Functional Requirements
 

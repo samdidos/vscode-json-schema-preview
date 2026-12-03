@@ -54,7 +54,7 @@ suite('S22 — SonarQube Cloud code-quality analysis', () => {
   test('[S22-SR-03] the analysis scope is committed: project, organization, sources and tests', () => {
     assert.ok(props['sonar.projectKey'], 'sonar.projectKey');
     assert.ok(props['sonar.organization'], 'sonar.organization');
-    assert.strictEqual(props['sonar.sources'], 'src');
+    assert.deepStrictEqual(props['sonar.sources'].split(','), ['src', 'scripts', '.github']);
     assert.strictEqual(props['sonar.tests'], 'src/test');
     assert.match(props['sonar.exclusions'] ?? '', /(^|,)src\/test\/\*\*(,|$)/, 'tests must not be analysed as product code');
   });

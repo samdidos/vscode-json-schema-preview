@@ -5019,6 +5019,30 @@
       "specifiedAt": "2026-12-01",
       "implementedAt": "2026-12-01"
     },
+    "S09-SR-13": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/publish.yml",
+        ".github/workflows/refresh-gifs.yml",
+        ".github/workflows/snyk.yml",
+        ".github/workflows/docs.yml",
+        ".github/requirements/preview-renderer.txt"
+      ],
+      "note": "npm ci --ignore-scripts everywhere; npm rebuild only @vscode/vsce-sign and esbuild; no bare npx; pip hash-locked, wheels only",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S09-SR-14": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/publish.yml",
+        ".github/workflows/refresh-gifs.yml"
+      ],
+      "note": "inputs/event values reach run scripts only through env:",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
     "S10-NFR-01": {
       "status": "manual",
       "impl": [
@@ -6217,7 +6241,7 @@
       "impl": [
         "sonar-project.properties"
       ],
-      "note": "project key, organization, sources and tests committed",
+      "note": "project key, organization, sources (src, scripts, .github) and tests committed",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     },
@@ -6246,6 +6270,15 @@
         "README.md"
       ],
       "note": "quality-gate badge in the Engineering quality gates section",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-07": {
+      "status": "manual",
+      "impl": [
+        "sonar-project.properties"
+      ],
+      "note": "fix in code where a fix exists; false positives are triaged as Safe/False positive in SonarQube Cloud with a reason; no NOSONAR, no scope narrowing",
       "specifiedAt": "2026-12-03",
       "implementedAt": "2026-12-03"
     }

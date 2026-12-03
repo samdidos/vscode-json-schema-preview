@@ -129,10 +129,10 @@ jobs:
       # `npm stage` needs npm >= 11.15.0. Node 26 bundles a new enough npm, but
       # pin an exact version so the publishing tool cannot change under us.
       - name: Install npm with stage publishing
-        run: npm install -g npm@11.21.2
+        run: npm install -g --ignore-scripts npm@11.21.2
 
       # Root deps power the webpack build that cli/'s `prepack` runs.
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       # `npm stage publish` runs cli/'s `prepack` (npm run build:cli) itself, so
       # the bundle is always built fresh from source here — no committed artifact.
