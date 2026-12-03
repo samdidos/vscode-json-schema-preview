@@ -96,7 +96,7 @@ export class SchemaRefCompletionProvider implements vscode.CompletionItemProvide
       .filter(f => path.resolve(f) !== path.resolve(selfPath))
       .map(f => toRelativeRef(dir, f))
       .filter((f): f is string => f !== undefined)
-      .sort();
+      .sort((a, b) => a.localeCompare(b));
   }
 }
 
@@ -125,11 +125,27 @@ async function discoverSchemaFiles(): Promise<string[]> {
   return hits.filter((f): f is string => f !== undefined);
 }
 
+/**
+ * Parse `file`, or `undefined` when it is unreadable or over the size cap.
+ * One open handle and one bounded read, with no separate size check: a
+ * stat-then-read pair could see a file swapped or grown in between.
+ */
 async function loadSchemaFile(file: string): Promise<unknown> {
+  let handle: fs.promises.FileHandle | undefined;
   try {
-    if ((await fs.promises.stat(file)).size > MAX_REF_FILE_BYTES) { return undefined; }
-    return parseSchemaText(await fs.promises.readFile(file, 'utf-8'), languageForSchemaSource(file));
+    handle = await fs.promises.open(file, 'r');
+    const buffer = Buffer.alloc(MAX_REF_FILE_BYTES + 1);
+    let length = 0;
+    while (length < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
+      if (bytesRead === 0) { break; }
+      length += bytesRead;
+    }
+    if (length > MAX_REF_FILE_BYTES) { return undefined; }
+    return parseSchemaText(buffer.toString('utf-8', 0, length), languageForSchemaSource(file));
   } catch {
     return undefined;
+  } finally {
+    await handle?.close();
   }
 }
