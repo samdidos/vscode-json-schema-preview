@@ -94,6 +94,14 @@ suite('[F12-FR-12] CatalogSuggestionProvider — Bind suggested schema', () => {
     assert.deepStrictEqual(provider().provideCodeActions(makeDoc('typescript'), range(0)), []);
   });
 
+  test('offers nothing for a document that is not a file on disk (diff side, untitled)', () => {
+    for (const scheme of ['git', 'untitled']) {
+      const doc = makeDoc('json');
+      const virtual = { ...doc, uri: { ...doc.uri, scheme } };
+      assert.deepStrictEqual(provider().provideCodeActions(virtual, range(0)), [], scheme);
+    }
+  });
+
   test('offers nothing when no cached entry matches', () => {
     vscode.workspace.asRelativePath.callsFake(() => 'config.yaml');
     assert.deepStrictEqual(provider().provideCodeActions(makeDoc('yaml', '/ws/config.yaml', 'a: 1'), range(0)), []);

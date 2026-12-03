@@ -69,6 +69,9 @@ export function globToRegExp(glob: string): RegExp {
  */
 export function fileMatches(patterns: string[] | undefined, fileName: string): boolean {
   if (!patterns?.length) { return false; }
+  // Outside every workspace folder, asRelativePath returns the raw OS path —
+  // backslashes on Windows — while fileMatch globs use `/` (F12-FR-08).
+  fileName = fileName.replace(/\\/g, '/');
   const base = fileName.split('/').pop() ?? fileName;
   return patterns.some(p => {
     const rx = globToRegExp(p);

@@ -21,6 +21,9 @@ export class CatalogSuggestionProvider implements vscode.CodeActionProvider {
     // First line only (F12-FR-13): where the cursor is on open, without a
     // lightbulb on every line of the file.
     if (range.start.line !== 0 || !isSupported(document.languageId)) { return []; }
+    // Only a file on disk can be bound (F12-FR-12): not a diff's `git:` side,
+    // whose path is a virtual document's, nor an untitled buffer.
+    if (document.uri.scheme !== 'file') { return []; }
     if (extractInlineSchemaUrl(document) || findBoundSchemaPath(document)) { return []; }
 
     const fileName = vscode.workspace.asRelativePath(document.uri, false);

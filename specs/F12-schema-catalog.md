@@ -53,13 +53,18 @@ differentiator: frictionless work with private schemas.
   `description`, showing the source catalog and URL as item detail.
 - **F12-FR-08** Entries whose `fileMatch` glob matches the data file being
   bound SHOULD be ranked first under a "Suggested for this file" separator.
+  Matching MUST treat `\` in the file's path as `/`: for a file outside every
+  workspace folder VS Code gives the raw OS path, which on Windows uses `\`,
+  and `fileMatch` globs are written with `/`. F12-FR-12 and F04-FR-15 use the
+  same matching.
 - **F12-FR-09** Binding a catalog schema that requires authentication MUST
   reuse the existing F07 discovery paths (401/403 → *Configure Auth* offer)
   unchanged.
 
 ### Suggested Binding Code Action
 
-- **F12-FR-12** On a supported data file with **no binding** — neither an
+- **F12-FR-12** On a supported data file saved on disk (`file` scheme, so
+  not the `git:` side of a diff or an untitled buffer) with **no binding** — neither an
   inline `$schema` (F10) nor a settings binding (F04) — whose
   workspace-relative path matches a cached catalog entry's `fileMatch`
   (F12-FR-08 semantics), the extension MUST offer a code action titled
