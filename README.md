@@ -237,6 +237,7 @@ this repo.
 [![Docs](https://img.shields.io/github/actions/workflow/status/samdidos/vscode-json-schema-preview/docs.yml?label=docs&logo=github)](https://samdidos.github.io/vscode-json-schema-preview/)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/samdidos/vscode-json-schema-preview/codeql.yml?label=CodeQL&logo=github)](https://github.com/samdidos/vscode-json-schema-preview/actions/workflows/codeql.yml)
 [![Snyk](https://img.shields.io/github/actions/workflow/status/samdidos/vscode-json-schema-preview/snyk.yml?label=Snyk&logo=snyk)](https://github.com/samdidos/vscode-json-schema-preview/actions/workflows/snyk.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=samdidos_vscode-json-schema-preview&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=samdidos_vscode-json-schema-preview)
 [![SLSA Level 2](https://img.shields.io/badge/SLSA-Level%202-green)](https://slsa.dev)
 [![Scanned with Trivy](https://img.shields.io/badge/scanned%20with-Trivy-1904DA)](https://github.com/aquasecurity/trivy)
 [![Dependabot](https://img.shields.io/badge/Dependabot-enabled-0366d6?logo=dependabot)](https://github.com/samdidos/vscode-json-schema-preview/blob/main/.github/dependabot.yml)

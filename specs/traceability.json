@@ -6174,6 +6174,80 @@
       "note": "distribution links (Marketplace, Open VSX, npm, MCP Registry search page) in the README header and docs home; asserted by distribution.test.ts",
       "specifiedAt": "2026-11-26",
       "implementedAt": "2026-11-26"
+    },
+    "S22-NFR-01": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/sonarqube.yml"
+      ],
+      "note": "contents: read only, SHA-pinned actions, token from secret",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-NFR-02": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/sonarqube.yml"
+      ],
+      "note": "not referenced by scripts/verify.mjs or scripts/bootstrap.mjs",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-01": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/sonarqube.yml"
+      ],
+      "note": "push to main, PRs to main, manual dispatch; fetch-depth 0",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-02": {
+      "status": "implemented",
+      "impl": [
+        "sonar-project.properties",
+        ".github/workflows/sonarqube.yml"
+      ],
+      "note": "sonar.coverage.exclusions=**/*; no code-scanning upload, no security-events permission",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-03": {
+      "status": "implemented",
+      "impl": [
+        "sonar-project.properties"
+      ],
+      "note": "project key, organization, sources and tests committed",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-04": {
+      "status": "implemented",
+      "impl": [
+        ".github/workflows/sonarqube.yml"
+      ],
+      "note": "token check step warns and gates checkout + scan",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-05": {
+      "status": "implemented",
+      "impl": [
+        "sonar-project.properties",
+        ".github/workflows/sonarqube.yml"
+      ],
+      "note": "qualitygate.wait=false, no continue-on-error; keeping it out of required checks is a branch-protection setting",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
+    },
+    "S22-SR-06": {
+      "status": "implemented",
+      "impl": [
+        "README.md"
+      ],
+      "note": "quality-gate badge in the Engineering quality gates section",
+      "specifiedAt": "2026-12-03",
+      "implementedAt": "2026-12-03"
     }
   }
 }

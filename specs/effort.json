@@ -986,6 +986,23 @@
     "taggedTests": 5,
     "requirements": 5
    }
+  },
+  "S22": {
+   "points": 2,
+   "basePoints": 2,
+   "tshirt": "S",
+   "hoursMin": 2,
+   "hoursMax": 4,
+   "factors": [],
+   "justification": "One advisory workflow and a properties file following the existing Snyk/Open VSX token-guard pattern; the external-service setup (EXT) offsets the reused pattern (PATTERN), so it stays at its band. The LOC figure counts the whole README, which this spec only adds a badge to.",
+   "estimator": "the project's AI coding agent (Claude Code)",
+   "estimatedAt": "2026-12-03",
+   "evidence": {
+    "implFiles": 3,
+    "implLoc": 350,
+    "taggedTests": 9,
+    "requirements": 8
+   }
   }
  }
 }
