@@ -13,11 +13,8 @@ hero:
       text: Get Started
       link: /guide/
     - theme: brand
-      text: Install from Marketplace
-      link: https://marketplace.visualstudio.com/items?itemName=samdidos.json-schema-preview
-    - theme: alt
-      text: Open VSX
-      link: https://open-vsx.org/extension/samdidos/json-schema-preview
+      text: Get it
+      link: '#get-it'
     - theme: alt
       text: View on GitHub
       link: https://github.com/samdidos/vscode-json-schema-preview
@@ -97,11 +94,49 @@ features:
 
 ## Get it
 
-| | Where | For |
-|---|---|---|
-| Extension | [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=samdidos.json-schema-preview) | VS Code |
-| Extension | [Open VSX](https://open-vsx.org/extension/samdidos/json-schema-preview) | VSCodium, Cursor, Windsurf and other editors that install from Open VSX |
-| CLI (`jstk`) | [npm: `json-schema-toolkit`](https://www.npmjs.com/package/json-schema-toolkit) | Terminals and CI — see the [CLI guide](/guide/cli) |
-| MCP server (`jstk mcp`) | [MCP Registry: `io.github.samdidos/json-schema-toolkit`](https://registry.modelcontextprotocol.io/?q=json-schema-toolkit) | Any MCP client — see [Tools for AI agents](/guide/ai) |
+<!-- One engine, four distribution channels (S21-SR-09). Raw HTML so the
+     channels can be laid out as cards; keep it free of blank lines, or
+     markdown-it ends the HTML block early. Styles: .get-it in style.css. -->
+<div class="get-it">
+<p class="get-it-lead">One engine, four ways in — pick the one that fits where you work. Every one is built in CI with signed provenance.</p>
+<p class="get-it-group">The extension</p>
+<div class="get-it-grid">
+<div class="get-it-card">
+<span class="get-it-icon" aria-hidden="true">🧩</span>
+<span class="get-it-name">VS Code Marketplace</span>
+<span class="get-it-for">For VS Code</span>
+<code class="get-it-cmd">ext install samdidos.json-schema-preview</code>
+<span class="get-it-hint">Paste into Quick Open (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</span>
+<a class="get-it-cta no-icon" href="https://marketplace.visualstudio.com/items?itemName=samdidos.json-schema-preview" target="_blank" rel="noreferrer">Install from the Marketplace</a>
+</div>
+<div class="get-it-card">
+<span class="get-it-icon" aria-hidden="true">🌐</span>
+<span class="get-it-name">Open VSX</span>
+<span class="get-it-for">For VSCodium, Cursor, Windsurf and other Open VSX editors</span>
+<code class="get-it-cmd">samdidos.json-schema-preview</code>
+<span class="get-it-hint">Search it in your editor's Extensions view</span>
+<a class="get-it-cta no-icon" href="https://open-vsx.org/extension/samdidos/json-schema-preview" target="_blank" rel="noreferrer">Get it on Open VSX</a>
+</div>
+</div>
+<p class="get-it-group">Outside the editor</p>
+<div class="get-it-grid">
+<div class="get-it-card">
+<span class="get-it-icon" aria-hidden="true">⌨️</span>
+<span class="get-it-name">CLI — <code>jstk</code></span>
+<span class="get-it-for">For terminals and CI · <a href="./guide/cli.html">CLI guide</a></span>
+<code class="get-it-cmd">npx json-schema-toolkit --help</code>
+<span class="get-it-hint">Validate, lint, diff, bundle and migrate headlessly</span>
+<a class="get-it-cta no-icon" href="https://www.npmjs.com/package/json-schema-toolkit" target="_blank" rel="noreferrer">View on npm</a>
+</div>
+<div class="get-it-card">
+<span class="get-it-icon" aria-hidden="true">🤖</span>
+<span class="get-it-name">MCP server — <code>jstk mcp</code></span>
+<span class="get-it-for">For any MCP client · <a href="./guide/ai.html">Tools for AI agents</a></span>
+<code class="get-it-cmd">npx json-schema-toolkit mcp</code>
+<span class="get-it-hint">Listed as <code>io.github.samdidos/json-schema-toolkit</code></span>
+<a class="get-it-cta no-icon" href="https://registry.modelcontextprotocol.io/?q=json-schema-toolkit" target="_blank" rel="noreferrer">Find it in the MCP Registry</a>
+</div>
+</div>
+</div>
 
 <!-- spec:S21 end -->
