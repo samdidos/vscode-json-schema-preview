@@ -74,6 +74,11 @@ suite('S07 — documentation depth library', () => {
       assert.strictEqual(headingFor('Some prose first.'), 'Before');
       // A stray comment opener is not a complete comment.
       assert.strictEqual(headingFor('<!-<!-- x -->- y'), 'Before');
+      // Many adjacent comments followed by something visible: a backtracking
+      // matcher would take exponential time here; the scan is linear.
+      const started = Date.now();
+      assert.strictEqual(headingFor('<!--' + '--><!--'.repeat(5000) + '--> x'), 'Before');
+      assert.ok(Date.now() - started < 2000, 'adjacent comments are scanned in linear time');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

@@ -56,11 +56,22 @@ const TAG_RE = new RegExp(
 // heading made entirely of code (`## \`jsonschema.preview.syncScroll\``) is
 // "##" plus spaces in the stripped text — a `\s` here would run across the
 // line break and take the next line (e.g. a table header) as the heading.
-// Whitespace and complete HTML comments, nothing else. Matched as a whole
-// rather than by deleting comments and checking what is left: a delete pass
-// reads as HTML sanitisation (and one pass can reassemble a `<!--`), when all
-// this asks is whether the gap holds anything a reader would see.
-const ONLY_BLANKS_AND_COMMENTS = /^(?:\s|<!--[\s\S]*?-->)*$/;
+/** True when `text` is only whitespace and complete HTML comments — nothing a
+ *  reader would see. A linear scan: deleting comments and checking what is
+ *  left reads as (incomplete) HTML sanitisation, and a regex alternation over
+ *  adjacent comments backtracks exponentially when it fails. */
+function onlyBlanksAndComments(text) {
+  let i = 0;
+  while (i < text.length) {
+    if (/\s/.test(text[i])) { i++; continue; }
+    if (!text.startsWith('<!--', i)) return false;
+    const close = text.indexOf('-->', i + 4);
+    if (close === -1) return false;
+    i = close + 3;
+  }
+  return true;
+}
+
 const HEADING_RE = /^(#{1,6})[ \t]+(.+?)[ \t]*$/gm;
 
 // VitePress's own heading slugifier (@mdit-vue/shared), replicated exactly so
@@ -242,7 +253,7 @@ export function computeDocCoverage(rootDir) {
         // preceding heading; a pair with none before it (wrapping a whole
         // page, tag above the H1) is labelled by the first heading it contains.
         const firstInside = headings.find((h) => h.index >= open.end && h.index < t.index);
-        const leadsWithHeading = firstInside && ONLY_BLANKS_AND_COMMENTS.test(text.slice(open.end, firstInside.index));
+        const leadsWithHeading = firstInside && onlyBlanksAndComments(text.slice(open.end, firstInside.index));
         const heading = leadsWithHeading
           ? firstInside
           : ([...headings].reverse().find((h) => h.index <= open.index) ?? firstInside);
