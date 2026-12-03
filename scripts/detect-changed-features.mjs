@@ -10,12 +10,14 @@
 // either way by S15-SR-01's mandatory-local-gate rule.
 //
 // Usage:
-//   node scripts/detect-changed-features.mjs [--base <ref>] [--head <ref>]
+//   node scripts/detect-changed-features.mjs
 //   node scripts/detect-changed-features.mjs --force <name,name|all>
 //
-// --base defaults to the nearest tag reachable from --head (the previous
-// release); --head defaults to HEAD. Writes `all`, `demos`, `mouse-grep`,
-// `smoke-grep`, and `changed-specs` to $GITHUB_OUTPUT (or stdout).
+// Diffs HEAD against the nearest release tag reachable from it (the previous
+// release). Writes `all`, `demos`, `mouse-grep`, `smoke-grep`, and
+// `changed-specs` to $GITHUB_OUTPUT (or stdout). Both revisions come from git
+// itself, never from the command line, so no caller-supplied value ever
+// reaches a git argument (argument injection, Sonar jssecurity:S8705).
 //
 // --force (or the FORCE_DEMOS env var, which --force takes priority over)
 // is a manual override (S08-SR-15) for a change that doesn't touch any
@@ -98,22 +100,10 @@ function writeOutputs(fields) {
   }
 }
 
-/**
- * A git revision taken from the command line, refused unless it looks like
- * one — in particular, never a value starting with `-` that git would parse
- * as an option (argument injection, Sonar jssecurity:S8705). Callers also
- * pass `--end-of-options`, so the check and git agree.
- */
-export function safeRevision(value) {
-  if (typeof value !== 'string' || !/^[\w./@^~{}-]+$/.test(value) || value.startsWith('-')) {
-    throw new Error(`Not a git revision: ${JSON.stringify(value)}`);
-  }
-  return value;
-}
-
-function resolvePreviousTag(head) {
+/** The previous release: the nearest `v*` tag reachable from HEAD, or null. */
+function resolvePreviousTag() {
   try {
-    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', '--end-of-options', safeRevision(head)], {
+    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD'], {
       cwd: ROOT,
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -123,8 +113,9 @@ function resolvePreviousTag(head) {
   }
 }
 
-function diffSpecFiles(base, head) {
-  return execFileSync('git', ['diff', '--name-only', '--end-of-options', safeRevision(base), safeRevision(head), '--', 'specs'], {
+/** Spec files changed between `tag` (from git describe) and HEAD. */
+function diffSpecFiles(tag) {
+  return execFileSync('git', ['diff', '--name-only', '--end-of-options', tag, 'HEAD', '--', 'specs'], {
     cwd: ROOT,
     encoding: 'utf-8',
   });
@@ -133,10 +124,9 @@ function diffSpecFiles(base, head) {
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
 if (isMain) {
   const { values: argv } = parseArgs({
-    options: { base: { type: 'string' }, head: { type: 'string' }, force: { type: 'string' } },
+    options: { force: { type: 'string' } },
     strict: false,
   });
-  const head = argv.head ?? 'HEAD';
 
   // S08-SR-15 — a manual workflow_dispatch override takes priority over the
   // usual base-tag diff and short-circuits it entirely; --force wins over
@@ -166,17 +156,17 @@ if (isMain) {
       });
     }
   } else {
-    const base = argv.base ?? resolvePreviousTag(head);
+    const base = resolvePreviousTag();
 
     if (!base) {
       console.error('No previous release tag found — running every demo.');
       writeOutputs({ all: 'true', demos: '', 'mouse-grep': '', 'smoke-grep': '', 'changed-specs': '' });
     } else {
-      const changedSpecIds = parseChangedSpecIds(diffSpecFiles(base, head));
+      const changedSpecIds = parseChangedSpecIds(diffSpecFiles(base));
       const affected = affectedDemos(changedSpecIds);
       const names = affected.map((d) => d.name);
       console.error(
-        `Base ${base}..${head}: ${changedSpecIds.length ? changedSpecIds.join(', ') : '(no spec changes)'} ` +
+        `Base ${base}..HEAD: ${changedSpecIds.length ? changedSpecIds.join(', ') : '(no spec changes)'} ` +
         `-> ${names.length ? names.join(', ') : '(no demos affected)'}`,
       );
       writeOutputs({
