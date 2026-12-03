@@ -200,7 +200,9 @@ top of the existing artifacts.
 
 - **S10-SR-06** Each spec page MUST render the full content of the
   corresponding `specs/*.md` file, with relative links to sibling spec files
-  rewritten to the sibling's docs-site page.
+  rewritten to the sibling's docs-site page. The content MUST render as
+  written, never as a Vue template: a spec quoting template syntax (e.g.
+  GitHub Actions' `${{ … }}`) MUST NOT break the site build.
 - **S10-SR-07** Each spec page MUST include a requirement traceability table
   for that spec's requirements: ID, status, implementing files (linked to the
   repository), and the matrix note.
