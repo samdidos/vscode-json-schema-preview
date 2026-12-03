@@ -4,6 +4,7 @@ import { useRoute } from 'vitepress'
 import { onMounted, onUnmounted, nextTick, watch } from 'vue'
 import ReleaseBadge from './ReleaseBadge.vue'
 import QuickDemo from './QuickDemo.vue'
+import BlogPostMeta from './BlogPostMeta.vue'
 
 const { Layout } = DefaultTheme
 const route = useRoute()
@@ -126,5 +127,6 @@ onUnmounted(() => {
     </template>
     <template #home-hero-after><ReleaseBadge /></template>
     <template #home-features-after><QuickDemo /></template>
+    <template #doc-before><BlogPostMeta /></template>
   </Layout>
 </template>
