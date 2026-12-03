@@ -57,6 +57,17 @@ suite('[F23-FR-04] collectSchemaProperties() — declared surface', () => {
     assert.deepStrictEqual(dataPaths(schema), ['node', 'node.child']);
   });
 
+  test('[F13-FR-03] follows a percent-encoded $ref and reports the target in plain pointer form', () => {
+    const schema = {
+      properties: { user: { $ref: '#/$defs/my%20user' } },
+      $defs: { 'my user': { properties: { name: {} } } },
+    };
+    const props = collectSchemaProperties(schema);
+    assert.deepStrictEqual(props.map((p: { dataPath: string }) => p.dataPath).sort(), ['user', 'user.name']);
+    const name = props.find((p: { dataPath: string }) => p.dataPath === 'user.name');
+    assert.strictEqual(name.schemaPointer, '/$defs/my user/properties/name');
+  });
+
   test('dedupes by data path (first definition wins)', () => {
     const schema = { allOf: [{ properties: { a: {} } }, { properties: { a: {} } }] };
     assert.deepStrictEqual(dataPaths(schema), ['a']);

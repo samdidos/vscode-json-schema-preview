@@ -45,8 +45,11 @@ export function collectSchemaProperties(schema: unknown): SchemaProperty[] {
     // Follow a same-document $ref before anything else (F23-FR-04).
     const ref = node.$ref;
     if (typeof ref === 'string' && ref.startsWith('#')) {
-      const target = resolvePointer(root, parseJsonPointer(ref));
-      const targetPtr = ref.slice(1); // drop the leading '#'
+      const segments = parseJsonPointer(ref);
+      const target = resolvePointer(root, segments);
+      // Rebuilt from the decoded segments: the `$ref` may be percent-encoded
+      // (F13-FR-03), but this pointer is later read in plain form.
+      const targetPtr = segments.map(s => `/${escapePtr(s)}`).join('');
       if (isObject(target) && !visiting.has(targetPtr)) {
         visiting.add(targetPtr);
         recurse(target, dataPath, targetPtr);

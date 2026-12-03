@@ -38,6 +38,19 @@ suite('[F13-FR-03] parseJsonPointer() / unescapePointerToken()', () => {
   test('decodes escaped segments', () => {
     assert.deepStrictEqual(parseJsonPointer('#/a~1b/c~0d'), ['a/b', 'c~d']);
   });
+  test('percent-decodes the URI fragment form before splitting and unescaping (RFC 6901 §6)', () => {
+    assert.deepStrictEqual(parseJsonPointer('#/$defs/a%20b'), ['$defs', 'a b']);
+    assert.deepStrictEqual(parseJsonPointer('#/$defs/50%25'), ['$defs', '50%']);
+    assert.deepStrictEqual(parseJsonPointer('#/c%25'), ['c%']);
+    assert.deepStrictEqual(parseJsonPointer('#/a%7E1b'), ['a/b'], '%7E is ~, so ~1 follows');
+  });
+  test('reads a malformed percent sequence literally', () => {
+    assert.deepStrictEqual(parseJsonPointer('#/$defs/50%'), ['$defs', '50%']);
+    assert.deepStrictEqual(parseJsonPointer('#/%zz'), ['%zz']);
+  });
+  test('does not percent-decode a plain pointer without #', () => {
+    assert.deepStrictEqual(parseJsonPointer('/a%20b'), ['a%20b']);
+  });
 });
 
 suite('parseRef() / refKind()', () => {
