@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { openFile } from './helpers/ui';
@@ -36,11 +36,11 @@ const CONTACT_SCHEMA = `{
  * and runs Go to Definition (F12) to show address.schema.json opening at the
  * referenced location.
  */
-test('demo-ref-navigation: go to definition on a $ref jumps to its target schema', () => {
+test('demo-ref-navigation: go to definition on a $ref jumps to its target schema', async () => {
   seedWorkspaceFile('schemas/address.schema.json', ADDRESS_SCHEMA);
   seedWorkspaceFile('schemas/contact.schema.json', CONTACT_SCHEMA);
 
-  return runDemo('ref-navigation', async (window, capture) => {
+  expect(await runDemo('ref-navigation', async (window, capture) => {
     await capture('workspace');
 
     await openFile(window, 'contact.schema.json');
@@ -70,5 +70,5 @@ test('demo-ref-navigation: go to definition on a $ref jumps to its target schema
 
     await window.waitForTimeout(800);
     await capture('address-schema-open-hold');
-  });
+  })).toBeGreaterThan(0);
 });

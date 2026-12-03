@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, clickEditorAction, clickSelector } from './helpers/mouse';
@@ -50,11 +50,11 @@ const DATA_REL_PATH = 'data/purchase.yaml';
  * keyboard-driven (Ctrl+P + typing) in this variant too — the mouse-driven
  * moments are the lightbulb/menu clicks below, which are unaffected.
  */
-test('demo-quick-fix-mouse: apply a validation quick fix from the lightbulb', () => {
+test('demo-quick-fix-mouse: apply a validation quick fix from the lightbulb', async () => {
   seedWorkspaceFile('schemas/order.schema.json', ORDER_SCHEMA);
   seedWorkspaceFile(DATA_REL_PATH, ORDER_DATA);
 
-  return runDemo('quick-fix-mouse', async (window, capture) => {
+  expect(await runDemo('quick-fix-mouse', async (window, capture) => {
     await installCursor(window);
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('workspace');
@@ -98,5 +98,5 @@ test('demo-quick-fix-mouse: apply a validation quick fix from the lightbulb', ()
 
     await window.waitForTimeout(800);
     await capture('valid-hold');
-  }, true, [DATA_REL_PATH]);
+  }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
 });

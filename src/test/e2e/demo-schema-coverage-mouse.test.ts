@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, clickEditorAction, clickSelector } from './helpers/mouse';
@@ -21,10 +21,10 @@ const DATA_REL_PATH = 'data/person-sparse.json';
  * needs the palette at all — click the icon, read the report, then click
  * through to the schema to see which properties were flagged.
  */
-test('demo-schema-coverage-mouse: measure coverage from the toolbar and read the flagged properties', () => {
+test('demo-schema-coverage-mouse: measure coverage from the toolbar and read the flagged properties', async () => {
   seedWorkspaceFile(DATA_REL_PATH, SPARSE_DATA);
 
-  return runDemo('schema-coverage-mouse', async (window, capture) => {
+  expect(await runDemo('schema-coverage-mouse', async (window, capture) => {
     await installCursor(window);
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('workspace');
@@ -54,5 +54,5 @@ test('demo-schema-coverage-mouse: measure coverage from the toolbar and read the
 
     await window.waitForTimeout(900);
     await capture('located-hold');
-  }, true, [DATA_REL_PATH]);
+  }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
 });

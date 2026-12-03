@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, openFileVisible, clickSelector } from './helpers/mouse';
@@ -23,10 +23,10 @@ const INCOMPLETE_SCHEMA = `{
  * keyboard shortcut if the icon isn't clickable — the same defensive pattern
  * demo-workspace-trust-mouse uses for its own version-sensitive dialog.
  */
-test('demo-schema-linting-mouse: click the quick-fix lightbulb to insert $schema', () => {
+test('demo-schema-linting-mouse: click the quick-fix lightbulb to insert $schema', async () => {
   seedWorkspaceFile('schemas/incomplete.schema.json', INCOMPLETE_SCHEMA);
 
-  return runDemo('schema-linting-mouse', async (window, capture) => {
+  expect(await runDemo('schema-linting-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -68,5 +68,5 @@ test('demo-schema-linting-mouse: click the quick-fix lightbulb to insert $schema
 
     await window.waitForTimeout(800);
     await capture('schema-declaration-inserted-hold');
-  });
+  })).toBeGreaterThan(0);
 });

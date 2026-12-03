@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, clickSelector, typeSlowly } from './helpers/mouse';
@@ -41,10 +41,10 @@ const SCHEMA_REL_PATH = 'schemas/contact.schema.json';
  * that this position can be refactored at all (F30-FR-02 only offers actions
  * where they apply).
  */
-test('demo-refactoring-mouse: extract a repeated subschema through the lightbulb', () => {
+test('demo-refactoring-mouse: extract a repeated subschema through the lightbulb', async () => {
   seedWorkspaceFile(SCHEMA_REL_PATH, CONTACT_SCHEMA);
 
-  return runDemo('refactoring-mouse', async (window, capture) => {
+  expect(await runDemo('refactoring-mouse', async (window, capture) => {
     await installCursor(window);
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('schema-open');
@@ -91,5 +91,5 @@ test('demo-refactoring-mouse: extract a repeated subschema through the lightbulb
 
     await window.waitForTimeout(1_000);
     await capture('extracted-hold');
-  }, true, [SCHEMA_REL_PATH]);
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
 });

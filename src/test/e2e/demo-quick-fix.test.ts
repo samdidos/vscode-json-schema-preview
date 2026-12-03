@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { runCommand } from './helpers/ui';
@@ -44,11 +44,11 @@ const DATA_REL_PATH = 'data/purchase.yaml';
  * The schema only needs to exist on disk for validation to resolve it, not
  * to be open.
  */
-test('demo-quick-fix: apply a validation quick fix from the diagnostics', () => {
+test('demo-quick-fix: apply a validation quick fix from the diagnostics', async () => {
   seedWorkspaceFile('schemas/order.schema.json', ORDER_SCHEMA);
   seedWorkspaceFile(DATA_REL_PATH, ORDER_DATA);
 
-  return runDemo('quick-fix', async (window, capture) => {
+  expect(await runDemo('quick-fix', async (window, capture) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('data-open');
 
@@ -74,5 +74,5 @@ test('demo-quick-fix: apply a validation quick fix from the diagnostics', () => 
     await window.keyboard.press('Enter'); // apply the first offered fix
     await window.waitForTimeout(1_500);
     await capture('fixed');
-  }, true, [DATA_REL_PATH]);
+  }, true, [DATA_REL_PATH])).toBeGreaterThan(0);
 });

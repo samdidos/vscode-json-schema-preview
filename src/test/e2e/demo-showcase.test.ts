@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile, runCommand, waitForNotification } from './helpers/ui';
 import { seedUserSettings } from './helpers/launch';
@@ -19,10 +19,10 @@ import { seedUserSettings } from './helpers/launch';
  * smoke-testing) — this twin's only job is smoke-testing the commands
  * involved, not reproducing the showcase narrative frame for frame.
  */
-test('demo-showcase: generate, preview, configure, validate, bind, and generate types', () => {
+test('demo-showcase: generate, preview, configure, validate, bind, and generate types', async () => {
   seedUserSettings({ 'jsonschema.preview.liveUpdate': true });
 
-  return runDemo('showcase', async (window, capture) => {
+  expect(await runDemo('showcase', async (window, capture) => {
     await capture('workspace');
 
     // ── 1. Generate a schema from raw data (F06) ──────────────────────────
@@ -111,5 +111,5 @@ test('demo-showcase: generate, preview, configure, validate, bind, and generate 
 
     await window.waitForTimeout(500);
     await capture('preview-live-updated-hold');
-  });
+  })).toBeGreaterThan(0);
 });

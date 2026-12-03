@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 
 const SCHEMA_REL_PATH = 'schemas/person.schema.json';
@@ -16,8 +16,8 @@ const SCHEMA_REL_PATH = 'schemas/person.schema.json';
  * `openFiles` gets no editor at all, which is what broke the first run of this
  * script — a 15s wait on `.view-lines` against VS Code's empty state.
  */
-test('demo-command-surface: find the extension through its walkthrough and command prefix', () =>
-  runDemo('command-surface', async (window, capture) => {
+test('demo-command-surface: find the extension through its walkthrough and command prefix', async () => {
+  expect(await runDemo('command-surface', async (window, capture) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('schema-open');
 
@@ -66,4 +66,5 @@ test('demo-command-surface: find the extension through its walkthrough and comma
 
     await window.waitForTimeout(1_500);
     await capture('walkthrough-hold');
-  }, true, [SCHEMA_REL_PATH]));
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
+});

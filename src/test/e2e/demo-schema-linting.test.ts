@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { openFile } from './helpers/ui';
@@ -18,10 +18,10 @@ const INCOMPLETE_SCHEMA = `{
  * picking "Insert $schema declaration…" plus a draft from the follow-up
  * picker fixes it.
  */
-test('demo-schema-linting: quick-fix inserts a missing $schema declaration', () => {
+test('demo-schema-linting: quick-fix inserts a missing $schema declaration', async () => {
   seedWorkspaceFile('schemas/incomplete.schema.json', INCOMPLETE_SCHEMA);
 
-  return runDemo('schema-linting', async (window, capture) => {
+  expect(await runDemo('schema-linting', async (window, capture) => {
     await capture('workspace');
 
     await openFile(window, 'incomplete.schema.json');
@@ -50,5 +50,5 @@ test('demo-schema-linting: quick-fix inserts a missing $schema declaration', () 
 
     await window.waitForTimeout(800);
     await capture('schema-declaration-inserted-hold');
-  });
+  })).toBeGreaterThan(0);
 });

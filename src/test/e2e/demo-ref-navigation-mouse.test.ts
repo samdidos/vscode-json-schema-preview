@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, openFileVisible, ctrlClickSelector } from './helpers/mouse';
@@ -35,11 +35,11 @@ const CONTACT_SCHEMA = `{
  * contact.schema.json, the standard VS Code go-to-definition gesture, and
  * shows address.schema.json opening at the referenced location.
  */
-test('demo-ref-navigation-mouse: ctrl-click a $ref to jump to its target schema', () => {
+test('demo-ref-navigation-mouse: ctrl-click a $ref to jump to its target schema', async () => {
   seedWorkspaceFile('schemas/address.schema.json', ADDRESS_SCHEMA);
   seedWorkspaceFile('schemas/contact.schema.json', CONTACT_SCHEMA);
 
-  return runDemo('ref-navigation-mouse', async (window, capture) => {
+  expect(await runDemo('ref-navigation-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -65,5 +65,5 @@ test('demo-ref-navigation-mouse: ctrl-click a $ref to jump to its target schema'
 
     await window.waitForTimeout(800);
     await capture('address-schema-open-hold');
-  });
+  })).toBeGreaterThan(0);
 });

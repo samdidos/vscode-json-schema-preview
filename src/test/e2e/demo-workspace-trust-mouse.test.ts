@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { installCursor, openFileVisible, clickEditorAction, clickAt } from './helpers/mouse';
 
@@ -6,8 +6,8 @@ import { installCursor, openFileVisible, clickEditorAction, clickAt } from './he
  * Mouse-driven twin of demo-workspace-trust: the trust dialog is dismissed with
  * a click, then the (blocked) preview is launched from the editor-title icon.
  */
-test('demo-workspace-trust-mouse: preview icon is blocked in untrusted workspaces', () =>
-  runDemo(
+test('demo-workspace-trust-mouse: preview icon is blocked in untrusted workspaces', async () => {
+  expect(await runDemo(
     'workspace-trust-mouse',
     async (window, capture) => {
       await installCursor(window);
@@ -60,4 +60,5 @@ test('demo-workspace-trust-mouse: preview icon is blocked in untrusted workspace
       await capture('trust-warning-hold');
     },
     false /* untrusted */,
-  ));
+  )).toBeGreaterThan(0);
+});

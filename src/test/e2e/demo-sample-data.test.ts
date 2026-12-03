@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { openFile } from './helpers/ui';
 
@@ -7,8 +7,8 @@ import { openFile } from './helpers/ui';
  * runs the command from the palette, accepts the JSON format in the picker,
  * and shows the generated instance opening beside the schema.
  */
-test('demo-sample-data: generate a valid sample instance from a schema', () =>
-  runDemo('sample-data', async (window, capture) => {
+test('demo-sample-data: generate a valid sample instance from a schema', async () => {
+  expect(await runDemo('sample-data', async (window, capture) => {
     await capture('workspace');
 
     await openFile(window, 'person.schema.json');
@@ -33,4 +33,5 @@ test('demo-sample-data: generate a valid sample instance from a schema', () =>
 
     await window.waitForTimeout(800);
     await capture('generated-sample-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { runCommand } from './helpers/ui';
@@ -39,11 +39,11 @@ const ORDER_SUITE = `{
 
 const SUITE_REL_PATH = 'schemas/order.schema.test.json';
 
-test('demo-schema-tests: run a schema test suite and see the failing case', () => {
+test('demo-schema-tests: run a schema test suite and see the failing case', async () => {
   seedWorkspaceFile('schemas/order.schema.json', ORDER_SCHEMA);
   seedWorkspaceFile(SUITE_REL_PATH, ORDER_SUITE);
 
-  return runDemo('schema-tests', async (window, capture) => {
+  expect(await runDemo('schema-tests', async (window, capture) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('workspace');
 
@@ -67,5 +67,5 @@ test('demo-schema-tests: run a schema test suite and see the failing case', () =
 
     await window.waitForTimeout(800);
     await capture('problems-panel-hold');
-  }, true, [SUITE_REL_PATH]);
+  }, true, [SUITE_REL_PATH])).toBeGreaterThan(0);
 });

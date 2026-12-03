@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import {
   installCursor,
@@ -13,8 +13,8 @@ import {
  * "Schema: unbound" item in the bottom status bar (the binding bar) rather than
  * running the Bind Schema command from the palette.
  */
-test('demo-binding-mouse: click the status-bar binding item to bind a schema', () =>
-  runDemo('binding-mouse', async (window, capture) => {
+test('demo-binding-mouse: click the status-bar binding item to bind a schema', async () => {
+  expect(await runDemo('binding-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -44,4 +44,5 @@ test('demo-binding-mouse: click the status-bar binding item to bind a schema', (
 
     await window.waitForTimeout(700);
     await capture('binding-done-hold');
-  }));
+  })).toBeGreaterThan(0);
+});

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 
@@ -34,10 +34,10 @@ const CONTACT_SCHEMA = `{
 
 const SCHEMA_REL_PATH = 'schemas/contact.schema.json';
 
-test('demo-refactoring: extract a repeated inline object into $defs', () => {
+test('demo-refactoring: extract a repeated inline object into $defs', async () => {
   seedWorkspaceFile(SCHEMA_REL_PATH, CONTACT_SCHEMA);
 
-  return runDemo('refactoring', async (window, capture) => {
+  expect(await runDemo('refactoring', async (window, capture) => {
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('schema-open');
 
@@ -75,5 +75,5 @@ test('demo-refactoring: extract a repeated inline object into $defs', () => {
 
     await window.waitForTimeout(1_000);
     await capture('extracted-hold');
-  }, true, [SCHEMA_REL_PATH]);
+  }, true, [SCHEMA_REL_PATH])).toBeGreaterThan(0);
 });

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { installCursor, openFileVisible, clickSelector } from './helpers/mouse';
 
@@ -22,8 +22,8 @@ const OUTLINE_ROWS = '.outline-tree .monaco-list-row, .pane[aria-label*="Outline
  * (Ctrl+Shift+O) is the fallback: same document symbols, same provider, and a
  * quick-input widget whose selector has been stable for years.
  */
-test('demo-outline-mouse: expand the Outline and jump to a property', () =>
-  runDemo('outline-mouse', async (window, capture) => {
+test('demo-outline-mouse: expand the Outline and jump to a property', async () => {
+  expect(await runDemo('outline-mouse', async (window, capture) => {
     await installCursor(window);
     await capture('workspace');
 
@@ -57,4 +57,5 @@ test('demo-outline-mouse: expand the Outline and jump to a property', () =>
 
     await window.waitForTimeout(800);
     await capture('hold');
-  }));
+  })).toBeGreaterThan(0);
+});

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { runDemo } from './helpers/demo';
 import { seedWorkspaceFile } from './helpers/launch';
 import { installCursor, typeSlowly, clickSelector } from './helpers/mouse';
@@ -45,11 +45,11 @@ const SUITE_REL_PATH = 'schemas/order.schema.test.json';
  * the same defensive choice demo-quick-fix-mouse documents: the file is
  * freshly seeded, so its search-index visibility isn't something to depend on.
  */
-test('demo-schema-tests-mouse: run a suite and click through to the failing case', () => {
+test('demo-schema-tests-mouse: run a suite and click through to the failing case', async () => {
   seedWorkspaceFile('schemas/order.schema.json', ORDER_SCHEMA);
   seedWorkspaceFile(SUITE_REL_PATH, ORDER_SUITE);
 
-  return runDemo('schema-tests-mouse', async (window, capture) => {
+  expect(await runDemo('schema-tests-mouse', async (window, capture) => {
     await installCursor(window);
     await window.waitForSelector('.monaco-editor .view-lines', { state: 'visible', timeout: 15_000 });
     await capture('workspace');
@@ -85,5 +85,5 @@ test('demo-schema-tests-mouse: run a suite and click through to the failing case
 
     await window.waitForTimeout(800);
     await capture('located-hold');
-  }, true, [SUITE_REL_PATH]);
+  }, true, [SUITE_REL_PATH])).toBeGreaterThan(0);
 });
