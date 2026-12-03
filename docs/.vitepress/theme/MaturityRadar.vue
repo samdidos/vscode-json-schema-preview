@@ -4,7 +4,7 @@
 // (S12-NFR-03). Every axis is a real link: hover/focus reveals the exact
 // score in a tooltip, activating it opens the dimension's criteria page. The
 // accessible text equivalent lives in <MaturityScoreList /> (S12-SR-05).
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { data } from '../maturity.data'
 
@@ -15,6 +15,23 @@ const CX = W / 2
 const CY = H / 2 + 6
 const R = 190 // radius of the score=scale ring
 const LABEL_OFFSET = 26
+
+const svgEl = ref<SVGSVGElement | null>(null)
+
+// VitePress's link prefetcher (vitepress/dist/client/app/composables/
+// preFetch.js) reads `link.pathname`, which SVG <a> elements lack, so it
+// throws "Cannot read properties of undefined (reading 'replace')" once the
+// radar scrolls into view. Give each axis link the HTML-anchor `pathname` it
+// expects. Runs before the prefetcher, which schedules its scan after the
+// app (and so this component) has mounted.
+onMounted(() => {
+  svgEl.value?.querySelectorAll('a').forEach((a) => {
+    if ('pathname' in a) { return }
+    Object.defineProperty(a, 'pathname', {
+      get: () => new URL(a.href.baseVal, a.baseURI).pathname,
+    })
+  })
+})
 
 const dims = computed(() => data.dimensions)
 const n = computed(() => dims.value.length)
@@ -60,6 +77,7 @@ const activeAxis = computed(() => axes.value.find((a) => a.dim.slug === active.v
   <figure class="maturity-radar">
     <div class="maturity-radar-frame">
       <svg
+        ref="svgEl"
         :viewBox="`0 0 ${W} ${H}`"
         role="img"
         :aria-label="`Radar chart of the ${n} maturity dimension scores out of ${data.scale}. The same scores follow as a list.`"

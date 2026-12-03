@@ -85,6 +85,23 @@ suite('S08 — demo content and placement', () => {
     }
   });
 
+  test('[S08-SR-20] an embedded GIF never splits a markdown table', () => {
+    // A GIF line dropped between two table rows ends the table there: the
+    // rows after it render as literal `| … |` text, so the section shows its
+    // demo and a broken table instead of a table.
+    const isRow = (line: string | undefined) => line !== undefined && /^\s*\|/.test(line);
+    for (const [file, text] of guidePages()) {
+      const lines = text.split('\n');
+      lines.forEach((line, i) => {
+        if (!/^!\[[^\]]*\]\([^)]*demo-[a-z-]+\.gif\)/.test(line)) { return; }
+        assert.ok(
+          !(isRow(lines[i - 1]) && isRow(lines[i + 1])),
+          `${file}:${i + 1} embeds a GIF between two table rows`,
+        );
+      });
+    }
+  });
+
   test('[S08-SR-19] a demo of a binding-dependent feature seeds its binding', () => {
     // showcase/data/person-invalid.json ships unbound on purpose: demo-showcase
     // binds it on camera. Any *other* demo that opens it must seed a binding,

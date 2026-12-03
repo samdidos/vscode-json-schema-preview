@@ -4,6 +4,8 @@
 // complexity-derived expectation, least-covered first, linking each spec to
 // its page. Rendered only on the "docs" dimension; other dimension pages get
 // nothing from this component.
+import InlineCode from './InlineCode.vue'
+import { plainInlineCode } from './inlineCode'
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data } from '../docCoverage.data'
@@ -44,9 +46,9 @@ const mean = computed(() =>
         <a
           class="doc-coverage-spec"
           :href="withBase(`/specs/${s.id}`)"
-          :title="`${s.title} — complexity ${s.complexity} (${s.documentableRequirements} requirements)`"
+          :title="`${plainInlineCode(s.title)} — complexity ${s.complexity} (${s.documentableRequirements} requirements)`"
         >
-          {{ s.id }} · {{ s.title }}
+          {{ s.id }} · <InlineCode :text="s.title" />
         </a>
         <span class="doc-coverage-bar" aria-hidden="true">
           <span class="doc-coverage-fill" :style="{ width: `${s.coverage * 100}%` }" />

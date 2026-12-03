@@ -225,11 +225,22 @@
 
 /* ── Sidebar advisory-metric badges (S10-SR-11) ───────────────────────────── */
 /* Injected into the sidebar label markup by config.ts, so they can't be
-   scoped to a component. Dimmed and pushed right so they read as annotation
-   on the spec name rather than part of it. */
-.VPSidebarItem .text .spec-nav-badge {
+   scoped to a component — and VitePress reuses that label for the prev/next
+   pager, so both are styled. Dimmed and pushed right so they read as
+   annotation on the spec name rather than part of it. */
+.spec-nav-badges {
   float: right;
   margin-left: 6px;
+  white-space: nowrap;
+}
+.VPDocFooter .spec-nav-badges {
+  float: none;
+}
+.spec-nav-badge + .spec-nav-badge {
+  margin-left: 4px;
+}
+.spec-nav-badge {
+  display: inline-block;
   padding: 0 5px;
   border-radius: 6px;
   background-color: var(--vp-c-default-soft);
@@ -239,6 +250,17 @@
   font-variant-numeric: tabular-nums;
   line-height: 18px;
 }
-.VPSidebarItem .text .spec-nav-rice {
+.spec-nav-badge.spec-nav-rice {
   color: var(--vp-c-brand-1);
+}
+
+/* Inline code in sidebar/pager labels (spec titles such as `$ref`). */
+.VPSidebarItem .text code,
+.VPDocFooter .title code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background-color: var(--vp-code-bg);
+  color: var(--vp-code-color);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.85em;
 }

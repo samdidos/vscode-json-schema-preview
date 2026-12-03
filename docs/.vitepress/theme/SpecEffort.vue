@@ -2,6 +2,7 @@
 // Advisory effort estimate on each spec page (S13-SR-05): points, T-shirt,
 // hour band, factors, and justification — visibly labelled as an estimate
 // with provenance, never mixed into the maturity score (S13-NFR-01).
+import InlineCode from './InlineCode.vue'
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data } from '../specEffort.data'
@@ -25,7 +26,7 @@ const hours = computed(() => {
     <span v-if="est.factors.length" class="spec-effort-factors">
       <code v-for="f in est.factors" :key="f">{{ f }}</code>
     </span>
-    <span class="spec-effort-why">{{ est.justification }}</span>
+    <span class="spec-effort-why"><InlineCode :text="est.justification" /></span>
     <span class="spec-effort-meta">
       Advisory only — estimated by {{ est.estimator }} on {{ est.estimatedAt }} from the
       implementation ({{ est.evidence.implLoc }} LOC across {{ est.evidence.implFiles }} files);

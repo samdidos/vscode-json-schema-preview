@@ -12,6 +12,8 @@
 // Per-spec RICE lives on the matrix page only (S10-SR-12): its RICE column
 // sorts and carries a proportional bar, so repeating the ranking here would
 // be a second copy of the same table.
+import InlineCode from './InlineCode.vue'
+import { plainInlineCode } from './inlineCode'
 import { computed } from 'vue'
 import { withBase } from 'vitepress'
 import { data as specsData } from '../specs.data'
@@ -487,7 +489,7 @@ const sizeBars = computed(() => {
             class="insights-seg"
             :data-status="seg.status"
             :style="{ width: `${(seg.count / statusChart.max) * 100}%` }"
-            :title="`${row.id} ${row.title} — ${seg.count} of ${row.total} ${seg.status}`"
+            :title="`${row.id} ${plainInlineCode(row.title)} — ${seg.count} of ${row.total} ${seg.status}`"
           />
         </div>
         <span class="insights-status-total">{{ row.total }}</span>
@@ -586,7 +588,7 @@ const sizeBars = computed(() => {
             <span
               class="insights-dist-bar insights-bar-defect"
               :style="{ width: `${(row.count / defects.max) * 100}%` }"
-              :title="`${row.id} ${row.title} — ${row.count} attributed fix${
+              :title="`${row.id} ${plainInlineCode(row.title)} — ${row.count} attributed fix${
                 row.count === 1 ? '' : 'es'
               }`"
             />
@@ -628,12 +630,12 @@ const sizeBars = computed(() => {
       <div class="insights-kpi insights-kpi-advisory">
         <span class="insights-kpi-value">{{ byRice[0]?.metrics.rice?.toFixed(2) }}</span>
         <span class="insights-kpi-label">best RICE</span>
-        <span class="insights-kpi-sub">{{ byRice[0]?.id }} · {{ byRice[0]?.title }}</span>
+        <span class="insights-kpi-sub">{{ byRice[0]?.id }} · <InlineCode :text="byRice[0]?.title" /></span>
       </div>
       <div class="insights-kpi insights-kpi-advisory">
         <span class="insights-kpi-value">{{ byValue[0]?.metrics.value?.toFixed(1) }}</span>
         <span class="insights-kpi-label">highest value</span>
-        <span class="insights-kpi-sub">{{ byValue[0]?.id }} · {{ byValue[0]?.title }}</span>
+        <span class="insights-kpi-sub">{{ byValue[0]?.id }} · <InlineCode :text="byValue[0]?.title" /></span>
       </div>
     </div>
 
@@ -811,7 +813,7 @@ const sizeBars = computed(() => {
           :r="m.drifts ? 6 : 4.5"
         >
           <title>
-            {{ m.id }} {{ m.title }} — estimated at {{ m.recorded.toLocaleString() }} lines
+            {{ m.id }} {{ plainInlineCode(m.title) }} — estimated at {{ m.recorded.toLocaleString() }} lines
             (band {{ m.recordedBase }}), {{ m.live.toLocaleString() }} today (band
             {{ m.liveBase }}){{ m.drifts ? ' — consider re-estimating' : '' }}
           </title>
@@ -921,7 +923,7 @@ const sizeBars = computed(() => {
             :r="m.exposed ? 6 : 4.5"
           >
             <title>
-              {{ m.id }} {{ m.title }} — value {{ m.value.toFixed(1) }}, mutation score
+              {{ m.id }} {{ plainInlineCode(m.title) }} — value {{ m.value.toFixed(1) }}, mutation score
               {{ m.score }}%
             </title>
           </circle>
@@ -1008,7 +1010,7 @@ const sizeBars = computed(() => {
           r="5"
         >
           <title>
-            {{ row.id }} {{ row.title }} — value {{ row.value.toFixed(1) }}·
+            {{ row.id }} {{ plainInlineCode(row.title) }} — value {{ row.value.toFixed(1) }}·
             {{ row.hasDemo ? 'demo recorded' : 'no demo' }}
           </title>
         </circle>
