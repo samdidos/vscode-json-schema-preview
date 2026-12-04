@@ -475,7 +475,8 @@
         "src/extension.ts",
         "src/ValidationManager.ts",
         "package.json",
-        "src/schemaSources.ts"
+        "src/schemaSources.ts",
+        "src/validateOnSave.ts"
       ],
       "note": "save-triggered silent validation; the silent option and the setting are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -762,70 +763,80 @@
     "F06-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: JSON.parse path (unit-tested)"
     },
     "F06-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: JSONC strip (unit-tested)"
     },
     "F06-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: JSONL array (unit-tested)"
     },
     "F06-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: YAML parse (unit-tested)"
     },
     "F06-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: parse-error notification (unit-tested)"
     },
     "F06-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: createSchema (unit-tested)"
     },
     "F06-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: draft-07 $schema (unit-tested)"
     },
     "F06-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: pretty-printed (unit-tested)"
     },
     "F06-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: opens json Beside (unit-tested)"
     },
     "F06-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: bind hint notification (unit-tested)"
     },
@@ -834,7 +845,8 @@
       "impl": [
         "src/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/toolkit/commands.ts"
+        "src/toolkit/commands.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -845,7 +857,8 @@
       "impl": [
         "src/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/toolkit/commands.ts"
+        "src/toolkit/commands.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -856,7 +869,8 @@
       "impl": [
         "src/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/toolkit/commands.ts"
+        "src/toolkit/commands.ts",
+        "src/InferSchemaCommand.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -879,7 +893,8 @@
     "F07-FR-03": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -949,7 +964,8 @@
     "F07-FR-13": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -1014,7 +1030,8 @@
     "F08-FR-04": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -1028,14 +1045,16 @@
     "F08-FR-06": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-07": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -1049,14 +1068,16 @@
     "F08-FR-09": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-10": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -1070,7 +1091,8 @@
     "F08-FR-12": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -2050,14 +2072,16 @@
       "status": "implemented",
       "impl": [
         "src/extension.ts",
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/SampleDataCommand.ts"
       ],
       "note": "jsonschema.generateSampleData; gated on isJsonSchemaFile; also reachable from the bind-success notification, which passes the schema ref"
     },
     "F16-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SampleDataCommand.ts"
       ],
       "note": "QuickPick JSON/YAML → new untitled editor of that language"
     },
@@ -2086,7 +2110,8 @@
       "status": "implemented",
       "impl": [
         "src/sampleDataGenerator.ts",
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SampleDataCommand.ts"
       ],
       "note": "resolveRef callback: local pointer, relative file, cached remote"
     },
@@ -2115,7 +2140,8 @@
       "status": "implemented",
       "impl": [
         "src/sampleDataGenerator.ts",
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/SampleDataCommand.ts"
       ],
       "note": "generateMany/renderJsonl with per-instance gating; unit-tested",
       "specifiedAt": "2026-09-02",
