@@ -419,13 +419,17 @@ explicitly marked unverified — never silently.
 <!-- spec:F17 -->
 ## Lint rules
 
-Two rules check a schema's own annotations against itself, which no language
-server does:
+Three rules check a schema against itself, which no language server does:
 
+- **`valid-schema`** — the schema must be valid against its own draft's
+  meta-schema: a misspelt type name (`"type": "strnig"`), a duplicated
+  `required` entry or a bound written as a string is reported on the offending
+  value, with the allowed values when there is a fixed list. (Draft-04 schemas
+  are not checked.)
 - **`valid-examples`** — every entry of an `examples` array must satisfy the
   subschema that declares it.
 - **`valid-default`** — a `default` value must satisfy its own subschema.
 
-Both skip a subschema carrying a `$ref`, so an unresolved reference never
+The last two skip a subschema carrying a `$ref`, so an unresolved reference never
 produces a false positive. Override severity through
 [`jsonschema.lint.rules`](#jsonschema-lint-rules) like any other rule.

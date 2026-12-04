@@ -413,7 +413,7 @@
         "src/ajvFactory.ts",
         "src/ValidationManager.ts"
       ],
-      "note": "createAjv selects Ajv2020/Ajv2019/draft-07 Ajv by the schema's $schema; pure draftOf() and createAjv() unit-tested plus an end-to-end validateFile test proving a 2020-12 prefixItems keyword is enforced. sampleDataGenerator deliberately stays on the default dialect (strips $schema for a self-check, see F16)"
+      "note": "createAjv selects Ajv2020/Ajv2019/draft-07 Ajv by the schema's $schema; pure draftOf() and createAjv() unit-tested plus an end-to-end validateFile test proving a 2020-12 prefixItems keyword is enforced. the same pipeline (compileSchema) also drives workspace/CLI validation, schema tests and the F16 sample self-check"
     },
     "F03-FR-16": {
       "status": "implemented",
@@ -1897,6 +1897,24 @@
       ],
       "note": "identical versions \u2192 \"No structural changes\" message, no report"
     },
+    "F15-FR-12": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaDiff.ts"
+      ],
+      "note": "compareThroughRefs + $ref case resolve local targets; $defs add/remove informational, dangling removal breaking",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F15-FR-13": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaDiff.ts"
+      ],
+      "note": "absent keyword = unconstrained for type/enum/const/anyOf/oneOf; dependent* rules; integer->number widening; patternProperties/oneOf branch unclassified",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F15-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -1985,6 +2003,14 @@
       "note": "generateMany/renderJsonl with per-instance gating; unit-tested",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "F16-FR-11": {
+      "status": "implemented",
+      "impl": [
+        "src/sampleDataGenerator.ts"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-04"
     },
     "F16-NFR-01": {
       "status": "implemented",
@@ -2112,6 +2138,14 @@
       "note": "valid-examples / valid-default, skipping subschemas carrying a $ref; unit-tested",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "F17-FR-16": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaLinter.ts"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-04"
     },
     "F17-NFR-01": {
       "status": "implemented",

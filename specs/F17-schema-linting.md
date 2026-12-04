@@ -76,6 +76,14 @@ severities in parentheses.
   carrying a `$ref` MUST be skipped rather than reported, so an unresolved
   reference never produces a false positive.
 
+- **F17-FR-16** `valid-schema` (warning): the schema MUST validate against its
+  own draft's meta-schema (the dialect F03-FR-15 selects). A keyword whose
+  *value* is wrong — a misspelt type name, a duplicated `required` entry, a
+  bound written as a string — MUST be reported once per offending location, on
+  that value, with the most specific message the meta-schema validation gave
+  and, for an enumerated value, the allowed values. Draft-04 schemas are not
+  checked (no draft-04 meta-schema is bundled).
+
 ### Quick Fixes
 
 - **F17-FR-12** Code actions MUST be offered for: inserting a `$schema`
@@ -129,6 +137,10 @@ severities in parentheses.
   is conveyed by VS Code's standard diagnostic UI (not colour alone).
 
 ## History
+
+- **2026-12-04** — Added F17-FR-16: `valid-schema`. Before, `"type": "strnig"`
+  or `required: [a, a]` passed lint, and validation then ignored or misread
+  them.
 
 - **2026-09-02** — Added F17-FR-13/14/15: `valid-examples` and `valid-default`,
   which check a schema's own annotations against the subschema that declares

@@ -6,6 +6,8 @@
 import { parseTree, type Node } from 'jsonc-parser';
 import { parseDocument, isMap, isSeq, isScalar, isPair } from 'yaml';
 import { isYaml } from './languages';
+import { createAjv, draftOf } from './ajvFactory';
+import { parseJsonPointer } from './schemaPointer';
 
 // ── Normalised schema tree ───────────────────────────────────────────────────
 
@@ -190,8 +192,67 @@ export function lintSchema(text: string, languageId: string): LintFinding[] {
     });
   }
 
+  checkMetaSchema(root, findings);
   walkSchema(root, findings, isJson, createSubCompiler());
   return findings;
+}
+
+/**
+ * F17-FR-16 — the schema checked against its own draft's meta-schema: a
+ * misspelt type name (`"type": "strnig"`), a duplicated `required` entry, a
+ * `minimum` written as a string. These are not unknown keywords — the keyword
+ * is right, its value is not — and Ajv's `strict: false` validation would
+ * otherwise ignore or misread them without a word. One finding per offending
+ * location, with the most specific message Ajv gave for it. Draft-04 schemas
+ * are not checked (Ajv ships no draft-04 meta-schema).
+ */
+function checkMetaSchema(root: Extract<TreeNode, { kind: 'object' }>, findings: LintFinding[]): void {
+  const schema = toPlain(root);
+  if (draftOf(schema) === 'draft-04') { return; }
+  let errors: Array<{ instancePath: string; keyword: string; message?: string; params?: Record<string, unknown> }>;
+  try {
+    const ajv = createAjv(schema, { strict: false, allErrors: true, validateFormats: false, validateSchema: false });
+    const declared = typeof (schema as Record<string, unknown>).$schema === 'string';
+    const metaId = declared ? ((schema as Record<string, unknown>).$schema as string).replace(/#$/, '') : ajv.defaultMeta();
+    const meta = typeof metaId === 'string' ? ajv.getSchema(metaId) ?? ajv.getSchema(`${metaId}#`) : undefined;
+    if (!meta) { return; }
+    if (meta(schema)) { return; }
+    errors = (meta.errors ?? []) as typeof errors;
+  } catch {
+    return;
+  }
+  const COMBINATORS = new Set(['anyOf', 'oneOf', 'allOf', 'if', 'not', '$ref', '$dynamicRef']);
+  const byPath = new Map<string, typeof errors[number]>();
+  for (const error of errors) {
+    const current = byPath.get(error.instancePath);
+    if (!current || (COMBINATORS.has(current.keyword) && !COMBINATORS.has(error.keyword))) {
+      byPath.set(error.instancePath, error);
+    }
+  }
+  for (const [pointer, error] of byPath) {
+    const node = nodeAt(root, parseJsonPointer(pointer));
+    if (!node) { continue; }
+    const allowed = Array.isArray(error.params?.allowedValues)
+      ? ` (allowed: ${(error.params!.allowedValues as unknown[]).map(v => JSON.stringify(v)).join(', ')})`
+      : '';
+    findings.push({
+      ruleId: 'valid-schema',
+      message: `Not a valid schema: ${pointer || '(root)'} ${error.message ?? 'is invalid'}${allowed}.`,
+      offset: node.offset, length: node.length, defaultSeverity: 'warning',
+    });
+  }
+}
+
+/** The tree node at a JSON Pointer's segments, or undefined. */
+function nodeAt(node: TreeNode, segments: string[]): TreeNode | undefined {
+  let current: TreeNode | undefined = node;
+  for (const segment of segments) {
+    if (!current) { return undefined; }
+    if (current.kind === 'object') { current = current.props.find(p => p.key === segment)?.value; }
+    else if (current.kind === 'array') { current = current.items[Number(segment)]; }
+    else { return undefined; }
+  }
+  return current;
 }
 
 /** Recursively lint one schema-position object node. */

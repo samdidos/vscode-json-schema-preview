@@ -297,7 +297,7 @@
         "jsonschema.lint.rules": {
           "type": "object",
           "default": {},
-          "markdownDescription": "Per-rule severity overrides for schema linting. Map a rule id to `off`, `hint`, `info`, or `warning`. Rule ids: `no-unknown-keywords`, `require-schema-declaration`, `require-root-id`, `require-descriptions`, `explicit-additional-properties`, `no-duplicate-enum`, `no-empty-required`, `valid-examples`, `valid-default`.",
+          "markdownDescription": "Per-rule severity overrides for schema linting. Map a rule id to `off`, `hint`, `info`, or `warning`. Rule ids: `no-unknown-keywords`, `require-schema-declaration`, `require-root-id`, `require-descriptions`, `explicit-additional-properties`, `no-duplicate-enum`, `no-empty-required`, `valid-examples`, `valid-default`, `valid-schema`.",
           "additionalProperties": {
             "type": "string",
             "enum": [

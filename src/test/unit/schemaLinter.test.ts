@@ -145,3 +145,33 @@ suite('[F17-FR-04] YAML linting', () => {
     assert.strictEqual(text.slice(f!.offset, f!.offset + f!.length), 'requird');
   });
 });
+
+suite('[F17-FR-16] valid-schema — the schema against its own meta-schema', () => {
+  const metaFindings = (text: string, lang = 'json') => lintSchema(text, lang).filter(f => f.ruleId === 'valid-schema');
+
+  test('a misspelt type name is reported on its value, listing the allowed names', () => {
+    const text = '{"properties":{"a":{"type":"strnig"}}}';
+    const [f] = metaFindings(text);
+    assert.ok(f);
+    assert.strictEqual(text.slice(f.offset, f.offset + f.length), '"strnig"');
+    assert.match(f.message, /\/properties\/a\/type .*allowed: .*"string"/);
+    assert.strictEqual(f.defaultSeverity, 'warning');
+  });
+
+  test('a duplicated required entry and a string bound are reported once each (YAML and 2020-12)', () => {
+    const text = '$schema: https://json-schema.org/draft/2020-12/schema\nproperties:\n  n: {type: integer, minimum: "3"}\nrequired: [n, n]\n';
+    const found = metaFindings(text, 'yaml').map(f => f.message);
+    assert.strictEqual(found.length, 2, found.join('\n'));
+    assert.ok(found.some(m => /\/required must NOT have duplicate items/.test(m)));
+    assert.ok(found.some(m => /\/properties\/n\/minimum must be number/.test(m)));
+  });
+
+  test('a valid schema, an unknown keyword, and a draft-04 schema produce no finding', () => {
+    assert.deepStrictEqual(metaFindings('{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","x-ext":1}'), []);
+    assert.deepStrictEqual(metaFindings('{"$schema":"http://json-schema.org/draft-04/schema#","type":"strnig"}'), []);
+  });
+
+  test('an unrecognised $schema URI is skipped rather than guessed at', () => {
+    assert.deepStrictEqual(metaFindings('{"$schema":"https://example.com/my-meta","type":"strnig"}'), []);
+  });
+});

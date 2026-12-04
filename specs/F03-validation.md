@@ -74,8 +74,8 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   single draft-07 dialect (`strict: false` otherwise drops unknown keywords
   without error). Draft selection MUST be a pure, unit-testable function of
   the schema. (This applies to on-demand
-  `jsonschema.validateFile`; F16's sample-data self-check deliberately strips
-  `$schema` and stays on the default dialect — see F16.)
+  `jsonschema.validateFile`, workspace and CLI validation, schema tests (F29)
+  and F16's sample-data self-check.)
 - **F03-FR-18** A data document's own inline binding — a string-valued
   `$schema` property on the root object of its first instance (F10) — MUST be
   validated as if it were absent, so it is never an unexpected property and
