@@ -136,7 +136,7 @@ function lintCounts() {
 
 function srcExclusionRatio() {
   const src = listFiles('src', (f) => f.endsWith('.ts') && !f.includes('/test/') && !f.endsWith('.test.ts'));
-  const excluded = (readJson('package.json')?.c8?.exclude ?? []).filter((e) => /^out\/[^/]+\.js$/.test(e));
+  const excluded = (readJson('package.json')?.c8?.exclude ?? []).filter((e) => /^out\/[A-Za-z0-9_/]+\.js$/.test(e));
   const total = src.length || 1;
   return { excluded: excluded.length, total, ratio: excluded.length / total };
 }
