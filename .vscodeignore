@@ -46,3 +46,8 @@ CODEOWNERS
 **/*.map
 cli/**
 compat-gate/**
+.sonarcloud.properties
+.prettierrc
+dora.json
+mutation-score.json
+maturity-history/**

@@ -19,6 +19,8 @@ suite('SchemaAuthManager.isGitHubUrl()', () => {
   test('raw.githubusercontent.com', () => assert.ok(SchemaAuthManager.isGitHubUrl('https://raw.githubusercontent.com/user/repo/main/schema.json')));
   test('api.github.com',            () => assert.ok(SchemaAuthManager.isGitHubUrl('https://api.github.com/repos/user/repo')));
   test('subdomain.github.com',      () => assert.ok(SchemaAuthManager.isGitHubUrl('https://gist.github.com/user/abc')));
+  test('[F07-FR-15] github.com itself (…/raw/… URLs)', () => assert.ok(SchemaAuthManager.isGitHubUrl('https://github.com/user/repo/raw/main/schema.json')));
+  test('[F07-FR-15] false for a look-alike host', () => assert.ok(!SchemaAuthManager.isGitHubUrl('https://notgithub.com/x.json')));
   test('false for other host',      () => assert.ok(!SchemaAuthManager.isGitHubUrl('https://artifactory.corp.com/schema.json')));
   test('false for invalid url',     () => assert.ok(!SchemaAuthManager.isGitHubUrl('not a url')));
 });

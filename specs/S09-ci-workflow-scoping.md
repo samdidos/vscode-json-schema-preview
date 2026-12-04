@@ -60,8 +60,8 @@ drift on the PRs most likely to introduce it.
   the triggering diff touches none of: `src/**`, `scripts/**`,
   `package.json`, `package-lock.json`, `webpack.config.js`,
   `tsconfig*.json`, `eslint.config.js`, `knip.json`, `stryker.config.json`,
-  `commitlint.config.js`, `playwright.e2e.config.ts`, or
-  `.github/workflows/**`. A diff with no resolvable base commit (new branch,
+  `commitlint.config.js`, `playwright.e2e.config.ts`, `cli/**`,
+  `compat-gate/**`, or `.github/workflows/**`. A diff with no resolvable base commit (new branch,
   history rewrite — `before` is unset or absent from history) MUST default to
   running everything rather than skipping.
 - **S09-SR-03** The skip in SR-02 MUST be implemented as a job-level `if:`
@@ -261,3 +261,5 @@ drift on the PRs most likely to introduce it.
   `npm run verify`, not only in CI, closing a local/CI parity gap (the
   Husky pre-commit hook ran `npm run verify`, which did not include the
   workflow-lint check CI already enforced).
+- **2026-12-04** — S09-SR-02: `cli/**` and `compat-gate/**` join the path set;
+  a change to either shipped the CLI or the Action without running any check.

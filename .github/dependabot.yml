@@ -58,8 +58,12 @@ updates:
       - dependency-name: "mocha"
         update-types: ["version-update:semver-major"]
 
+  # /compat-gate: the published composite Action pins actions of its own
+  # (setup-node, cache) that the workflows-only `/` entry never scans.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /compat-gate
     schedule:
       interval: cron
       cronjob: "0 6 1,15 * *"

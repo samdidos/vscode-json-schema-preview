@@ -29,6 +29,9 @@ import {
 import { enrichInferredSchema } from '../inferenceEnrich';
 import { resolveWithin, outsideRootMessage } from '../pathSafety';
 import { byCodeUnit } from '../compare';
+import { loadExternalRefs, fileUri, type DocumentLoader } from '../externalRefs';
+import type { CompileOptions } from '../ajvFactory';
+import { fileURLToPath } from 'url';
 
 /** Injected side-effect surface so `runCli` stays pure and testable. */
 export interface CliIO {
@@ -67,7 +70,7 @@ const USAGE = [
   'Usage: jstk <command> [options]',
   '',
   'Commands:',
-  '  validate <data-file> --schema <schema>   Validate a data file against a schema',
+  '  validate <data-file> --schema <schema>   Validate a data file against a schema (path or URL)',
   '  validate <dir> --workspace               Validate every inline-$schema file under a dir',
   '  lint <schema-file>                        Report schema-quality findings',
   '  diff <old-schema> <new-schema>            Show changes between two schemas',
@@ -96,28 +99,57 @@ interface ParsedArgs {
   positionals: string[];
   values: Record<string, string>;
   flags: Set<string>;
+  /** Options this command does not accept, as typed (F27-FR-19). */
+  unknown: string[];
+  /** `-h` / `--help` was given after the command (F27-FR-19). */
+  help: boolean;
 }
+
+/** The options each command accepts (F27-FR-19); `--json` is accepted by all. */
+const COMMAND_OPTIONS: Record<string, readonly string[]> = {
+  validate: ['schema', 'workspace'],
+  lint: [],
+  diff: ['check', 'strict'],
+  bundle: ['dereference'],
+  migrate: ['to'],
+  infer: ['to', 'plain'],
+  sample: [],
+  types: ['lang'],
+  coverage: ['schema'],
+  graph: ['svg'],
+  test: [],
+};
 
 /** Flags that take a value (`--schema x` or `--schema=x`); all others boolean. */
 const VALUE_FLAGS = new Set(['schema', 'to', 'lang']);
 
-function parseArgs(argv: string[]): ParsedArgs {
+function parseArgs(argv: string[], accepted: readonly string[] = []): ParsedArgs {
   const positionals: string[] = [];
   const values: Record<string, string> = {};
   const flags = new Set<string>();
+  const unknown: string[] = [];
+  const allowed = new Set([...accepted, 'json']);
+  let help = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (!arg.startsWith('--')) { positionals.push(arg); continue; }
+    if (arg === '-h' || arg === '--help') { help = true; continue; }
+    if (arg === '--') { positionals.push(...argv.slice(i + 1)); break; }
+    if (!arg.startsWith('-') || arg === '-') { positionals.push(arg); continue; }
+    if (!arg.startsWith('--')) { unknown.push(arg); continue; }
     const body = arg.slice(2);
     const eq = body.indexOf('=');
     const name = eq === -1 ? body : body.slice(0, eq);
+    if (!allowed.has(name)) {
+      unknown.push(eq === -1 ? arg : `--${name}`);
+      continue;
+    }
     if (VALUE_FLAGS.has(name)) {
       values[name] = eq === -1 ? (argv[++i] ?? '') : body.slice(eq + 1);
     } else {
       flags.add(name);
     }
   }
-  return { positionals, values, flags };
+  return { positionals, values, flags, unknown, help };
 }
 
 // ── Result helpers ───────────────────────────────────────────────────────────
@@ -135,6 +167,43 @@ function jsonOut(payload: unknown, code: number): CliResult {
 // ── Shared file loading ──────────────────────────────────────────────────────
 
 const isRemote = (s: string): boolean => /^https?:\/\//.test(s);
+
+/** Reads an external `$ref` target for the validator (F03-FR-19): a `file:`
+ *  URI from disk, an `http(s)` one over the network. */
+function refLoader(io: CliIO): DocumentLoader {
+  return async (uri: string) => {
+    const source = uri.startsWith('file:') ? fileURLToPath(uri) : uri;
+    if (!isRemote(source) && source === uri) { throw new Error('unsupported reference scheme'); }
+    const text = isRemote(source) ? await io.fetchText(source) : io.readFile(source);
+    const parsed = parseSchemaText(text, languageForSchemaSource(source));
+    if (parsed === undefined) { throw new Error('does not parse'); }
+    return parsed;
+  };
+}
+
+/** The base URI and external documents `schema` (read from `source`) needs (F03-FR-19). */
+async function compileOptions(io: CliIO, schema: unknown, source: string): Promise<CompileOptions> {
+  const baseUri = isRemote(source) ? source : fileUri(source);
+  const { documents } = await loadExternalRefs(schema, baseUri, refLoader(io));
+  return { baseUri, externals: documents };
+}
+
+/** Read + parse a schema from a path or an `http(s)` URL (F27-FR-04), or a data-error result. */
+async function loadSchemaSource(io: CliIO, ref: string): Promise<{ schema: unknown; source: string } | { fail: CliResult }> {
+  if (!isRemote(ref)) {
+    const loaded = loadSchema(io, ref);
+    return 'fail' in loaded ? loaded : { schema: loaded.schema, source: path.resolve(io.cwd, ref) };
+  }
+  let text: string;
+  try {
+    text = await io.fetchText(ref);
+  } catch (e) {
+    return { fail: err(`Cannot fetch schema ${ref}: ${(e as Error).message}\n`, EXIT.data) };
+  }
+  const schema = parseSchemaText(text, languageForSchemaSource(ref));
+  if (schema === undefined) { return { fail: err(`Cannot parse schema: ${ref}\n`, EXIT.data) }; }
+  return { schema, source: ref };
+}
 
 /** Read + parse a schema file into a plain value, or a data-error result. */
 function loadSchema(io: CliIO, file: string): { schema: unknown } | { fail: CliResult } {
@@ -154,14 +223,15 @@ function loadSchema(io: CliIO, file: string): { schema: unknown } | { fail: CliR
 
 // ── validate (F27-FR-04) ─────────────────────────────────────────────────────
 
-function cmdValidate(args: ParsedArgs, io: CliIO): CliResult {
+async function cmdValidate(args: ParsedArgs, io: CliIO): Promise<CliResult> {
   const [dataFile] = args.positionals;
   const schemaFile = args.values.schema;
   if (!dataFile || !schemaFile) {
     return err(`validate requires a data file and --schema <schema>.\n\n${USAGE}\n`, EXIT.usage);
   }
-  const loaded = loadSchema(io, schemaFile);
+  const loaded = await loadSchemaSource(io, schemaFile);
   if ('fail' in loaded) { return loaded.fail; }
+  const compile = await compileOptions(io, loaded.schema, loaded.source);
 
   const dataAbs = path.resolve(io.cwd, dataFile);
   let dataText: string;
@@ -174,7 +244,7 @@ function cmdValidate(args: ParsedArgs, io: CliIO): CliResult {
   let issues;
   try {
     const items = parseDataText(dataText, languageId);
-    issues = validateInstances(items, loaded.schema, dataText, languageId);
+    issues = validateInstances(items, loaded.schema, dataText, languageId, compile);
   } catch (e) {
     return err(`Cannot validate ${dataFile}: ${(e as Error).message}\n`, EXIT.data);
   }
@@ -504,17 +574,23 @@ async function cmdTest(args: ParsedArgs, io: CliIO): Promise<CliResult> {
     const suiteDir = path.dirname(suiteAbs);
     const ref = parsed.suite.schemaRef;
     let schema: unknown;
+    let compile: CompileOptions;
     try {
       // The runner never fetches (F29-NFR-02), so the schema is resolved here.
-      const source = isRemote(ref) ? ref : path.resolve(suiteDir, ref);
+      // F29-FR-14 — a local ref is suite content, so it is confined to the
+      // directory the CLI was invoked from, like the fixtures.
+      const source = isRemote(ref) ? ref : resolveWithin(io.cwd, suiteDir, ref);
+      if (!source) { throw new Error(outsideRootMessage(ref)); }
       const text = isRemote(source) ? await io.fetchText(source) : io.readFile(source);
       schema = parseSchemaText(text, languageForSchemaSource(source));
       if (schema === undefined) { throw new Error('schema does not parse'); }
+      compile = await compileOptions(io, schema, source);
     } catch (e) {
       return err(`Cannot load schema "${ref}" for ${suiteFile}: ${(e as Error).message}\n`, EXIT.data);
     }
 
     const result = runTestSuite(parsed.suite, schema, {
+      compile,
       loadInstance: (relPath: string) => loadInstanceFile(io, suiteDir, relPath),
     });
     failed += result.failed;
@@ -596,17 +672,19 @@ async function cmdValidateWorkspace(args: ParsedArgs, io: CliIO): Promise<CliRes
 
     const schemaAbs = isRemote(ref) ? ref : path.resolve(path.dirname(abs), ref);
     let schema: unknown;
+    let compile: CompileOptions;
     try {
       const text = isRemote(schemaAbs) ? await io.fetchText(schemaAbs) : io.readFile(schemaAbs);
       schema = parseSchemaText(text, languageForSchemaSource(schemaAbs));
       if (schema === undefined) { throw new Error('schema does not parse'); }
+      compile = await compileOptions(io, schema, schemaAbs);
     } catch (e) {
       results.push({ relPath, folder: '', kind: 'data', status: 'binding-failed', schemaRef: ref, issues: [{ message: `Cannot load schema "${ref}": ${(e as Error).message}` }] });
       continue;
     }
     let issues;
     try {
-      issues = validateInstances(items, schema, io.readFile(abs), languageId);
+      issues = validateInstances(items, schema, io.readFile(abs), languageId, compile);
     } catch (e) {
       issues = [{ message: `Cannot validate: ${(e as Error).message}` }];
     }
@@ -637,7 +715,16 @@ export async function runCli(argv: string[], io: CliIO): Promise<CliResult> {
   if (command === '--version' || command === '-v') {
     return out(`${io.version}\n`);
   }
-  const args = parseArgs(rest);
+  const accepted = COMMAND_OPTIONS[command];
+  const args = parseArgs(rest, accepted ?? []);
+  // F27-FR-19 — `jstk <command> --help` is help, and an option the command
+  // does not take is a usage error rather than silently ignored: a mistyped
+  // `--strict` would otherwise turn a CI gate lenient without a word.
+  if (accepted && args.help) { return out(`${USAGE}\n`); }
+  if (accepted && args.unknown.length) {
+    const list = args.unknown.join(', ');
+    return err(`Unknown option${args.unknown.length === 1 ? '' : 's'} for ${command}: ${list}\n\n${USAGE}\n`, EXIT.usage);
+  }
   switch (command) {
     case 'validate': return args.flags.has('workspace') ? cmdValidateWorkspace(args, io) : cmdValidate(args, io);
     case 'lint': return cmdLint(args, io);

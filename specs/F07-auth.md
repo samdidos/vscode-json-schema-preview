@@ -46,8 +46,9 @@ tokens, and Basic auth.
 - **F07-FR-09** If a fetch returns 401 or 403 the extension MUST surface an
   `AuthRequiredError` with the URL so the caller can offer the Configure Auth
   flow.
-- **F07-FR-15** A **404** response from a GitHub host (`raw.githubusercontent.com`,
-  `api.github.com`, or any `*.github.com`/`*.githubusercontent.com` subdomain)
+- **F07-FR-15** A **404** response from a GitHub host (`github.com` itself,
+  `raw.githubusercontent.com`, `api.github.com`, or any
+  `*.github.com`/`*.githubusercontent.com` subdomain)
   MUST also be surfaced as `AuthRequiredError` when the request carried no
   `Authorization` header — GitHub returns 404, not 401/403, for private-repo
   content when the caller is unauthenticated, specifically so existence can't
@@ -100,6 +101,10 @@ tokens, and Basic auth.
 2. Running the command with no remote schema URL shows an information message.
 
 ## History
+
+- 2026-12-04 — F07-FR-15: `github.com` itself is a GitHub host, so a
+  `https://github.com/<owner>/<repo>/raw/…` schema URL gets the GitHub OAuth
+  token and the private-repo 404 handling like `raw.githubusercontent.com`.
 
 - 2026-07-19 — Added F07-FR-14: warn (once per host per session, non-blocking)
   when credentials are sent over plain `http://`.

@@ -56,14 +56,14 @@ that starts *after* that:
 
 ## Features
 
-<!-- spec:F01 -->
+<!-- spec:F01,F13 -->
 ### Read
 
 | | |
 |---|---|
 | **Preview** | Renders a schema as live, navigable HTML documentation in a side panel, scroll-synced with the editor. <kbd>Ctrl</kbd>+<kbd>K</kbd> <kbd>V</kbd>. |
 | **Outline** | The Outline view, breadcrumbs and Go-to-Symbol show the *schema's* shape — properties, types, what's required — not the document's. |
-| **Schema navigation** | <kbd>Ctrl</kbd>+click a `$ref` or a data file's inline `$schema` value to open its target; hover for a summary. |
+| **Schema navigation** | <kbd>Ctrl</kbd>+click a `$ref` or a data file's inline `$schema` value to open its target; hover for a summary. While typing a `$ref`, completion offers the document's own definitions and the other schema files in the workspace. |
 | **`$ref` graph** | A bird's-eye diagram of which definitions reference which, and every external document pulled in. |
 
 <!-- spec:F03,F04,F17,F29 -->
@@ -82,7 +82,7 @@ that starts *after* that:
 | | |
 |---|---|
 | **Diff & compatibility verdict** | Classifies every change as breaking or not, against Git `HEAD`, a file or a URL — with a CodeLens showing the count while you edit. |
-| **CI gate** | The same verdict headlessly: `npx json-schema-toolkit diff old.json new.json --check --strict`. |
+| **CI gate** | The same verdict headlessly: `npx json-schema-toolkit diff old.json new.json --check --strict` — or, on GitHub, the bundled `compat-gate` Action checks every schema a pull request changes. |
 | **Refactor** | Extract a subschema to `$defs`, inline a `$ref`, rename a definition across every reference, find all references, and delete definitions nothing uses. |
 | **Draft migration** | Convert between draft-07, 2019-09 and 2020-12, with manual-review notes for unsupported recursive reference keywords. |
 
@@ -102,7 +102,7 @@ that starts *after* that:
 | | |
 |---|---|
 | **Private schemas** | Authenticate against GitHub, Artifactory or any HTTPS endpoint — then cache the schema locally so VS Code's own language servers see it too. No more red squiggle. |
-| **Catalogs** | Bind from SchemaStore or your own private catalog. |
+| **Catalogs** | Bind from SchemaStore or your own private catalog. An unbound file whose name a catalog recognises gets a lightbulb offering to bind the suggested schema. |
 | **Offline** | Falls back to the last cached copy when the network is unreachable, and says so. |
 
 📖 **[Full feature list and command reference →](https://samdidos.github.io/vscode-json-schema-preview/)**
@@ -207,7 +207,7 @@ present.
 ## Security, privacy & accessibility
 
 <!-- spec:S05 -->
-- **Zero telemetry** — nothing about your usage is collected or transmitted, ever. There is no opt-in, because the capability isn't in the code.
+- **Respects your privacy** — no personal data, analytics or telemetry is sent, in any way; there is no opt-in, because the capability isn't in the code. The network is used only to download schemas (and the public SchemaStore catalog, which you can turn off) — [what is fetched, and when](https://samdidos.github.io/vscode-json-schema-preview/guide/security#privacy-no-personal-data-no-telemetry).
 <!-- spec:S01 -->
 - **Hardened webviews** — nonce-based CSP and HTML-escaped schema content in every panel.
 <!-- spec:S04 -->

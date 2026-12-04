@@ -179,3 +179,15 @@ suite('[F33-FR-02] createInvoker — tools answer exactly as the CLI does', () =
     assert.match(result.text, /Cannot read file/);
   });
 });
+
+suite('[F29-FR-14] jstk test — the suite\'s schema path is confined', () => {
+  test('a schema path outside the invocation directory is refused, not read', async () => {
+    const files = {
+      '/secret.json': '{"type":"object"}',
+      '/w/escape.schema.test.json': suiteFile({ schema: '../secret.json', valid: [{ name: 'x', instance: {} }] }),
+    };
+    const r = await runCli(['test', 'escape.schema.test.json'], makeIO(files));
+    assert.strictEqual(r.code, EXIT.data);
+    assert.match(r.stderr, /outside the workspace/);
+  });
+});

@@ -130,8 +130,44 @@ suite('[S02-SR-01] untrusted-workspace capability', () => {
   });
 });
 
+suite('[S02-SR-11] restricted configurations', () => {
+  test('workspace values of network- and preview-input settings wait for trust', () => {
+    const restricted: string[] = pkg.capabilities?.untrustedWorkspaces?.restrictedConfigurations ?? [];
+    assert.deepStrictEqual([...restricted].sort(), ['jsonschema.cache.autoRefresh', 'jsonschema.catalog.sources', 'jsonschema.config']);
+    const declared = new Set((Array.isArray(pkg.contributes.configuration) ? pkg.contributes.configuration : [pkg.contributes.configuration])
+      .flatMap((c: { properties: object }) => Object.keys(c.properties)));
+    for (const key of restricted) { assert.ok(declared.has(key), `${key} is a contributed setting`); }
+  });
+});
+
 suite('[S02-SR-02] virtual-workspace capability', () => {
   test('declares virtual workspaces unsupported', () => {
     assert.strictEqual(pkg.capabilities?.virtualWorkspaces?.supported, false);
+  });
+});
+
+// ── Package contents (S03-SR-17) ─────────────────────────────────────────────
+
+suite('[S03-SR-17] .vscodeignore keeps repository metadata out of the .vsix', () => {
+  const fs = require('fs') as typeof import('fs');
+  const path = require('path') as typeof import('path');
+  const { execFileSync } = require('child_process') as typeof import('child_process');
+  const root = path.resolve(__dirname, '../../..');
+  /** Top-level entries the extension host loads, or the Marketplace page shows. */
+  const SHIPPED = new Set(['package.json', 'README.md', 'CHANGELOG.md', 'LICENSE.md', 'resources', 'media']);
+
+  test('every tracked top-level file or folder is shipped on purpose or ignored', function () {
+    let tracked: string[];
+    try {
+      tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf-8' }).split('\n').filter(Boolean);
+    } catch {
+      this.skip(); // not a git checkout
+      return;
+    }
+    const ignore = new Set(fs.readFileSync(path.join(root, '.vscodeignore'), 'utf-8').split('\n').map(l => l.trim()));
+    const top = [...new Set(tracked.map(f => f.split('/')[0]))];
+    const leaked = top.filter(name => !SHIPPED.has(name) && name !== '.vscodeignore' // vsce never packs it
+      && !ignore.has(name) && !ignore.has(`${name}/**`));
+    assert.deepStrictEqual(leaked, [], 'add these to .vscodeignore (or to SHIPPED if the extension needs them)');
   });
 });

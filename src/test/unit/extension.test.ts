@@ -216,7 +216,7 @@ suite('extension — command handlers', () => {
     await handler('jsonschema.inferSchema')();
     assert.ok(
       vscode.window.showInformationMessage.calledWith(
-        'Open a JSON or YAML file to generate a schema from it.'
+        'Open a JSON, JSONL, YAML or TOML file to generate a schema from it.'
       )
     );
   });

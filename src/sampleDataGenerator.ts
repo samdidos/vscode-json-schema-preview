@@ -4,7 +4,7 @@
 // layer supplies ref resolution and does the editor I/O.
 
  
-const Ajv = require('ajv').default as typeof import('ajv').default;
+import { compileSchema } from './ajvFactory';
 
 type Json = unknown;
 type Schema = Record<string, Json>;
@@ -98,7 +98,14 @@ function gen(node: Json, ctx: Ctx, depth: number): Json {
 
   // Composition (F16-FR-05).
   if (Array.isArray(schema.allOf)) {
-    return gen(mergeAllOf(schema.allOf), ctx, depth);
+    const { allOf, ...rest } = schema;
+    return gen(mergeAllOf([rest, ...allOf]), ctx, depth);
+  }
+  // F16-FR-11 — `if`/`then`: aim for the branch where the condition holds, by
+  // generating against the base, the condition and its consequence together.
+  if (asSchema(schema.if) && asSchema(schema.then)) {
+    const { if: cond, then: consequence, else: _alternative, ...rest } = schema;
+    return gen(mergeSchemas([rest, cond, consequence]), ctx, depth);
   }
   const branches = (schema.oneOf ?? schema.anyOf) as Json[] | undefined;
   if (Array.isArray(branches) && branches.length) {
@@ -120,22 +127,47 @@ function gen(node: Json, ctx: Ctx, depth: number): Json {
   }
 }
 
-/** Shallow-merge allOf members: combine properties, required, and other keys. */
+/** Merge allOf members (F16-FR-05), defaulting to an object schema as before. */
 function mergeAllOf(members: Json[]): Schema {
-  const merged: Schema = { type: 'object', properties: {}, required: [] };
-  const props = merged.properties as Record<string, Json>;
-  const required = merged.required as string[];
+  const merged = mergeSchemas(members);
+  if (merged.type === undefined) { merged.type = 'object'; }
+  return merged;
+}
+
+/**
+ * Merge subschemas best-effort: `properties` merge per name (recursively, so a
+ * property constrained in two members keeps both constraints), `required`
+ * unions, numeric lower bounds take the larger and upper bounds the smaller,
+ * and any other keyword keeps its first value.
+ */
+function mergeSchemas(members: Json[]): Schema {
+  const merged: Schema = {};
+  const props: Record<string, Json> = {};
+  const required: string[] = [];
+  const LOWER = ['minimum', 'exclusiveMinimum', 'minLength', 'minItems', 'minProperties'];
+  const UPPER = ['maximum', 'exclusiveMaximum', 'maxLength', 'maxItems', 'maxProperties'];
   for (const m of members) {
     const s = asSchema(m);
     if (!s) { continue; }
-    if (typeof s.type === 'string' && s.type !== 'object') { merged.type = s.type; }
     const sp = asSchema(s.properties);
-    if (sp) { Object.assign(props, sp); }
-    if (Array.isArray(s.required)) { required.push(...(s.required as string[])); }
+    if (sp) {
+      for (const [name, sub] of Object.entries(sp)) {
+        props[name] = name in props ? mergeSchemas([props[name], sub]) : sub;
+      }
+    }
+    if (Array.isArray(s.required)) { required.push(...(s.required as string[]).filter(r => !required.includes(r))); }
     for (const [k, v] of Object.entries(s)) {
-      if (!['type', 'properties', 'required', 'allOf'].includes(k) && !(k in merged)) { merged[k] = v; }
+      if (k === 'properties' || k === 'required' || k === 'allOf') { continue; }
+      if (k === 'type' && merged.type === 'object' && v !== 'object' && typeof v === 'string') { merged.type = v; continue; }
+      if (typeof v === 'number' && typeof merged[k] === 'number') {
+        if (LOWER.includes(k)) { merged[k] = Math.max(merged[k] as number, v); continue; }
+        if (UPPER.includes(k)) { merged[k] = Math.min(merged[k] as number, v); continue; }
+      }
+      if (!(k in merged)) { merged[k] = v; }
     }
   }
+  if (Object.keys(props).length) { merged.properties = props; }
+  if (required.length) { merged.required = required; }
   return merged;
 }
 
@@ -152,21 +184,65 @@ function genObject(schema: Schema, ctx: Ctx, depth: number): Json {
     if (!required.has(name) && Object.keys(out).length >= minProps) { break; }
     out[name] = gen(props[name], ctx, depth + 1);
   }
+  // A required name the schema does not declare still has to be present.
+  for (const name of required) {
+    if (!(name in out)) { out[name] = gen(additionalSchema(schema), ctx, depth + 1); }
+  }
+  // F16-FR-11 — still short of minProperties: add undeclared properties when
+  // the schema allows them, named to satisfy `propertyNames`' pattern.
+  if (Object.keys(out).length < minProps && schema.additionalProperties !== false) {
+    const namePattern = typeof asSchema(schema.propertyNames)?.pattern === 'string'
+      ? asSchema(schema.propertyNames)!.pattern as string : undefined;
+    for (let i = 1; Object.keys(out).length < minProps && i <= minProps + names.length; i++) {
+      const name = extraPropertyName(namePattern, i);
+      if (!(name in out)) { out[name] = gen(additionalSchema(schema), ctx, depth + 1); }
+    }
+  }
   return out;
+}
+
+/** The schema an undeclared property must satisfy. */
+function additionalSchema(schema: Schema): Json {
+  return asSchema(schema.additionalProperties) ?? true;
+}
+
+/** An undeclared property name, matching `pattern` when one is given. */
+function extraPropertyName(pattern: string | undefined, i: number): string {
+  if (pattern) {
+    const base = patternSample(pattern);
+    for (const candidate of [`${base}${i}`, `${base}_${i}`, base]) {
+      if (safeTest(pattern, candidate)) { return candidate; }
+    }
+  }
+  return `property${i}`;
 }
 
 function genArray(schema: Schema, ctx: Ctx, depth: number): Json {
   const min = typeof schema.minItems === 'number' ? schema.minItems : 0;
   const max = typeof schema.maxItems === 'number' ? schema.maxItems : Infinity;
 
-  // Tuple items: one value per positional subschema.
-  if (Array.isArray(schema.items)) {
-    return schema.items.map(s => gen(s, ctx, depth + 1));
+  // Tuple items: one value per positional subschema (draft-07 `items` array,
+  // or 2020-12 `prefixItems`).
+  const tuple = Array.isArray(schema.prefixItems) ? schema.prefixItems : Array.isArray(schema.items) ? schema.items : undefined;
+  if (tuple) {
+    return tuple.map(s => gen(s, ctx, depth + 1));
   }
-  const count = Math.min(Math.max(min, 1), max);
+  // F16-FR-11 — `contains` needs that many matching items (`minContains`,
+  // default 1); they come first and count towards `minItems`.
+  const contains = schema.contains !== undefined ? schema.contains : undefined;
+  const containsCount = contains === undefined ? 0
+    : typeof schema.minContains === 'number' ? schema.minContains : 1;
+  const count = Math.min(Math.max(min, containsCount, 1), max);
   const itemSchema = schema.items ?? true;
+  // F16-FR-11 — `uniqueItems`: each item takes its own variant, which rotates
+  // enum/branch choices and shifts scalars, so the items differ.
+  const unique = schema.uniqueItems === true;
   const out: Json[] = [];
-  for (let i = 0; i < count; i++) { out.push(gen(itemSchema, ctx, depth + 1)); }
+  for (let i = 0; i < count; i++) {
+    const itemCtx = unique ? { ...ctx, variant: ctx.variant * count + i } : ctx;
+    const source = i < containsCount ? (asSchema(itemSchema) ? mergeSchemas([itemSchema, contains]) : contains) : itemSchema;
+    out.push(gen(source, itemCtx, depth + 1));
+  }
   return out;
 }
 
@@ -174,13 +250,17 @@ function genString(schema: Schema, variant = 0): string {
   const format = typeof schema.format === 'string' ? schema.format : undefined;
   let value = formatSample(format);
   if (value === undefined) {
-    value = typeof schema.pattern === 'string' ? patternSample(schema.pattern) : 'string';
+    value = typeof schema.pattern === 'string' ? patternSample(schema.pattern, variant) : 'string';
   }
   // Only vary a free-form string: a `format` or `pattern` value is already
   // shaped by a constraint a suffix would break, and the F16-FR-08 gate would
-  // then drop the instance rather than emit it.
+  // then drop the instance rather than emit it. (A pattern varies inside its
+  // sampler instead.)
   if (variant > 0 && format === undefined && typeof schema.pattern !== 'string') {
     value = `${value}-${variant}`;
+  }
+  if (variant > 0 && format === 'uuid') {
+    value = `00000000-0000-0000-0000-${String(variant).padStart(12, '0').slice(-12)}`;
   }
   const min = typeof schema.minLength === 'number' ? schema.minLength : 0;
   const max = typeof schema.maxLength === 'number' ? schema.maxLength : Infinity;
@@ -205,32 +285,188 @@ function formatSample(format: string | undefined): string | undefined {
   }
 }
 
-/** Best-effort literal prefix of a simple anchored pattern; falls back to "string". */
-function patternSample(pattern: string): string {
+function safeTest(pattern: string, value: string): boolean {
+  try { return new RegExp(pattern, 'u').test(value); } catch { return false; }
+}
+
+/**
+ * A string matching `pattern` (F16-FR-04/11): a small sampler for the regex
+ * subset schemas use in practice — literals, escapes (`\d`, `\w`, `\s`,
+ * escaped punctuation), `.`, character classes and ranges, groups with
+ * alternation (first branch), and the quantifiers `?`, `*`, `+`, `{n}`,
+ * `{n,m}` (minimum repetition, at least one for `*`). `variant` shifts the
+ * characters chosen so a bulk run varies. Anything it cannot read, or a result
+ * the real regex rejects, falls back to the pattern's literal prefix.
+ */
+function patternSample(pattern: string, variant = 0): string {
+  const sampled = sampleRegex(pattern, variant);
+  if (sampled !== undefined && safeTest(pattern, sampled)) { return sampled; }
+  if (variant > 0) {
+    const plain = sampleRegex(pattern, 0);
+    if (plain !== undefined && safeTest(pattern, plain)) { return plain; }
+  }
   const literal = /^\^?([A-Za-z0-9 _-]+)/.exec(pattern);
   return literal ? literal[1] : 'string';
 }
 
+const CLASS_SAMPLES: Record<string, string> = { d: '0123456789', w: 'abcxyz_019', s: ' ', D: 'a', W: '-', S: 'a' };
+
+/** Parse and sample `pattern`, or `undefined` for syntax outside the subset. */
+function sampleRegex(pattern: string, variant: number): string | undefined {
+  let i = 0;
+  let pick = variant;
+  const choose = (chars: string): string => chars[(pick++) % chars.length];
+
+  /** One atom's candidate characters/strings as a generator. */
+  const atom = (): (() => string) | undefined => {
+    const c = pattern[i];
+    if (c === '(') {
+      i++;
+      if (pattern[i] === '?') {
+        if (pattern[i + 1] !== ':') { return undefined; } // lookaround, named groups
+        i += 2;
+      }
+      const alt = alternation(')');
+      if (alt === undefined || pattern[i] !== ')') { return undefined; }
+      i++;
+      return alt;
+    }
+    if (c === '[') {
+      i++;
+      if (pattern[i] === '^') { return undefined; }
+      let chars = '';
+      while (i < pattern.length && pattern[i] !== ']') {
+        let ch = pattern[i++];
+        if (ch === '\\') {
+          const e = pattern[i++];
+          if (e in CLASS_SAMPLES) { chars += CLASS_SAMPLES[e]; continue; }
+          ch = e;
+        }
+        if (pattern[i] === '-' && pattern[i + 1] && pattern[i + 1] !== ']') {
+          const end = pattern[i + 1];
+          i += 2;
+          const from = ch.charCodeAt(0);
+          const to = end.charCodeAt(0);
+          if (to < from) { return undefined; }
+          for (let k = from; k <= Math.min(to, from + 25); k++) { chars += String.fromCharCode(k); }
+        } else {
+          chars += ch;
+        }
+      }
+      if (pattern[i] !== ']' || !chars) { return undefined; }
+      i++;
+      return () => choose(chars);
+    }
+    if (c === '\\') {
+      const e = pattern[i + 1];
+      i += 2;
+      if (e === undefined) { return undefined; }
+      if (e in CLASS_SAMPLES) { const chars = CLASS_SAMPLES[e]; return () => choose(chars); }
+      if (/[0-9bBkpPu]/.test(e)) { return undefined; } // backrefs, boundaries, unicode classes
+      if (e === 'n') { return () => '\n'; }
+      if (e === 't') { return () => '\t'; }
+      return () => e;
+    }
+    if (c === '.') { i++; return () => choose('abcxyz'); }
+    if (c === undefined || '*+?{|)'.includes(c)) { return undefined; }
+    i++;
+    return () => c;
+  };
+
+  /** A sequence up to `|`, `stop`, or the end. */
+  const sequence = (stop: string): (() => string) | undefined => {
+    const parts: Array<() => string> = [];
+    while (i < pattern.length && pattern[i] !== '|' && pattern[i] !== stop) {
+      if (pattern[i] === '^' || pattern[i] === '$') { i++; continue; }
+      const a = atom();
+      if (!a) { return undefined; }
+      let min = 1;
+      let max = 1;
+      const q = pattern[i];
+      if (q === '?') { min = 0; max = 1; i++; }
+      else if (q === '*') { min = 1; max = Infinity; i++; }
+      else if (q === '+') { min = 1; max = Infinity; i++; }
+      else if (q === '{') {
+        const m = /^\{(\d+)(,(\d*))?\}/.exec(pattern.slice(i));
+        if (!m) { return undefined; }
+        min = Number(m[1]);
+        max = m[2] === undefined ? min : m[3] === '' ? Infinity : Number(m[3]);
+        i += m[0].length;
+      }
+      if (pattern[i] === '?') { i++; } // lazy quantifier
+      if (min > 64 || max < min) { return undefined; }
+      const times = min;
+      parts.push(() => Array.from({ length: times }, () => a()).join(''));
+    }
+    return () => parts.map(p => p()).join('');
+  };
+
+  /** Alternatives separated by `|`; the first is used. */
+  const alternation = (stop: string): (() => string) | undefined => {
+    const first = sequence(stop);
+    if (!first) { return undefined; }
+    while (pattern[i] === '|') {
+      i++;
+      if (!sequence(stop)) { return undefined; }
+    }
+    return first;
+  };
+
+  const whole = alternation('');
+  if (!whole || i !== pattern.length) { return undefined; }
+  return whole();
+}
+
 function genNumber(schema: Schema, integer: boolean, variant = 0): number {
-  const min = typeof schema.minimum === 'number' ? schema.minimum : 0;
   const multipleOf = typeof schema.multipleOf === 'number' && schema.multipleOf > 0
     ? schema.multipleOf : undefined;
-  let value = min;
-  if (multipleOf) {
-    // Smallest multiple of `multipleOf` that is >= min.
-    value = Math.ceil(min / multipleOf) * multipleOf;
+  // F16-FR-11 — the effective bounds: `exclusiveMinimum`/`Maximum` as numbers
+  // (draft-06+) or as draft-04 booleans qualifying `minimum`/`maximum`.
+  const lower = numericBound(schema, 'minimum', 'exclusiveMinimum');
+  const upper = numericBound(schema, 'maximum', 'exclusiveMaximum');
+  const step = multipleOf ?? 1;
+  const fits = (v: number) =>
+    (lower === undefined || (lower.exclusive ? v > lower.value : v >= lower.value))
+    && (upper === undefined || (upper.exclusive ? v < upper.value : v <= upper.value));
+  const align = (v: number, up: boolean): number => {
+    if (multipleOf) { v = (up ? Math.ceil(v / multipleOf) : Math.floor(v / multipleOf)) * multipleOf; }
+    if (integer) { v = up ? Math.ceil(v) : Math.floor(v); }
+    return v;
+  };
+
+  let value: number;
+  if (lower !== undefined) {
+    value = align(lower.value, true);
+    if (!fits(value)) { value = align(lower.value + (integer || multipleOf ? step : Math.min(1, upper ? (upper.value - lower.value) / 2 : 1)), true); }
+  } else if (upper !== undefined && upper.value <= 0) {
+    value = align(upper.value, false);
+    if (!fits(value)) { value = align(upper.value - step, false); }
+  } else {
+    value = 0;
   }
   // Step through the legal range so a bulk run varies numbers (F16-FR-10),
-  // wrapping at `maximum` so a bounded schema never overflows its own bound.
+  // wrapping at the upper bound so a bounded schema never overflows it.
   if (variant > 0) {
-    const step = multipleOf ?? 1;
-    const max = typeof schema.maximum === 'number' ? schema.maximum : undefined;
-    const span = max === undefined ? undefined : Math.floor((max - value) / step) + 1;
-    value += step * (span && span > 0 ? variant % span : variant);
+    const span = upper === undefined ? undefined : Math.floor((upper.value - value) / step) + 1;
+    const shifted = value + step * (span && span > 0 ? variant % span : variant);
+    if (fits(shifted)) { value = shifted; }
   }
   if (integer) { value = Math.ceil(value); }
-  if (typeof schema.maximum === 'number' && value > schema.maximum) { value = schema.maximum; }
+  if (upper !== undefined && !fits(value)) { value = align(upper.exclusive ? upper.value - step : upper.value, false); }
   return value;
+}
+
+/** A bound from `plain` or `exclusive`, whichever is tighter. */
+function numericBound(schema: Schema, plain: string, exclusive: string): { value: number; exclusive: boolean } | undefined {
+  const p = typeof schema[plain] === 'number' ? schema[plain] as number : undefined;
+  const e = schema[exclusive];
+  if (typeof e === 'number') {
+    const isMin = plain === 'minimum';
+    if (p === undefined || (isMin ? e >= p : e <= p)) { return { value: e, exclusive: true }; }
+    return { value: p, exclusive: false };
+  }
+  if (p === undefined) { return undefined; }
+  return { value: p, exclusive: e === true };
 }
 
 // ── Ajv-gated public API (F16-FR-08) ─────────────────────────────────────────
@@ -251,16 +487,12 @@ type CompiledGate =
 
 /** Compile the F16-FR-08 gate once, so a bulk run pays for it a single time. */
 function compileGate(rootSchema: Json): CompiledGate {
-  // validateFormats:false — our format samples are illustrative, not RFC-strict,
-  // and enabling format assertion would require an extra dependency.
-  const ajv = new Ajv({ strict: false, allErrors: true, validateFormats: false });
   try {
-    // Drop `$schema` so Ajv uses its own meta-schema rather than trying to fetch
-    // the declared draft URI (which may be unknown to this Ajv build).
-    const compileTarget = asSchema(rootSchema)
-      ? Object.fromEntries(Object.entries(rootSchema as Schema).filter(([k]) => k !== '$schema'))
-      : rootSchema;
-    const validate = ajv.compile(compileTarget as object);
+    // The F03 pipeline (F03-FR-15): the schema's own draft — so `prefixItems`
+    // or a draft-04 boolean `exclusiveMinimum` is checked as written.
+    // validateFormats:false — the format samples are illustrative, not
+    // RFC-strict.
+    const validate = compileSchema(rootSchema, { strict: false, allErrors: true, validateFormats: false });
     return {
       ok: true,
       check: (value: Json) => {

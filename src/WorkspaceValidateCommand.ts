@@ -27,6 +27,9 @@ import { isJsonSchemaFile } from './PreviewWebPanel';
 import { parseTestSuite, runTestSuite, isSuitePath } from './schemaTests';
 import { resolveWithin, outsideRootMessage } from './pathSafety';
 import { positionAt } from './SchemaRefProvider';
+import { loadExternalRefs, fileUri, type DocumentLoader } from './externalRefs';
+import type { CompileOptions } from './ajvFactory';
+import { fileURLToPath } from 'url';
 import { parseSchemaText, locatePointerTarget, parseJsonPointer } from './schemaPointer';
 import { languageForSchemaSource, isSupported } from './languages';
 import { SchemaAuthManager } from './SchemaAuthManager';
@@ -37,7 +40,7 @@ const SOURCE = 'json-schema-workspace';
 const CONCURRENCY = 4;
 const FILE_GLOB = '**/*.{json,jsonc,jsonl,yaml,yml,toml}';
 
-type LoadOutcome = { schema: unknown } | { error: string };
+type LoadOutcome = { schema: unknown; compile: CompileOptions } | { error: string };
 
 export function registerWorkspaceValidation(
   context: vscode.ExtensionContext,
@@ -183,6 +186,7 @@ class WorkspaceRun {
     const suiteDir = path.dirname(uri.fsPath);
     const suiteRoot = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
     const result = runTestSuite(parsed.suite, loaded.schema, {
+      compile: loaded.compile,
       // F29-FR-14 — a fixture path comes from the suite's contents, so it is
       // confined to the workspace folder the suite lives in.
       loadInstance: (relative: string) => {
@@ -313,7 +317,7 @@ class WorkspaceRun {
 
     let issues: ValidationIssue[];
     try {
-      issues = validateInstances(parseDataText(text, languageId), outcome.schema, text, languageId);
+      issues = validateInstances(parseDataText(text, languageId), outcome.schema, text, languageId, outcome.compile);
     } catch (e) {
       issues = [{ message: `Cannot ${languageId === 'json' || languageId === 'jsonc' ? 'parse or validate' : 'parse'} file: ${(e as Error).message}`, line: 0 }];
     }
@@ -392,6 +396,22 @@ class WorkspaceRun {
     return resolveLocalSchemaPath(schemaRef, dataUri);
   }
 
+  /** Reads an external `$ref` target: disk, then cache-first remote (F20-NFR-02),
+   *  never the network in an untrusted workspace (F20-NFR-03). */
+  private refLoader(): DocumentLoader {
+    return async (uri: string) => {
+      if (uri.startsWith('file:')) {
+        const file = fileURLToPath(uri);
+        return parseSchemaText(await fs.promises.readFile(file, 'utf-8'), languageForSchemaSource(file));
+      }
+      if (!SchemaAuthManager.isRemoteUrl(uri)) { throw new Error('unsupported reference scheme'); }
+      const cached = this.cache.readCached(uri);
+      if (cached !== undefined) { return parseSchemaText(cached, languageForSchemaSource(uri)); }
+      if (this.untrusted) { throw new Error('not cached, and the workspace is untrusted (no network access)'); }
+      return parseSchemaText(await this.auth.fetchText(uri, getRemoteFetchTimeoutMs()), languageForSchemaSource(uri));
+    };
+  }
+
   private async loadResolved(resolved: string): Promise<LoadOutcome> {
     try {
       let text: string;
@@ -409,7 +429,12 @@ class WorkspaceRun {
       }
       const schema = parseSchemaText(text, languageForSchemaSource(resolved));
       if (schema === undefined) { return { error: 'schema does not parse' }; }
-      return { schema };
+      // F03-FR-19 — external `$ref` targets, under the same cache-first rule
+      // (cache-only when untrusted) as the schema itself.
+      const remote = SchemaAuthManager.isRemoteUrl(resolved);
+      const baseUri = remote ? resolved : (this.cache.getOriginalUrl(resolved) ?? fileUri(resolved));
+      const externals = await loadExternalRefs(schema, baseUri, this.refLoader());
+      return { schema, compile: { baseUri, externals: externals.documents } };
     } catch (e) {
       return { error: (e as Error).message };
     }

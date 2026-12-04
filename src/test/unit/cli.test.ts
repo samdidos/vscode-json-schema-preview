@@ -646,3 +646,76 @@ suite('[F27-FR-15] runCli validate --workspace', () => {
     assert.strictEqual(parsed.checked, 1);
   });
 });
+
+suite('[F27-FR-04][F03-FR-19] runCli validate — schema URLs and external refs', () => {
+  test('accepts a schema URL and resolves its relative refs against it', async () => {
+    const io = makeIO({ '/w/d.json': '{"a":"x"}' }, {
+      remote: {
+        'https://s.example/root.json': JSON.stringify({ properties: { a: { $ref: 'n.json' } } }),
+        'https://s.example/n.json': JSON.stringify({ type: 'integer' }),
+      },
+    });
+    const r = await runCli(['validate', 'd.json', '--schema', 'https://s.example/root.json'], io);
+    assert.strictEqual(r.code, EXIT.finding);
+    assert.match(r.stdout, /\/a: must be integer/);
+  });
+
+  test('an unreachable schema URL is a data error', async () => {
+    const r = await runCli(['validate', 'd.json', '--schema', 'https://s.example/nope.json'], makeIO({ '/w/d.json': '{}' }));
+    assert.strictEqual(r.code, EXIT.data);
+    assert.match(r.stderr, /Cannot fetch schema/);
+  });
+
+  test('resolves a local schema\'s relative refs from disk', async () => {
+    const io = makeIO({
+      '/w/d.json': '{"a":1}',
+      '/w/s/root.json': JSON.stringify({ properties: { a: { $ref: 'defs.json#/definitions/s' } } }),
+      '/w/s/defs.json': JSON.stringify({ definitions: { s: { type: 'string' } } }),
+    });
+    const r = await runCli(['validate', 'd.json', '--schema', 's/root.json'], io);
+    assert.strictEqual(r.code, EXIT.finding);
+    assert.match(r.stdout, /must be string/);
+  });
+
+  test('an unloadable ref is reported as a data error naming the reference', async () => {
+    const io = makeIO({ '/w/d.json': '{}', '/w/s.json': JSON.stringify({ $ref: 'gone.json' }) });
+    const r = await runCli(['validate', 'd.json', '--schema', 's.json'], io);
+    assert.strictEqual(r.code, EXIT.data);
+    assert.match(r.stderr, /gone\.json/);
+  });
+});
+
+suite('[F27-FR-19] runCli — option checking and subcommand help', () => {
+  test('an option the subcommand does not take is a usage error naming it', async () => {
+    const io = makeIO({ '/w/a.json': '{}', '/w/b.json': '{}' });
+    const r = await runCli(['diff', 'a.json', 'b.json', '--check', '--stirct'], io);
+    assert.strictEqual(r.code, EXIT.usage);
+    assert.match(r.stderr, /Unknown option for diff: --stirct/);
+  });
+
+  test('a value option of another command, and a single-dash flag, are rejected too', async () => {
+    const io = makeIO({ '/w/a.json': '{}' });
+    assert.strictEqual((await runCli(['lint', 'a.json', '--schema=x'], io)).code, EXIT.usage);
+    const r = await runCli(['lint', 'a.json', '-x'], io);
+    assert.strictEqual(r.code, EXIT.usage);
+    assert.match(r.stderr, /-x/);
+  });
+
+  test('-h and --help after a subcommand print usage and exit 0', async () => {
+    for (const flag of ['-h', '--help']) {
+      const r = await runCli(['lint', flag], makeIO({}));
+      assert.strictEqual(r.code, EXIT.ok, flag);
+      assert.match(r.stdout, /Usage: jstk/);
+    }
+  });
+
+  test('-- ends option parsing', async () => {
+    const r = await runCli(['lint', '--', '--odd.json'], makeIO({ '/w/--odd.json': '{"type":"string"}' }));
+    assert.notStrictEqual(r.code, EXIT.usage);
+  });
+
+  test('--json is accepted by every subcommand', async () => {
+    const r = await runCli(['lint', 'a.json', '--json'], makeIO({ '/w/a.json': '{"type":"string"}' }));
+    assert.notStrictEqual(r.code, EXIT.usage);
+  });
+});

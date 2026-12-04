@@ -43,7 +43,9 @@ JSONL, or YAML data file using the `genson-js` library.
 
 - **F06-FR-08** The inferred schema MUST be produced by `genson-js`'s
   `createSchema` function.
-- **F06-FR-09** The generated schema MUST include `"$schema": "http://json-schema.org/draft-07/schema#"`.
+- **F06-FR-09** The generated schema MUST include `"$schema": "https://json-schema.org/draft/2020-12/schema"`
+  — the same default draft as `jstk infer` (F27-FR-11), so the editor and the
+  CLI infer the same schema from the same file.
 - **F06-FR-10** The generated schema MUST be pretty-printed (2-space indentation).
 
 ### Output
@@ -81,6 +83,9 @@ JSONL, or YAML data file using the `genson-js` library.
 2. Running the command on a malformed JSON file shows an error notification.
 
 ## History
+
+- **2026-12-04** — F06-FR-09: the editor now declares 2020-12, like `jstk
+  infer`'s default; it declared draft-07 while the CLI declared 2020-12.
 
 - **2026-09-02** — Added F06-FR-13/14/15: a deterministic enrichment pass after
   structural inference — `format` when every observed value matches, `enum`

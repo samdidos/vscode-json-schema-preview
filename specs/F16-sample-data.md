@@ -61,6 +61,23 @@ stable fixtures suitable for committing.
   schema allows it (enum rotation, index-derived strings, numbers within
   declared bounds) rather than repeating one document N times.
 
+- **F16-FR-11** Beyond F16-FR-04/05, generation MUST satisfy: numeric
+  `exclusiveMinimum`/`exclusiveMaximum` (as numbers, and draft-04's boolean
+  form qualifying `minimum`/`maximum`), combined with `multipleOf` and
+  `integer`; `uniqueItems` (each item takes its own variant, so items differ);
+  `contains`/`minContains` (the first items are generated from the `contains`
+  subschema); `minProperties` beyond the declared properties, by adding
+  undeclared properties when `additionalProperties` allows, named to match a
+  `propertyNames` `pattern`; `if`/`then`, by generating against the base, the
+  condition and its consequence together; `prefixItems` tuples; and `allOf`
+  members that constrain the same property, which merge per property. A
+  `pattern` MUST be sampled with a regex sampler covering literals, escapes
+  (`\d`, `\w`, `\s`), `.`, character classes and ranges, non-capturing and
+  capturing groups with alternation, and the quantifiers `?` `*` `+` `{n}`
+  `{n,m}`; a sample the real regex rejects, or syntax outside that subset
+  (lookaround, back-references), falls back to the pattern's literal prefix.
+  The F16-FR-08 gate MUST validate with the schema's own draft (F03-FR-15).
+
 ## Non-Functional Requirements
 
 - **F16-NFR-01** Generation MUST run in-process, no subprocess and no network
@@ -105,6 +122,10 @@ stable fixtures suitable for committing.
   telemetry.
 
 ## History
+
+- **2026-12-04** — Added F16-FR-11: exclusive bounds, `uniqueItems`, simple
+  `pattern`s, `minProperties`, `contains`, `if`/`then` and overlapping `allOf`
+  members all failed the F16-FR-08 gate before, so no sample was produced.
 
 - **2026-09-02** — Added F16-FR-10: bulk generation (N instances, as a JSON array or
   JSONL). Every instance passes the F16-FR-08 gate individually, and the

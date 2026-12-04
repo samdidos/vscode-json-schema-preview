@@ -20,7 +20,10 @@ recognise them.
 
 - **F04-FR-01** The command `jsonschema.bindToCurrentFile` MUST present a Quick
   Pick list of all JSON Schema files discovered asynchronously in the open
-  workspace folder(s).
+  workspace folder(s): a `.json`/`.yaml`/`.yml` file outside `node_modules`,
+  `dist` and `.git` that is named `*.schema.json|yaml|yml` or whose `$schema`
+  names a JSON Schema meta-schema. A data file whose `$schema` points at the
+  schema it conforms to MUST NOT be listed.
 - **F04-FR-02** The user MUST be prompted to choose a scope: **Workspace file**
   (only when a `.code-workspace` file exists), **Workspace folder**, or **User**.
 - **F04-FR-03** The binding MUST be written to the appropriate
@@ -67,9 +70,12 @@ recognise them.
   bar item MUST reflect that resolved schema with an informational **auto** state
   (`$(check) Schema: <name> (auto)`) instead of `$(circle-slash) unbound`, so the
   bar stays coherent with the validation VS Code already provides. The tooltip
-  MUST explain the schema is provided automatically and that JSON Schema
-  Preview's own features still use an explicit binding (the click target is
-  unchanged, F04-FR-08). Detection MUST be synchronous in the status-bar refresh
+  MUST say where the schema came from without overclaiming — an installed
+  extension's contribution, or a file-name match in the schema catalog (which
+  may be a private catalog VS Code itself does not know, or a YAML/TOML file
+  VS Code does not validate) — and that JSON Schema Preview's own features use
+  it until an explicit binding is set (the click target is unchanged,
+  F04-FR-08). Detection MUST be synchronous in the status-bar refresh
   path (extension contributions are in-memory; the catalog is read from its
   existing cache); the catalog MAY be warmed once per session in the background,
   reusing F12's fetch under its existing `jsonschema.catalog` config gate — it
@@ -164,6 +170,15 @@ recognise them.
    regardless of which folder is currently active (F04-FR-14).
 
 ## History
+
+- **2026-12-04** — F04-FR-01: spelled out the discovery rule, which now
+  excludes data files carrying a `$schema` (they were listed as schemas) and
+  includes `*.schema.*` files without one.
+
+- **2026-12-04** — F04-FR-15: the auto-state tooltip no longer says a catalog
+  match is "resolved automatically by VS Code" (untrue for private catalogs and
+  YAML/TOML files), and no longer contradicts the code about which schema the
+  extension's own features use.
 
 - **2026-09-16** — Added F04-FR-16: give the status bar item an explicit id and
   `name`. Both of the extension's status bar entries previously fell back to

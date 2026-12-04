@@ -34,7 +34,12 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Rendering a preview runs the json-schema-for-humans Python tool, optionally using a workspace-provided config file. The preview is disabled in untrusted workspaces; validation, schema binding, and inference remain available."
+      "description": "Rendering a preview runs the json-schema-for-humans Python tool, optionally using a workspace-provided config file. The preview is disabled in untrusted workspaces; validation, schema binding, and inference remain available. Workspace values of the catalog sources, preview config and cache auto-refresh settings are ignored until the workspace is trusted.",
+      "restrictedConfigurations": [
+        "jsonschema.catalog.sources",
+        "jsonschema.config",
+        "jsonschema.cache.autoRefresh"
+      ]
     },
     "virtualWorkspaces": {
       "supported": false,
@@ -297,7 +302,7 @@
         "jsonschema.lint.rules": {
           "type": "object",
           "default": {},
-          "markdownDescription": "Per-rule severity overrides for schema linting. Map a rule id to `off`, `hint`, `info`, or `warning`. Rule ids: `no-unknown-keywords`, `require-schema-declaration`, `require-root-id`, `require-descriptions`, `explicit-additional-properties`, `no-duplicate-enum`, `no-empty-required`, `valid-examples`, `valid-default`.",
+          "markdownDescription": "Per-rule severity overrides for schema linting. Map a rule id to `off`, `hint`, `info`, or `warning`. Rule ids: `no-unknown-keywords`, `require-schema-declaration`, `require-root-id`, `require-descriptions`, `explicit-additional-properties`, `no-duplicate-enum`, `no-empty-required`, `valid-examples`, `valid-default`, `valid-schema`.",
           "additionalProperties": {
             "type": "string",
             "enum": [
@@ -1079,9 +1084,12 @@
   },
   "dependencies": {
     "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "genson-js": "^0.0.8",
     "jsonc-parser": "^3.3.1",
     "quicktype-core": "26.0.0",
+    "re2js": "^2.10.0",
+    "safe-regex2": "^5.1.2",
     "smol-toml": "^1.9.1",
     "yaml": "^2.9.1"
   },

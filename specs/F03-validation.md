@@ -57,15 +57,25 @@ Errors are reported as VS Code diagnostics in the Problems panel.
 - **F03-FR-15** The validator MUST select the AJV dialect matching the
   schema's declared `$schema`: a `$schema` naming JSON Schema **2020-12** MUST
   use `Ajv2020`, one naming **2019-09** MUST use `Ajv2019`, and any other
-  value (draft-07/06/04) or an absent `$schema` MUST use the default draft-07
-  `Ajv`. This ensures draft-specific keywords — 2020-12's `prefixItems` and
+  value (draft-07/06/04) MUST use the default draft-07 `Ajv`. A **draft-04**
+  schema MUST first be normalised to its draft-07 equivalent (`id` → `$id`,
+  boolean `exclusiveMinimum`/`exclusiveMaximum` → numeric, the F22 rewrites),
+  and every dialect MUST know the draft-06 and draft-07 meta-schemas, so a
+  schema declaring an older draft validates instead of failing with "no schema
+  with key or ref". With **no** `$schema`, the draft MUST be inferred from the
+  keywords the schema uses: a 2020-12-only keyword (`prefixItems`,
+  `$dynamicRef`, `$dynamicAnchor`) selects 2020-12, a 2019-09-only one
+  (`$recursiveRef`, `$recursiveAnchor`) selects 2019-09, a keyword the two share
+  (`unevaluatedProperties`/`Items`, `dependentRequired`, `dependentSchemas`,
+  `minContains`/`maxContains`) selects 2020-12 — or 2019-09 when an `items` is
+  an array (its tuple form) — and anything else selects draft-07. This ensures draft-specific keywords — 2020-12's `prefixItems` and
   `$dynamicRef`/`$dynamicAnchor`, and 2019-09/2020-12's `unevaluatedProperties`
   /`unevaluatedItems` — are enforced rather than silently ignored under a
   single draft-07 dialect (`strict: false` otherwise drops unknown keywords
   without error). Draft selection MUST be a pure, unit-testable function of
-  the schema's `$schema` string. (This applies to on-demand
-  `jsonschema.validateFile`; F16's sample-data self-check deliberately strips
-  `$schema` and stays on the default dialect — see F16.)
+  the schema. (This applies to on-demand
+  `jsonschema.validateFile`, workspace and CLI validation, schema tests (F29)
+  and F16's sample-data self-check.)
 - **F03-FR-18** A data document's own inline binding — a string-valued
   `$schema` property on the root object of its first instance (F10) — MUST be
   validated as if it were absent, so it is never an unexpected property and
@@ -81,6 +91,41 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   `$schema` on a nested object, in a JSONL record or in a later document, are
   ordinary data. The JSON Schema spec reserves `$` keywords inside *schemas*,
   not instance data, where such keys are often real data (`$type`, `$oid`).
+
+- **F03-FR-19** A schema's **external `$ref`s** (any reference not starting
+  with `#`) MUST be resolved before validation: every document reachable
+  through them MUST be loaded — at most 50, each once — and registered with Ajv
+  under the URI the reference resolves to. A schema without an `$id` MUST
+  resolve its relative references against its own location (its file, or the
+  URL it was fetched from — for a cached copy, the original URL). When a
+  document's `$id` and its location differ, the file beside it MUST be tried
+  first (the common layout of a local schema declaring a public `$id`). The
+  JSON Schema meta-schemas and targets the document defines itself through an
+  embedded `$id` MUST NOT be loaded. Loading MUST follow the reader's rules:
+  stored credentials with the stale-cache fallback for an on-demand run, the
+  cache only for an automatic run (F03-FR-17) and in an untrusted workspace
+  (F20-NFR-03), and the local disk only for the editor's schema test runner
+  (F29). A target that cannot be loaded MUST NOT abort the run; when the schema
+  then fails to compile, the error MUST name what could not be loaded. This
+  MUST hold in the editor, the workspace sweep (F20) and the CLI (F27).
+- **F03-FR-20** The `format` keyword MUST be **asserted** for the formats
+  `ajv-formats` defines (`email`, `date-time`, `uri`, `uuid`, …), so a value
+  that does not match its declared format is a validation error rather than
+  accepted silently. An unknown format MUST be ignored without console output.
+- **F03-FR-21** A YAML data file holding **several documents** (`---`
+  separated) MUST be validated document by document, like JSONL records, with
+  each error located inside its own document. Quick fixes (F21) MUST NOT be
+  offered for such a file, since they edit by path from the top of the file.
+- **F03-FR-22** The pipeline MUST compile a schema's regular expressions
+  (`pattern`, `patternProperties`, `propertyNames` patterns) with a
+  linear-time engine (RE2, via the pure-JS `re2js`), because a schema may be
+  fetched from a remote URL and a crafted pattern must not be able to hang
+  validation (ReDoS). A pattern RE2 cannot express — lookaround,
+  backreferences — MUST still compile on the native ECMA-262 engine, unless it
+  nests quantifiers (star height above 1, the shape of exponential
+  backtracking, as `safe-regex2` measures it): such a pattern MUST be refused,
+  failing the schema's compilation with a message that names the pattern, so
+  no pattern reaches a backtracking engine in a form known to hang it.
 
 ### Diagnostics
 
@@ -117,6 +162,13 @@ Errors are reported as VS Code diagnostics in the Problems panel.
 
 ## History
 
+- **2026-12-04** — Added F03-FR-19..21 and widened F03-FR-15. Before, a schema
+  with any external `$ref` failed to compile ("can't resolve reference"), which
+  included most SchemaStore schemas the catalog suggestion (F12-FR-12) now
+  offers; draft-04/06 schemas failed with "no schema with key or ref"; `format`
+  was never checked; a schema with no `$schema` using 2020-12 keywords had them
+  silently ignored; and a multi-document YAML file could not be validated.
+
 - **2026-11-19** — Added F03-FR-18: the inline `$schema` binding key is no
   longer an "unexpected property" under a closed schema. Before, binding a file
   inline to any schema with `additionalProperties: false` produced an error on
@@ -131,3 +183,7 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   never fetch an uncached remote schema, so saving is never blocked on the
   network. This closes the live-validation gap for YAML, TOML, JSONL and
   authenticated schemas, which VS Code's own language servers leave open.
+- **2026-12-04** — Added F03-FR-22: patterns run on RE2 (linear time) with a
+  native fallback for lookaround/backreferences, closing the ReDoS path a
+  remote schema opened (SonarQube S2631 on #319). The same day: the fallback
+  refuses patterns with nested quantifiers, so it is not a way around RE2.

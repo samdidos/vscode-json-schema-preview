@@ -8,6 +8,7 @@ import { refCandidates, refCompletionContext } from './refCompletion';
 import { parseRef, parseSchemaText, refKind } from './schemaPointer';
 import { isJsonSchemaFile } from './PreviewWebPanel';
 import { languageForSchemaSource } from './languages';
+import { isSchemaFileCandidate } from './workspaceValidation';
 
 const SELECTOR: vscode.DocumentSelector = [
   { language: 'json' }, { language: 'jsonc' }, { language: 'yaml' }, { language: 'yml' },
@@ -17,7 +18,6 @@ const SELECTOR: vscode.DocumentSelector = [
 const SCHEMA_GLOB = '**/*.{json,yaml,yml}';
 const SCHEMA_EXCLUDE = '{**/node_modules/**,**/dist/**,**/.git/**}';
 const MAX_FILES = 500;
-const DECLARES_SCHEMA = /"?\$schema"?\s*:/;
 /** How long a workspace scan is reused across keystrokes. */
 const FILE_LIST_TTL_MS = 10_000;
 /** A referenced file larger than this offers no targets (F13-FR-15). */
@@ -117,7 +117,7 @@ async function discoverSchemaFiles(): Promise<string[]> {
   const hits = await Promise.all(uris.map(async uri => {
     try {
       const raw = await fs.promises.readFile(uri.fsPath, 'utf-8');
-      return DECLARES_SCHEMA.test(raw) ? uri.fsPath : undefined;
+      return isSchemaFileCandidate(uri.fsPath, raw) ? uri.fsPath : undefined;
     } catch {
       return undefined;
     }

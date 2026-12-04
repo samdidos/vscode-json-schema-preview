@@ -5,6 +5,7 @@ import { modify, parseTree, Edit as JsoncEdit, FormattingOptions } from 'jsonc-p
 import { isSupported, isYaml, isToml } from './languages';
 import { inlineSchemaReference, yamlHasSyntaxErrors, tryParseToml, type InlineSchemaReference } from './inlineSchema';
 import { schemaLabel } from './statusBarFormat';
+import { isSchemaFileCandidate } from './workspaceValidation';
 import type { CatalogEntry } from './schemaCatalog';
 import {
   jsonValidationSources, catalogSources, matchNativeSchema, nativeSchemaLabel,
@@ -146,10 +147,14 @@ export class SchemaBindingManager {
       // The "(auto)" marker is inside the 20-character budget, not exempt
       // from it — it is part of what the user actually sees.
       const label = schemaLabel(nativeSchemaLabel(native), ' (auto)');
-      const via = native.origin === 'catalog' ? 'the schema catalog' : 'an installed extension';
+      // Only an extension's jsonValidation is VS Code's own resolution; a
+      // catalog match (private catalogs, YAML/TOML files) may be ours alone.
+      const how = native.origin === 'catalog'
+        ? 'Schema matched automatically by file name (schema catalog)'
+        : 'Schema provided automatically by an installed extension';
       this.statusBar.text = `$(check) ${label}`;
       this.statusBar.tooltip =
-        `Schema resolved automatically by VS Code (via ${via}):\n${native.url}\n\n` +
+        `${how}:\n${native.url}\n\n` +
         `JSON Schema Preview's own features (preview, validate, sample data) use this ` +
         `schema automatically — click to set an explicit binding instead.`;
     } else {
@@ -208,7 +213,7 @@ export class SchemaBindingManager {
     doc ??= vscode.window.activeTextEditor?.document;
 
     if (!doc || !isSupported(doc.languageId)) {
-      vscode.window.showInformationMessage('Open a JSON or YAML file to bind a schema.');
+      vscode.window.showInformationMessage('Open a JSON, JSONL, YAML or TOML file to bind a schema.');
       return;
     }
 
@@ -630,8 +635,7 @@ export class SchemaBindingManager {
     const results = await Promise.all(uris.map(async (uri): Promise<Item | undefined> => {
       try {
         const raw = await fs.promises.readFile(uri.fsPath, 'utf-8');
-        const isSchema = /"?\$schema"?\s*:/.test(raw) || /^\$schema\s*:/m.test(raw);
-        if (!isSchema) {return undefined;}
+        if (!isSchemaFileCandidate(uri.fsPath, raw)) {return undefined;}
         return {
           label: `$(file-code) ${path.basename(uri.fsPath)}`,
           description: vscode.workspace.asRelativePath(uri),

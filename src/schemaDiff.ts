@@ -4,7 +4,8 @@
 // anything the rules cannot reason about is reported as `unclassified`, never
 // dropped (F15-FR-08). The command layer supplies the two versions and renders.
 
-import { isObject } from './schemaPointer';
+import { isObject, parseJsonPointer, resolvePointer } from './schemaPointer';
+import { escapePointerToken } from './refCompletion';
 
 export type DiffKind = 'breaking' | 'non-breaking' | 'informational' | 'unclassified';
 
@@ -30,6 +31,31 @@ const SCHEMA_KEYWORDS = new Set([
 // Keywords whose value is a map of schemas → recurse per key.
 const SCHEMA_MAP_KEYWORDS = new Set(['properties', 'patternProperties', '$defs', 'definitions']);
 
+/** The two roots a walk compares, for resolving local `$ref`s (F15-FR-12). */
+interface Ctx {
+  oldRoot: unknown;
+  newRoot: unknown;
+  /** Pairs of local references already followed — a cycle guard. */
+  followed: Set<string>;
+  /** Every `$ref` string in the new schema, collected on first use. */
+  newRefs?: Set<string>;
+}
+
+function collectRefs(node: unknown, into: Set<string>, depth = 0): Set<string> {
+  if (depth > 128 || node === null || typeof node !== 'object') { return into; }
+  if (Array.isArray(node)) { node.forEach(n => collectRefs(n, into, depth + 1)); return into; }
+  for (const [k, v] of Object.entries(node)) {
+    if (k === '$ref' && typeof v === 'string') { into.add(v); }
+    else if (k !== 'enum' && k !== 'const' && k !== 'default' && k !== 'examples') { collectRefs(v, into, depth + 1); }
+  }
+  return into;
+}
+
+/** The fragment a same-document `$ref` uses for the JSON Pointer `path`. */
+function refTo(path: string): string {
+  return `#${path.split('/').map(escapePointerToken).join('/')}`;
+}
+
 /** Order-insensitive deep equality (F15-FR-04). */
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) { return true; }
@@ -47,15 +73,49 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 export function diffSchemas(oldSchema: unknown, newSchema: unknown): DiffEntry[] {
   const out: DiffEntry[] = [];
   try {
-    walk('', oldSchema, newSchema, out);
+    walk('', oldSchema, newSchema, out, { oldRoot: oldSchema, newRoot: newSchema, followed: new Set() });
   } catch {
     out.push({ path: '', kind: 'unclassified', change: 'comparison failed' });
   }
   return out;
 }
 
-function walk(path: string, o: unknown, n: unknown, out: DiffEntry[]): void {
+/** The target of a same-document `$ref` (`#…`) in `root`, or `undefined`. */
+function localTarget(root: unknown, ref: unknown): unknown {
+  if (typeof ref !== 'string' || !ref.startsWith('#')) { return undefined; }
+  return resolvePointer(root, parseJsonPointer(ref));
+}
+
+/** A node that is only a `$ref` (annotations aside) — it means exactly its target. */
+function isPureRef(node: Record<string, unknown>): boolean {
+  return typeof node.$ref === 'string' && Object.keys(node).every(k => k === '$ref' || META_KEYWORDS.has(k));
+}
+
+/**
+ * F15-FR-12 — when either side is a pure local `$ref` and the two differ, the
+ * comparison is between what they *mean*: each is replaced by its target, so
+ * extracting a subschema to `$defs` (F30) is not a change, and pointing a
+ * reference at a different definition is classified by how the targets differ.
+ * Returns `true` when it handled the pair.
+ */
+function compareThroughRefs(path: string, o: Record<string, unknown>, n: Record<string, unknown>, out: DiffEntry[], ctx: Ctx): boolean {
+  const oRef = isPureRef(o) ? o.$ref as string : undefined;
+  const nRef = isPureRef(n) ? n.$ref as string : undefined;
+  if (oRef === undefined && nRef === undefined) { return false; }
+  if (oRef !== undefined && oRef === nRef) { return false; }
+  const ot = oRef === undefined ? o : localTarget(ctx.oldRoot, oRef);
+  const nt = nRef === undefined ? n : localTarget(ctx.newRoot, nRef);
+  if (ot === undefined || nt === undefined) { return false; }
+  const key = `${oRef ?? path}|${nRef ?? path}`;
+  if (ctx.followed.has(key)) { return true; }
+  ctx.followed.add(key);
+  walk(path, ot, nt, out, ctx);
+  return true;
+}
+
+function walk(path: string, o: unknown, n: unknown, out: DiffEntry[], ctx: Ctx): void {
   if (deepEqual(o, n)) { return; }
+  if (isObject(o) && isObject(n) && compareThroughRefs(path, o, n, out, ctx)) { return; }
   if (!isObject(o) || !isObject(n)) {
     out.push({ path: path || '(root)', kind: 'unclassified', change: 'schema replaced', oldValue: o, newValue: n });
     return;
@@ -66,12 +126,12 @@ function walk(path: string, o: unknown, n: unknown, out: DiffEntry[]): void {
     const ov = o[k];
     const nv = n[k];
     if (deepEqual(ov, nv)) { continue; }
-    classifyKeyword(path, k, ov, nv, closedNew, out);
+    classifyKeyword(path, k, ov, nv, closedNew, out, ctx);
   }
 }
 
 function classifyKeyword(
-  path: string, key: string, ov: unknown, nv: unknown, closedNew: boolean, out: DiffEntry[],
+  path: string, key: string, ov: unknown, nv: unknown, closedNew: boolean, out: DiffEntry[], ctx: Ctx,
 ): void {
   const at = `${path}/${key}`;
   const push = (kind: DiffKind, change: string) => out.push({ path: at, kind, change, oldValue: ov, newValue: nv });
@@ -79,11 +139,11 @@ function classifyKeyword(
   if (META_KEYWORDS.has(key)) { push('informational', `${key} changed`); return; }
 
   if (SCHEMA_KEYWORDS.has(key)) {
-    walk(at, ov, nv, out);
+    walk(at, ov, nv, out, ctx);
     return;
   }
   if (SCHEMA_MAP_KEYWORDS.has(key)) {
-    diffSchemaMap(at, key === 'properties' ? closedNew : false, ov, nv, out);
+    diffSchemaMap(at, key, closedNew, ov, nv, out, ctx);
     return;
   }
 
@@ -91,10 +151,34 @@ function classifyKeyword(
     case 'type': return diffType(at, ov, nv, out);
     case 'required': return diffRequired(at, ov, nv, out);
     case 'enum': return diffEnum(at, ov, nv, out);
-    case 'const': return void push('breaking', 'const value changed');
+    case 'const':
+      // F15-FR-13 — absent means unconstrained.
+      return void (nv === undefined
+        ? push('non-breaking', 'const removed')
+        : push('breaking', ov === undefined ? 'const added' : 'const value changed'));
+    case '$ref': {
+      // F15-FR-12 — a local reference beside other keywords: compare what the
+      // two references point at. Anything else (external, unresolvable, added
+      // or removed) cannot be reasoned about.
+      const ot = localTarget(ctx.oldRoot, ov);
+      const nt = localTarget(ctx.newRoot, nv);
+      if (ot === undefined || nt === undefined) { return void push('unclassified', '$ref changed'); }
+      const pair = `${String(ov)}|${String(nv)}`;
+      if (!ctx.followed.has(pair)) {
+        ctx.followed.add(pair);
+        walk(path, ot, nt, out, ctx);
+      }
+      return;
+    }
+    case 'dependentRequired':
+      return diffDependentRequired(at, ov, nv, out);
+    case 'dependentSchemas':
+      return diffDependentSchemas(at, ov, nv, out, ctx);
+    case 'dependencies':
+      return diffDependencies(at, ov, nv, out, ctx);
     case 'additionalProperties':
     case 'additionalItems':
-      return diffAdditional(at, ov, nv, out);
+      return diffAdditional(at, ov, nv, out, ctx);
     case 'minimum': case 'exclusiveMinimum': case 'minLength':
     case 'minItems': case 'minProperties': case 'minContains':
       return diffBound(at, 'min', ov, nv, out);
@@ -128,9 +212,20 @@ function toArray(v: unknown): unknown[] {
 }
 
 function diffType(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): void {
+  // F15-FR-13 — an absent `type` accepts every type.
+  if (ov === undefined) {
+    out.push({ path: at, kind: 'breaking', change: 'type constraint added', oldValue: ov, newValue: nv });
+    return;
+  }
+  if (nv === undefined) {
+    out.push({ path: at, kind: 'non-breaking', change: 'type constraint removed', oldValue: ov, newValue: nv });
+    return;
+  }
   const oldTypes = new Set(toArray(ov).map(String));
   const newTypes = new Set(toArray(nv).map(String));
-  const removed = [...oldTypes].filter(t => !newTypes.has(t));
+  // Every integer is a number, so `integer` → `number` widens (F15-FR-13).
+  const covered = (t: string) => newTypes.has(t) || (t === 'integer' && newTypes.has('number'));
+  const removed = [...oldTypes].filter(t => !covered(t));
   const added = [...newTypes].filter(t => !oldTypes.has(t));
   if (removed.length) {
     out.push({ path: at, kind: 'breaking', change: `type(s) removed: ${removed.join(', ')}`, oldValue: ov, newValue: nv });
@@ -154,6 +249,15 @@ function diffRequired(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): v
 }
 
 function diffEnum(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): void {
+  // F15-FR-13 — an absent `enum` allows every value.
+  if (ov === undefined) {
+    out.push({ path: at, kind: 'breaking', change: 'enum added', oldValue: ov, newValue: nv });
+    return;
+  }
+  if (nv === undefined) {
+    out.push({ path: at, kind: 'non-breaking', change: 'enum removed', oldValue: ov, newValue: nv });
+    return;
+  }
   const oldV = toArray(ov);
   const newV = toArray(nv);
   const removed = oldV.filter(x => !newV.some(y => deepEqual(x, y)));
@@ -166,9 +270,9 @@ function diffEnum(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): void 
   }
 }
 
-function diffAdditional(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): void {
+function diffAdditional(at: string, ov: unknown, nv: unknown, out: DiffEntry[], ctx: Ctx): void {
   // Object-valued additionalProperties → recurse as a schema.
-  if (isObject(ov) && isObject(nv)) { walk(at, ov, nv, out); return; }
+  if (isObject(ov) && isObject(nv)) { walk(at, ov, nv, out, ctx); return; }
   const wasOpen = ov !== false; // absent or true
   const nowClosed = nv === false;
   if (wasOpen && nowClosed) {
@@ -225,27 +329,112 @@ function diffAllOf(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): void
 }
 
 function diffOneAnyOf(at: string, key: string, ov: unknown, nv: unknown, out: DiffEntry[]): void {
-  diffBranchCount(at, key, ov, nv, out, 'non-breaking', 'breaking');
+  // F15-FR-13 — introducing the keyword constrains a schema that had none;
+  // dropping it removes the constraint.
+  if (ov === undefined) {
+    out.push({ path: at, kind: 'breaking', change: `${key} added`, oldValue: ov, newValue: nv });
+    return;
+  }
+  if (nv === undefined) {
+    out.push({ path: at, kind: 'non-breaking', change: `${key} removed`, oldValue: ov, newValue: nv });
+    return;
+  }
+  // A new `oneOf` branch can overlap an existing one, and an instance that
+  // then matches both fails `oneOf` — so it is not provably safe.
+  diffBranchCount(at, key, ov, nv, out, key === 'anyOf' ? 'non-breaking' : 'unclassified', 'breaking');
 }
 
-function diffSchemaMap(at: string, closedNew: boolean, ov: unknown, nv: unknown, out: DiffEntry[]): void {
+/** `dependentRequired`: a new dependency (or a name added to one) narrows. */
+function diffDependentRequired(at: string, ov: unknown, nv: unknown, out: DiffEntry[]): void {
+  const oldMap = isObject(ov) ? ov : {};
+  const newMap = isObject(nv) ? nv : {};
+  for (const name of new Set([...Object.keys(oldMap), ...Object.keys(newMap)])) {
+    if (deepEqual(oldMap[name], newMap[name])) { continue; }
+    diffRequired(`${at}/${name}`, oldMap[name], newMap[name], out);
+  }
+}
+
+/** `dependentSchemas`: a new entry narrows, a dropped one relaxes, a changed one recurses. */
+function diffDependentSchemas(at: string, ov: unknown, nv: unknown, out: DiffEntry[], ctx: Ctx): void {
+  const oldMap = isObject(ov) ? ov : {};
+  const newMap = isObject(nv) ? nv : {};
+  for (const name of new Set([...Object.keys(oldMap), ...Object.keys(newMap)])) {
+    const inOld = name in oldMap;
+    const inNew = name in newMap;
+    if (inOld && inNew) { walk(`${at}/${name}`, oldMap[name], newMap[name], out, ctx); continue; }
+    out.push({
+      path: `${at}/${name}`,
+      kind: inNew ? 'breaking' : 'non-breaking',
+      change: inNew ? 'dependent schema added' : 'dependent schema removed',
+      oldValue: oldMap[name], newValue: newMap[name],
+    });
+  }
+}
+
+/** Draft-07 `dependencies`: each entry is a `dependentRequired` array or a `dependentSchemas` schema. */
+function diffDependencies(at: string, ov: unknown, nv: unknown, out: DiffEntry[], ctx: Ctx): void {
+  const oldMap = isObject(ov) ? ov : {};
+  const newMap = isObject(nv) ? nv : {};
+  for (const name of new Set([...Object.keys(oldMap), ...Object.keys(newMap)])) {
+    const o = oldMap[name];
+    const n = newMap[name];
+    if (deepEqual(o, n)) { continue; }
+    if ((o === undefined || Array.isArray(o)) && (n === undefined || Array.isArray(n))) {
+      diffRequired(`${at}/${name}`, o, n, out);
+    } else if (o !== undefined && n !== undefined && !Array.isArray(o) && !Array.isArray(n)) {
+      walk(`${at}/${name}`, o, n, out, ctx);
+    } else if (o === undefined || n === undefined) {
+      out.push({
+        path: `${at}/${name}`, kind: n !== undefined ? 'breaking' : 'non-breaking',
+        change: n !== undefined ? 'dependency added' : 'dependency removed', oldValue: o, newValue: n,
+      });
+    } else {
+      out.push({ path: `${at}/${name}`, kind: 'unclassified', change: 'dependency form changed', oldValue: o, newValue: n });
+    }
+  }
+}
+
+function diffSchemaMap(
+  at: string, key: string, closedNew: boolean, ov: unknown, nv: unknown, out: DiffEntry[], ctx: Ctx,
+): void {
   const oldMap = isObject(ov) ? ov : {};
   const newMap = isObject(nv) ? nv : {};
   const names = new Set([...Object.keys(oldMap), ...Object.keys(newMap)]);
+  const isDefs = key === '$defs' || key === 'definitions';
   for (const name of names) {
     const inOld = name in oldMap;
     const inNew = name in newMap;
+    if (isDefs && inOld !== inNew) {
+      // F15-FR-12 — a definition is reached through references, which are
+      // compared through their targets; its mere presence validates nothing.
+      // Removing one the new schema still references leaves that reference
+      // dangling, which is breaking.
+      const dangling = !inNew && (ctx.newRefs ??= collectRefs(ctx.newRoot, new Set())).has(refTo(`${at}/${name}`));
+      out.push({
+        path: `${at}/${name}`,
+        kind: dangling ? 'breaking' : 'informational',
+        change: inNew ? 'definition added' : dangling ? 'definition removed but still referenced' : 'definition removed',
+        oldValue: oldMap[name], newValue: newMap[name],
+      });
+      continue;
+    }
+    if (key === 'patternProperties' && !inOld && inNew) {
+      // F15-FR-13 — a new pattern constrains every matching name, including
+      // names an open object already accepted, so it is not provably safe.
+      out.push({ path: `${at}/${name}`, kind: 'unclassified', change: 'pattern property added', newValue: newMap[name] });
+      continue;
+    }
     if (inOld && !inNew) {
       out.push({
         path: `${at}/${name}`,
-        kind: closedNew ? 'breaking' : 'non-breaking',
+        kind: closedNew && !isDefs ? 'breaking' : 'non-breaking',
         change: closedNew ? 'property removed (additionalProperties is false)' : 'property definition removed',
         oldValue: oldMap[name],
       });
     } else if (!inOld && inNew) {
       out.push({ path: `${at}/${name}`, kind: 'non-breaking', change: 'property added', newValue: newMap[name] });
     } else {
-      walk(`${at}/${name}`, oldMap[name], newMap[name], out);
+      walk(`${at}/${name}`, oldMap[name], newMap[name], out, ctx);
     }
   }
 }

@@ -5,7 +5,7 @@
 
 import * as YAML from 'yaml';
 import { isYaml, isToml, stripJsoncComments, parseJsonl, parseToml, jsonlRecordSpans } from './languages';
-import { createAjv } from './ajvFactory';
+import { compileSchema, type CompileOptions } from './ajvFactory';
 import { parseJsonPointer, locatePointerTarget, type SourceSpan } from './schemaPointer';
 import { locateTomlPath } from './tomlLocator';
 
@@ -62,16 +62,63 @@ export function isMetaSchemaRef(ref: string): boolean {
   return /^https?:\/\/json-schema\.org\/(draft[-/])/i.test(ref);
 }
 
+const SCHEMA_VALUE = /"?\$schema"?\s*:\s*["']?([^"'\s,}]+)/;
+const SCHEMA_FILE_NAME = /\.schema\.(json|ya?ml)$/i;
+
+/**
+ * Whether a workspace file is a schema to offer — as a `$ref` target
+ * (F13-FR-15) or in the bind picker (F04-FR-01): named `*.schema.json|yaml|yml`, or declaring a JSON Schema
+ * meta-schema as its `$schema`. A data file whose `$schema` names the schema
+ * it conforms to is not one.
+ */
+export function isSchemaFileCandidate(fileName: string, text: string): boolean {
+  if (SCHEMA_FILE_NAME.test(fileName)) { return true; }
+  const declared = SCHEMA_VALUE.exec(text)?.[1];
+  return declared !== undefined && isMetaSchemaRef(declared);
+}
+
 // ── Data parsing & validation (the pure core of the F03 pipeline) ────────────
 
-/** Parse data text into the instance(s) to validate, by language (F03).
+/** Parse data text into the instance(s) to validate, by language (F03). A
+ *  YAML stream of several `---`-separated documents is one instance per
+ *  document (F03-FR-21), like a JSONL file's records.
  *  Throws with a descriptive message on unparsable input. */
 export function parseDataText(text: string, languageId: string): unknown[] {
-  if (isYaml(languageId)) { return [YAML.parse(text)]; }
+  if (isYaml(languageId)) { return parseYamlDocuments(text); }
   if (isToml(languageId)) { return [parseToml(text)]; }
   if (languageId === 'jsonl') { return parseJsonl(text); }
   if (languageId === 'jsonc') { return [JSON.parse(stripJsoncComments(text))]; }
   return [JSON.parse(text)];
+}
+
+function parseYamlDocuments(text: string): unknown[] {
+  const docs = YAML.parseAllDocuments(text);
+  // A stream that is not a sequence of documents (only possible for exotic
+  // input) is parsed the ordinary way, which raises the parser's own error.
+  if (!Array.isArray(docs)) { return [YAML.parse(text)]; }
+  if (docs.length <= 1) { return [YAML.parse(text)]; }
+  return docs.map((doc, i) => {
+    const error = doc.errors[0];
+    if (error) { throw new Error(`document ${i + 1}: ${error.message}`); }
+    return doc.toJS();
+  });
+}
+
+/**
+ * Source span of each document of a multi-document YAML stream, in order —
+ * index `i` is index `i` of {@link parseDataText}'s result (F03-FR-21).
+ * Empty for a single-document stream, whose errors locate against the
+ * whole text.
+ */
+export function yamlDocumentSpans(text: string): Array<{ start: number; end: number }> {
+  const docs = YAML.parseAllDocuments(text);
+  if (!Array.isArray(docs) || docs.length <= 1) { return []; }
+  return docs.map(doc => ({ start: doc.range[0], end: doc.range[2] }));
+}
+
+/** True when `items` came from a multi-document YAML stream (F03-FR-21). */
+export function isMultiDocument(items: readonly unknown[], languageId: string): boolean {
+  return isYaml(languageId) && items.length > 1;
 }
 
 /**
@@ -104,14 +151,20 @@ export function bindingFreeInstance(data: unknown, schema: unknown, index = 0, l
  * (draft-aware via `createAjv`, F03-FR-15). Returns one issue per Ajv error,
  * located best-effort in `text`. Throws when the schema does not compile.
  */
-export function validateInstances(items: unknown[], schema: unknown, text: string, languageId = 'json'): ValidationIssue[] {
-  const ajv = createAjv(schema, { allErrors: true, strict: false });
-  const validate = ajv.compile(schema as object);
+export function validateInstances(
+  items: unknown[],
+  schema: unknown,
+  text: string,
+  languageId = 'json',
+  compile: CompileOptions = {},
+): ValidationIssue[] {
+  const validate = compileSchema(schema, { allErrors: true, strict: false }, compile);
   const issues: ValidationIssue[] = [];
+  const multi = isMultiDocument(items, languageId);
   for (const [index, item] of items.entries()) {
     const data = bindingFreeInstance(item, schema, index, languageId);
     if (validate(data)) { continue; }
-    const record = languageId === 'jsonl' ? index : undefined;
+    const record = languageId === 'jsonl' || multi ? index : undefined;
     for (const err of validate.errors ?? []) {
       const label = err.instancePath || '(root)';
       issues.push({
@@ -136,6 +189,15 @@ export function validateInstances(items: unknown[], schema: unknown, text: strin
  */
 export function locateInstanceSpan(text: string, languageId: string, instancePath: string, record?: number): SourceSpan | undefined {
   const segments = parseJsonPointer(instancePath);
+  if (isYaml(languageId) && record !== undefined) {
+    const doc = yamlDocumentSpans(text)[record];
+    if (doc) {
+      const inner = segments.length
+        ? locatePointerTarget(text.slice(doc.start, doc.end), languageId, segments)
+        : undefined;
+      return inner ? { start: doc.start + inner.start, end: doc.start + inner.end } : { start: doc.start, end: doc.start };
+    }
+  }
   if (languageId === 'jsonl' && record !== undefined) {
     const line = jsonlRecordSpans(text)[record];
     if (!line) { return undefined; }

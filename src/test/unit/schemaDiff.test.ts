@@ -138,7 +138,7 @@ suite('diffSchemas() — additional rules', () => {
   });
   test('recurses into a schema-valued keyword (items) and $defs map', () => {
     assert.strictEqual(at(diffSchemas({ items: { minimum: 0 } }, { items: { minimum: 5 } }), '/items/minimum')?.kind, 'breaking');
-    assert.strictEqual(at(diffSchemas({ $defs: { a: {} } }, { $defs: {} }), '/$defs/a')?.kind, 'non-breaking');
+    assert.strictEqual(at(diffSchemas({ $defs: { a: {} } }, { $defs: {} }), '/$defs/a')?.kind, 'informational');
   });
   test('additionalItems true → false is breaking', () => {
     assert.strictEqual(at(diffSchemas({ additionalItems: true }, { additionalItems: false }), '/additionalItems')?.kind, 'breaking');
@@ -176,5 +176,85 @@ suite('[F15-NFR-01][F15-NFR-02] diffSchemas() — property: never throws', () =>
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+suite('[F15-FR-12] diffSchemas() — local $ref compared through its target', () => {
+  test('extracting a subschema to $defs is not a change', () => {
+    const e = diffSchemas(
+      { properties: { a: { type: 'string' } } },
+      { properties: { a: { $ref: '#/$defs/A' } }, $defs: { A: { type: 'string' } } },
+    );
+    assert.deepStrictEqual(e.map((x: any) => x.kind), ['informational']);
+  });
+
+  test('pointing a reference at a different definition is classified by the targets', () => {
+    const defs = { A: { type: 'string' }, B: { type: 'integer' } };
+    const e = diffSchemas({ properties: { a: { $ref: '#/$defs/A' } }, $defs: defs }, { properties: { a: { $ref: '#/$defs/B' } }, $defs: defs });
+    assert.strictEqual(at(e, '/properties/a/type')?.kind, 'breaking');
+  });
+
+  test('a reference beside other keywords is followed too, and renamed cyclic definitions compare equal', () => {
+    const e = diffSchemas(
+      { $ref: '#/$defs/a', $defs: { a: { properties: { n: { $ref: '#/$defs/a' } } } } },
+      { $ref: '#/$defs/b', $defs: { b: { properties: { n: { $ref: '#/$defs/b' } } } } },
+    );
+    assert.ok(e.every((x: any) => x.kind === 'informational'), JSON.stringify(e));
+  });
+
+  test('an external or unresolvable reference change is unclassified', () => {
+    assert.strictEqual(at(diffSchemas({ $ref: 'a.json' }, { $ref: 'b.json' }), '/$ref')?.kind, 'unclassified');
+    assert.strictEqual(at(diffSchemas({ $ref: '#/$defs/x' }, { $ref: '#/$defs/y' }), '/$ref')?.kind, 'unclassified');
+  });
+
+  test('removing a definition the new schema still references is breaking', () => {
+    const e = diffSchemas(
+      { properties: { a: { $ref: '#/$defs/A' } }, $defs: { A: { type: 'string' } } },
+      { properties: { a: { $ref: '#/$defs/A' } }, $defs: {} },
+    );
+    assert.strictEqual(at(e, '/$defs/A')?.kind, 'breaking');
+  });
+});
+
+suite('[F15-FR-13] diffSchemas() — a constraint introduced where there was none', () => {
+  const kindAt = (o: object, n: object, p: string) => at(diffSchemas(o, n), p)?.kind;
+
+  test('adding type, enum, const, anyOf or oneOf is breaking; removing it is not', () => {
+    for (const [key, value] of [['type', 'string'], ['enum', ['x']], ['const', 'x'], ['anyOf', [{ required: ['a'] }]], ['oneOf', [{ required: ['a'] }]]] as const) {
+      assert.strictEqual(kindAt({}, { [key]: value }, `/${key}`), 'breaking', `${key} added`);
+      assert.strictEqual(kindAt({ [key]: value }, {}, `/${key}`), 'non-breaking', `${key} removed`);
+    }
+  });
+
+  test('integer → number widens; number → integer narrows', () => {
+    assert.strictEqual(kindAt({ type: 'integer' }, { type: 'number' }, '/type'), 'non-breaking');
+    assert.strictEqual(kindAt({ type: 'number' }, { type: 'integer' }, '/type'), 'breaking');
+  });
+
+  test('dependentRequired, dependentSchemas and draft-07 dependencies narrow when added', () => {
+    assert.strictEqual(kindAt({}, { dependentRequired: { a: ['b'] } }, '/dependentRequired/a'), 'breaking');
+    assert.strictEqual(kindAt({ dependentRequired: { a: ['b'] } }, {}, '/dependentRequired/a'), 'non-breaking');
+    assert.strictEqual(kindAt({}, { dependentSchemas: { a: { required: ['b'] } } }, '/dependentSchemas/a'), 'breaking');
+    assert.strictEqual(kindAt({ dependentSchemas: { a: { required: ['b'] } } }, {}, '/dependentSchemas/a'), 'non-breaking');
+    assert.strictEqual(kindAt({ dependentSchemas: { a: { minProperties: 1 } } }, { dependentSchemas: { a: { minProperties: 2 } } }, '/dependentSchemas/a/minProperties'), 'breaking');
+    assert.strictEqual(kindAt({}, { dependencies: { a: ['b'] } }, '/dependencies/a'), 'breaking');
+    assert.strictEqual(kindAt({}, { dependencies: { a: { required: ['b'] } } }, '/dependencies/a'), 'breaking');
+    assert.strictEqual(kindAt({ dependencies: { a: { required: ['b'] } } }, {}, '/dependencies/a'), 'non-breaking');
+    assert.strictEqual(kindAt({ dependencies: { a: { minProperties: 1 } } }, { dependencies: { a: { minProperties: 3 } } }, '/dependencies/a/minProperties'), 'breaking');
+    assert.strictEqual(kindAt({ dependencies: { a: ['b'] } }, { dependencies: { a: { required: ['b'] } } }, '/dependencies/a'), 'unclassified');
+  });
+
+  test('a new patternProperties entry and a new oneOf branch are unclassified; a new anyOf branch is not breaking', () => {
+    assert.strictEqual(kindAt({ type: 'object' }, { type: 'object', patternProperties: { '^x': { type: 'string' } } }, '/patternProperties/^x'), 'unclassified');
+    assert.strictEqual(kindAt({ oneOf: [{ type: 'string' }] }, { oneOf: [{ type: 'string' }, { type: 'integer' }] }, '/oneOf'), 'unclassified');
+    assert.strictEqual(kindAt({ anyOf: [{ type: 'string' }] }, { anyOf: [{ type: 'string' }, { type: 'integer' }] }, '/anyOf'), 'non-breaking');
+  });
+
+  test('removing a pattern property from a closed object is breaking', () => {
+    assert.strictEqual(kindAt(
+      { additionalProperties: false, patternProperties: { '^x': {} } },
+      { additionalProperties: false, patternProperties: {} },
+      '/patternProperties/^x',
+    ), 'breaking');
   });
 });

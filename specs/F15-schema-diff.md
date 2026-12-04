@@ -48,6 +48,26 @@ leaving the editor.
 - **F15-FR-06** At minimum these changes MUST be classified **non-breaking**:
   optional property added; a name removed from `required`; constraints
   relaxed; `enum` values added; type added to a `type` array.
+- **F15-FR-12** A **local `$ref`** (`#…`) MUST be compared through what it
+  points at: when either side is a pure `$ref` (nothing beside it but
+  annotations) and the two differ, or when a `$ref` beside other keywords
+  changes, both targets MUST be resolved in their own document and compared,
+  with a cycle guard. Extracting a subschema to `$defs` (F30) is therefore not
+  a change, and retargeting a reference is classified by how the targets
+  differ. A `$ref` change that cannot be resolved this way (external,
+  unresolvable) MUST be **unclassified**. A `$defs`/`definitions` entry added
+  MUST be **informational**; one removed MUST be **informational**, or
+  **breaking** when the new schema still references it.
+- **F15-FR-13** An **absent** keyword is unconstrained, so introducing one is
+  breaking and dropping one is non-breaking: `type`, `enum`, `const`, `anyOf`
+  and `oneOf` added MUST be **breaking**, removed **non-breaking**; a new
+  `dependentRequired`/`dependentSchemas`/`dependencies` entry (or a name added
+  to one) MUST be **breaking**, a removed one **non-breaking**, and a changed
+  dependent schema compared like any schema. `integer` → `number` MUST be
+  **non-breaking** (every integer is a number). A new `patternProperties`
+  entry and a new `oneOf` branch (which can overlap an existing one) MUST be
+  **unclassified**; a `patternProperties` entry removed from a closed object
+  MUST be **breaking**.
 - **F15-FR-07** Changes to `title`, `description`, `examples`, `default`,
   `$comment`, and unknown/extension keywords MUST be classified
   **informational**.
@@ -108,3 +128,11 @@ leaving the editor.
 - Complements **F14** — bundle-then-diff enables deep multi-file comparison.
 - **S01/S06** govern the report surface; **S05**: schema contents never leave
   the machine except the user-chosen baseline fetch.
+
+## History
+
+- **2026-12-04** — Added F15-FR-12/13. Before, adding `enum`, `type`, `anyOf`
+  or `oneOf` where there was none was classified non-breaking, a new
+  `dependentRequired` informational, and a retargeted `$ref` informational —
+  all passing the compatibility gate (F26). `integer` → `number` and
+  extracting a subschema to `$defs` were reported as breaking.

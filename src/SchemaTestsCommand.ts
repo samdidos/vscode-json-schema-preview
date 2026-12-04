@@ -16,7 +16,10 @@ import { parseDataText, languageIdForPath } from './workspaceValidation';
 import { parseSchemaText, locatePointerTarget, parseJsonPointer } from './schemaPointer';
 import { languageForSchemaSource } from './languages';
 import { isJsonSchemaFile } from './PreviewWebPanel';
-import { resolveWithin, outsideRootMessage } from './pathSafety';
+import { resolveWithin, outsideRootMessage, isInsideRoot } from './pathSafety';
+import { loadExternalRefs, fileUri } from './externalRefs';
+import type { CompileOptions } from './ajvFactory';
+import { fileURLToPath } from 'url';
 
 export const RUN_TESTS_COMMAND = 'jsonschema.runSchemaTests';
 
@@ -30,6 +33,7 @@ interface LoadedSuite {
   uri: vscode.Uri;
   suite: TestSuite;
   schema: unknown;
+  compile: CompileOptions;
 }
 
 async function readText(uri: vscode.Uri): Promise<string> {
@@ -72,7 +76,16 @@ async function loadSuite(uri: vscode.Uri): Promise<LoadedSuite | { error: string
   try {
     const schema = parseSchemaText(await readText(schemaUri), languageForSchemaSource(schemaUri.fsPath));
     if (schema === undefined) { throw new Error('the schema does not parse'); }
-    return { uri, suite: parsed.suite, schema };
+    // F03-FR-19 — the schema's local `$ref` targets, inside the workspace
+    // only; this command never reaches the network (remote schemas above).
+    const baseUri = fileUri(schemaPath);
+    const externals = await loadExternalRefs(schema, baseUri, async target => {
+      if (!target.startsWith('file:')) { throw new Error('remote reference — cache it locally first'); }
+      const file = fileURLToPath(target);
+      if (!isInsideRoot(root, file)) { throw new Error(outsideRootMessage(file)); }
+      return parseSchemaText(await readText(vscode.Uri.file(file)), languageForSchemaSource(file));
+    });
+    return { uri, suite: parsed.suite, schema, compile: { baseUri, externals: externals.documents } };
   } catch (e) {
     return { error: `${path.basename(uri.fsPath)}: cannot load "${ref}" — ${(e as Error).message}` };
   }
@@ -157,6 +170,7 @@ export function registerSchemaTests(context: vscode.ExtensionContext): void {
         const suiteDir = path.dirname(uri.fsPath);
         const suiteRoot = rootFor(uri);
         const result = runTestSuite(loaded.suite, loaded.schema, {
+          compile: loaded.compile,
           // F29-FR-14 — a case's `file` is document content; a fixture outside
           // the workspace fails that case rather than being read.
           loadInstance: (relPath: string) => {

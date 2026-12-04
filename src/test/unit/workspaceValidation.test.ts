@@ -13,6 +13,7 @@ const {
   renderMarkdownReport,
   MAX_FILE_BYTES,
   DEFAULT_MAX_FILES,
+  isSchemaFileCandidate,
 } = require('../../workspaceValidation');
 
 const META: any = { truncated: false, maxFiles: DEFAULT_MAX_FILES, untrusted: false, skippedLarge: 0 };
@@ -227,5 +228,59 @@ suite('[F03-FR-18] the inline $schema binding is validated as absent', () => {
   test('a JSONL record\'s $schema is still an unexpected property', () => {
     const text = '{"$schema":"./s.json","name":"x"}';
     assert.strictEqual(validateInstances(parseDataText(text, 'jsonl'), closed, text, 'jsonl').length, 1);
+  });
+});
+
+suite('[F03-FR-21] workspaceValidation — multi-document YAML', () => {
+  const { yamlDocumentSpans, isMultiDocument } = require('../../workspaceValidation');
+  const text = 'a: 1\n---\na: x\n---\na: 3\n';
+  const schema = { type: 'object', properties: { a: { type: 'integer' } } };
+
+  test('parseDataText returns one instance per document', () => {
+    assert.deepStrictEqual(parseDataText(text, 'yaml'), [{ a: 1 }, { a: 'x' }, { a: 3 }]);
+    assert.deepStrictEqual(parseDataText('a: 1\n', 'yaml'), [{ a: 1 }]);
+    assert.ok(isMultiDocument([1, 2], 'yaml'));
+    assert.ok(!isMultiDocument([1, 2], 'jsonl'));
+  });
+
+  test('a parse error names its document', () => {
+    assert.throws(() => parseDataText('a: 1\n---\na: [\n', 'yaml'), /document 2/);
+  });
+
+  test('errors are located inside the failing document', () => {
+    const issues = validateInstances(parseDataText(text, 'yaml'), schema, text, 'yaml');
+    assert.strictEqual(issues.length, 1);
+    assert.strictEqual(issues[0].line, 2);
+  });
+
+  test('yamlDocumentSpans is empty for a single document', () => {
+    assert.deepStrictEqual(yamlDocumentSpans('a: 1\n'), []);
+    assert.strictEqual(yamlDocumentSpans(text).length, 3);
+  });
+});
+
+suite('[F03-FR-19] workspaceValidation — validateInstances with external documents', () => {
+  test('validates through a pre-loaded external $ref', () => {
+    const schema = { properties: { a: { $ref: 'n.json' } } };
+    const compile = { baseUri: 'file:///s/root.json', externals: new Map([['file:///s/n.json', { type: 'integer' }]]) };
+    const issues = validateInstances([{ a: 'x' }], schema, '{"a":"x"}', 'json', compile);
+    assert.strictEqual(issues.length, 1);
+    assert.match(issues[0].message, /\/a: must be integer/);
+  });
+});
+
+suite('[F04-FR-01][F13-FR-15] isSchemaFileCandidate — which files are schemas to offer', () => {
+  test('a *.schema.json/yaml/yml file is a candidate whatever it declares', () => {
+    assert.ok(isSchemaFileCandidate('/w/a.schema.json', '{}'));
+    assert.ok(isSchemaFileCandidate('/w/b.SCHEMA.yml', 'type: object'));
+  });
+  test('a file declaring a meta-schema is a candidate, in JSON or YAML', () => {
+    assert.ok(isSchemaFileCandidate('/w/a.json', '{"$schema": "https://json-schema.org/draft/2020-12/schema"}'));
+    assert.ok(isSchemaFileCandidate('/w/a.yaml', '$schema: http://json-schema.org/draft-07/schema#\ntype: object'));
+  });
+  test('a data file whose $schema names its own schema is not', () => {
+    assert.ok(!isSchemaFileCandidate('/w/config.json', '{"$schema": "./config.schema.json", "port": 1}'));
+    assert.ok(!isSchemaFileCandidate('/w/ci.yaml', '$schema: https://json.schemastore.org/github-workflow.json\n'));
+    assert.ok(!isSchemaFileCandidate('/w/plain.json', '{"a": 1}'));
   });
 });

@@ -170,7 +170,7 @@ suite('[F13-FR-14][F13-FR-15][F13-FR-16] SchemaRefCompletionProvider', () => {
     fs.mkdirSync(path.join(tmp, 'shared'));
     fs.writeFileSync(path.join(tmp, 'common.schema.json'), JSON.stringify({ $schema: META, $defs: { Id: {} } }));
     fs.writeFileSync(path.join(tmp, 'shared', 'name.schema.yaml'), `$schema: ${META}\n$defs:\n  Name: {}\n`);
-    fs.writeFileSync(path.join(tmp, 'data.json'), '{"not":"a schema"}');
+    fs.writeFileSync(path.join(tmp, 'data.json'), '{"$schema":"./common.schema.json","not":"a schema"}');
     vscode.workspace.findFiles.resolves(
       ['common.schema.json', 'shared/name.schema.yaml', 'data.json', 'main.schema.json']
         .map(f => ({ fsPath: path.join(tmp, f) })),

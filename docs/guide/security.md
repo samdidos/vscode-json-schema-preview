@@ -2,20 +2,27 @@
 
 <!-- spec:S05 start -->
 
-## Privacy: zero telemetry
+## Privacy: no personal data, no telemetry
 
-**The extension collects and transmits nothing about your usage.** There is no
-opt-in toggle, because the capability does not exist in the shipped code — no
-analytics, no usage counters, no crash reports, to any endpoint, ever.
+**The extension respects your privacy: no personal data, no analytics and no
+telemetry leave your machine, in any way.** There is no usage tracking, no
+usage counters, no crash reporting and no identifier, to any endpoint. There is
+no opt-in toggle either, because the capability does not exist in the shipped
+code.
 
-The only outbound requests it makes are ones you triggered:
+What it does fetch is schemas. Each request below is a plain download of a
+schema or a catalog file from where it lives: it carries none of your file
+contents, file paths or workspace details, and a stored credential goes only to
+the host it was saved for.
 
 | Request | When |
 |---|---|
-| Fetching a schema URL | You bound it, wrote it as an inline `$schema`, or ran a cache command |
-| Fetching a schema catalog | You enabled SchemaStore or configured a private catalog |
-| Fetching an external `$ref` | You ran Bundle, Generate Types, or accepted the `$ref` graph's per-invocation prompt |
-| A language model request | You enabled AI assistance **and** ran an AI command — see [AI assistance](/guide/ai) |
+| A schema URL | You bound it or wrote it as an inline `$schema`, and validation, preview or a cache command needs it |
+| The schemas that one references (`$ref` to another URL) | Validating against it — an automatic run (on save) reads them from the cache only — or running Bundle, Generate Types, or the `$ref` graph after its per-invocation prompt |
+| The public SchemaStore catalog | **On by default**, in the background once per session, to recognise files by name (status bar, binding suggestions) — turn off `jsonschema.catalog.useSchemaStore` to stop it |
+| Your private catalogs | You listed them in `jsonschema.catalog.sources` |
+| Revalidating cached schemas | Only if you turn on `jsonschema.cache.autoRefresh` (off by default) — conditional requests, so an unchanged schema is not downloaded again |
+| A language model request | You enabled AI assistance **and** ran an AI command — through your editor's own model access, see [AI assistance](/guide/ai) |
 
 Schema contents, workspace file paths and credentials are never sent to any host
 other than the schema's own origin. Stored credentials are only ever attached to
@@ -60,16 +67,19 @@ A credential is attached only to requests to the exact host it was saved for.
 ## Workspace Trust
 
 The extension declares `untrustedWorkspaces: limited`. In an untrusted workspace
-(VS Code's Restricted Mode) the features that run a local subprocess, write
-files, or reach the network are disabled, and the rest keep working:
+(VS Code's Restricted Mode) the features that run a local subprocess or write
+files are disabled, a repository's own settings can't point the extension at a
+host, and the rest keep working:
 
 | Feature | Trusted | Untrusted |
 |---|---|---|
 | Preview / live update | ✅ | ❌ (warning, with a Manage Trust button) |
-| Validation, binding, inference | ✅ | ✅ |
+| Validate This File, binding, inference | ✅ | ✅ — a remote schema is still fetched when you validate |
 | Inline `$schema` binding (writes the file) | ✅ | ❌ |
 | Bundle, Generate Types (read files + network) | ✅ | ❌ |
 | Validate Workspace | ✅ | ✅ — remote schemas from the local cache only |
+| SchemaStore catalog | ✅ | ✅ — the same public catalog as in a trusted workspace |
+| The workspace's own `jsonschema.catalog.sources`, `jsonschema.cache.autoRefresh` and `jsonschema.config` | ✅ | ❌ ignored until you trust the workspace (your user settings still apply) |
 
 <!-- spec:S02 end -->
 

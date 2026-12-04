@@ -79,6 +79,17 @@ the identical, attested file, never a second build.
   `GITHUB_TOKEN` fires no `push` workflow), and once staged MUST tag that
   commit `cli-v<version>` from a job that does not hold the npm OIDC
   permission.
+- **S21-SR-10** The Marketplace job MUST verify, before publishing, that the
+  CLI at the release version is live on npm (`npm view
+  json-schema-toolkit@<version>`), and fail with a message saying to approve
+  the staged CLI otherwise: the extension's MCP server pins that version
+  (F33-FR-17), so an extension shipped before its CLI is approved breaks the
+  server for every user. The release order in `publish-cli.yml` stops being a
+  convention to remember.
+- **S21-SR-11** Re-running a publish job MUST NOT fail on a registry that
+  already holds the version: `vsce publish` and `ovsx publish` MUST pass
+  `--skip-duplicate`, so a job that failed after its publish step (release
+  upload, docs dispatch) can simply be re-run.
 
 - **S21-SR-09** The README's header and the documentation site's home page
   MUST each link every place the project is distributed: the VS Code
@@ -114,6 +125,10 @@ the identical, attested file, never a second build.
 4. The README links both registries.
 
 ## History
+
+- **2026-12-04** — Added S21-SR-10 (the Marketplace job checks the CLI is live
+  on npm first) and S21-SR-11 (`--skip-duplicate` on both publishes, so a
+  partial failure can be re-run).
 
 - **2026-11-23** — Created for #254: publish the same attested `.vsix` to Open
   VSX in a job of its own, skipping with a warning until the namespace token

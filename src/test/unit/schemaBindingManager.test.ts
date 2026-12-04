@@ -1175,7 +1175,9 @@ suite('[F04-FR-15] SchemaBindingManager — native schema detection', () => {
     withActive(makeDoc('json', '/ws/.commitlintrc.json'), commitlintCatalog);
     assert.match(statusBarItem.text, /commitlint \(auto\)/);
     assert.ok(!statusBarItem.text.includes('unbound'));
-    assert.match(String(statusBarItem.tooltip), /resolved automatically/i);
+    assert.match(String(statusBarItem.tooltip), /matched automatically by file name \(schema catalog\)/i);
+    // [F04-FR-15] a catalog match is not claimed to be VS Code's own resolution
+    assert.ok(!/by VS Code/.test(String(statusBarItem.tooltip)));
   });
 
   test('shows an "auto" state for an extension jsonValidation match', () => {
@@ -1185,6 +1187,7 @@ suite('[F04-FR-15] SchemaBindingManager — native schema detection', () => {
     vscode.workspace.asRelativePath.callsFake(() => 'package.json');
     withActive(makeDoc('json', '/ws/package.json'));
     assert.match(statusBarItem.text, /package \(auto\)/);
+    assert.match(String(statusBarItem.tooltip), /provided automatically by an installed extension/i);
   });
 
   test('[F04-FR-07] still shows "unbound" when nothing matches', () => {

@@ -109,9 +109,10 @@ schema *authors*.
   `definitions`, `dependentSchemas`, `dependencies`) are names, not keywords:
   a property named `enum` or `$defs` MUST still be searched as a schema.
 - **F13-FR-15** Before a `#` is typed, completion MUST also offer the
-  workspace's other schema files (the F04 picker's discovery rule: a
-  `.json`/`.yaml`/`.yml` file outside `node_modules`, `dist` and `.git` that
-  declares `$schema`), as paths relative to the current schema's directory
+  workspace's other schema files (the F04-FR-01 picker's discovery rule: a
+  `.json`/`.yaml`/`.yml` file outside `node_modules`, `dist` and `.git` named
+  `*.schema.json|yaml|yml` or declaring a meta-schema `$schema` — not a data
+  file whose `$schema` names its schema), as paths relative to the current schema's directory
   (`./common.schema.json`, `../shared/id.schema.json`); a file with no
   relative path from it (another Windows drive) MUST NOT be offered. Once the value is a
   relative path followed by `#`, completion MUST offer that file's targets per
@@ -193,6 +194,10 @@ Q1 is resolved by F13-FR-11 through F13-FR-13 (issue #237).
 - **S03**: no subprocess, no network on hover; **S05**: no telemetry.
 
 ## History
+
+- **2026-12-04** — F13-FR-15 (with F04-FR-01): a data file whose `$schema`
+  names its own schema is no longer offered as a `$ref` target or in the bind
+  picker; a `*.schema.json|yaml|yml` file is offered even without `$schema`.
 
 - **2026-09-02** — Out of Scope narrowed: find-all-references and rename now exist,
   in [F30](F30-schema-refactoring.md), which reuses this spec's pointer parsing,

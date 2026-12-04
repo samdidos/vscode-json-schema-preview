@@ -108,6 +108,24 @@ Pull request titles must follow the specification.
 
 Add `!` for a MAJOR release (e.g. `feat!:`).
 
+The type, not the scope, decides whether a change reaches the release notes:
+release-please lists only `feat` and `fix` (and breaking changes) in
+`CHANGELOG.md`, which is what Marketplace and npm users read. Use them only for
+a change someone using the extension, the `jstk` CLI, the MCP server or the
+compat-gate Action can observe. A fix to the documentation site is `docs:`, a
+fix to a workflow is `ci:`, even when it fixes a real bug — `fix(docs):` would
+put a website correction in the extension's changelog.
+
+If a squash-merged PR got the wrong type, don't revert it: edit the merged
+PR's description to end with a release-please override block, and the next
+release PR picks it up:
+
+```
+BEGIN_COMMIT_OVERRIDE
+docs: blog post dates and home page fixes from a site review
+END_COMMIT_OVERRIDE
+```
+
 ## License
 
 By contributing you agree that your submissions are under the same

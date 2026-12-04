@@ -162,3 +162,73 @@ suite('[F16-FR-08] generateAndValidate()', () => {
     );
   });
 });
+
+suite('[F16-FR-11] generateAndValidate() — keywords beyond the basics', () => {
+  const ok = (schema: object) => {
+    const r = generateAndValidate(schema);
+    assert.ok(r.ok, JSON.stringify(r));
+    return (r as { value: unknown }).value;
+  };
+
+  test('exclusive bounds, numeric and draft-04 boolean, with multipleOf', () => {
+    assert.strictEqual(ok({ type: 'integer', exclusiveMinimum: 3 }), 4);
+    assert.strictEqual(ok({ type: 'integer', exclusiveMinimum: 3, multipleOf: 7 }), 7);
+    assert.ok((ok({ type: 'number', exclusiveMaximum: -2 }) as number) < -2);
+    assert.ok((ok({ type: 'number', exclusiveMinimum: 0, exclusiveMaximum: 0.5 }) as number) > 0);
+    assert.strictEqual(ok({ $schema: 'http://json-schema.org/draft-04/schema#', type: 'integer', minimum: 5, exclusiveMinimum: true }), 6);
+    assert.strictEqual(ok({ type: 'integer', minimum: 1, exclusiveMinimum: 4 }), 5);
+  });
+
+  test('uniqueItems yields distinct items', () => {
+    assert.deepStrictEqual(ok({ type: 'array', minItems: 2, uniqueItems: true, items: { type: 'boolean' } }), [false, true]);
+    const strings = ok({ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'string' } }) as string[];
+    assert.strictEqual(new Set(strings).size, 3);
+    assert.deepStrictEqual(ok({ type: 'array', minItems: 2, uniqueItems: true, items: { enum: ['a', 'b', 'c'] } }), ['a', 'b']);
+  });
+
+  test('simple patterns are sampled, including classes, groups and quantifiers', () => {
+    for (const pattern of ['^[A-Z]{3}-\\d{4}$', '^v\\d+$', '^(foo|bar)-[a-f0-9]{8}$', '^(?:ab)?c\\.d*$', '^\\w{2,5}_[x-z]+\\s?$']) {
+      const value = ok({ type: 'string', pattern }) as string;
+      assert.match(value, new RegExp(pattern), pattern);
+    }
+  });
+
+  test('unsupported regex syntax falls back to the literal prefix and fails loudly when it does not match', () => {
+    const r = generateAndValidate({ type: 'string', pattern: '^(?=.*\\d)\\w{6,}$' });
+    assert.strictEqual(r.ok, false);
+  });
+
+  test('minProperties adds undeclared properties, honouring propertyNames and additionalProperties', () => {
+    assert.strictEqual(Object.keys(ok({ type: 'object', minProperties: 2 }) as object).length, 2);
+    assert.deepStrictEqual(Object.keys(ok({ type: 'object', minProperties: 1, propertyNames: { pattern: '^x_' } }) as object), ['x_1']);
+    const typed = ok({ type: 'object', minProperties: 1, additionalProperties: { type: 'integer' } }) as Record<string, unknown>;
+    assert.strictEqual(typeof Object.values(typed)[0], 'number');
+    assert.deepStrictEqual(ok({ type: 'object', required: ['k'] }), { k: null });
+  });
+
+  test('contains, minContains and prefixItems', () => {
+    assert.deepStrictEqual(ok({ type: 'array', contains: { type: 'integer' } }), [0]);
+    assert.strictEqual((ok({ type: 'array', items: { type: 'number' }, contains: { minimum: 5 }, minContains: 2 }) as unknown[]).length, 2);
+    assert.deepStrictEqual(ok({ $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'array', prefixItems: [{ type: 'string' }, { type: 'integer' }] }), ['string', 0]);
+  });
+
+  test('if/then aims for the branch where the condition holds', () => {
+    assert.deepStrictEqual(ok({
+      type: 'object', properties: { k: { const: 'a' } }, required: ['k'],
+      if: { properties: { k: { const: 'a' } } }, then: { required: ['z'], properties: { z: { type: 'integer' } } },
+    }), { k: 'a', z: 0 });
+  });
+
+  test('allOf members constraining one property merge, and bounds take the tighter value', () => {
+    assert.deepStrictEqual(ok({
+      allOf: [{ type: 'object', properties: { a: { type: 'string' } }, required: ['a'] }, { properties: { a: { minLength: 9 } } }],
+    }), { a: 'stringxxx' });
+    assert.strictEqual(ok({ allOf: [{ type: 'integer', minimum: 2 }, { minimum: 5 }, { maximum: 9 }, { maximum: 7 }] }), 5);
+  });
+
+  test('a bulk run varies uuids', () => {
+    const { generateMany } = require('../../sampleDataGenerator');
+    const many = generateMany({ type: 'string', format: 'uuid' }, 3);
+    assert.strictEqual(new Set(many.instances).size, 3);
+  });
+});

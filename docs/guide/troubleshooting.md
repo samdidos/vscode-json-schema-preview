@@ -112,6 +112,22 @@ Check that the `$schema` value resolves. A relative path is resolved against the
 *data file's* directory, not the workspace root. Ctrl+click it: if it doesn't
 navigate, it doesn't resolve.
 
+## A validation result surprises me
+
+A few limits are worth knowing:
+
+- A **draft-04** schema is validated (it is normalised to draft-07 rules), but
+  the `valid-schema` lint rule does not check it against its meta-schema.
+- External `$ref`s are followed up to 50 documents per schema. A reference
+  that can't be loaded is named in the error (`could not load: …`), next to
+  Ajv's "can't resolve reference".
+- On an automatic validation (on save), and in an untrusted workspace's
+  workspace sweep, remote schemas come from the local cache only. Run
+  **Validate This File** by hand to fetch them.
+- An unknown `format` is ignored, as the JSON Schema specification allows.
+- **Generate Sample Data** can't satisfy a `pattern` that uses lookaheads or
+  backreferences; it says so instead of producing an invalid sample.
+
 ## Commands are missing in an untrusted workspace
 
 Preview, inline binding, bundling and code generation are disabled in Restricted
