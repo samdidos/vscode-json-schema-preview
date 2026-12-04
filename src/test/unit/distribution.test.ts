@@ -516,3 +516,52 @@ suite('[S05-SR-05] the privacy guide leads with the guarantee and lists every re
     assert.doesNotMatch(section, /only outbound requests it makes are ones you triggered/i);
   });
 });
+
+suite('[S21-SR-12] published artifacts carry third-party licence notices', () => {
+  const notices = require(path.join(CHECKOUT, 'scripts', 'third-party-notices.cjs'));
+
+  test('a bundled file maps to its package directory, nested and scoped included', () => {
+    const p = (...parts: string[]) => parts.join(path.sep);
+    assert.strictEqual(notices.packageRootOf(p('', 'r', 'node_modules', 'ajv', 'dist', 'ajv.js')), p('', 'r', 'node_modules', 'ajv'));
+    assert.strictEqual(
+      notices.packageRootOf(p('', 'r', 'node_modules', 'a', 'node_modules', '@s', 'b', 'lib', 'x.js')),
+      p('', 'r', 'node_modules', 'a', 'node_modules', '@s', 'b'));
+    assert.strictEqual(notices.packageRootOf(p('', 'r', 'src', 'extension.ts')), undefined);
+  });
+
+  test('a real dependency is described with its licence text', () => {
+    const ajv = notices.describePackage(path.join(CHECKOUT, 'node_modules', 'ajv'));
+    assert.strictEqual(ajv.name, 'ajv');
+    assert.strictEqual(ajv.licence, 'MIT');
+    assert.match(ajv.text, /Permission is hereby granted/);
+  });
+
+  test('the rendered file lists packages by name, and says when one has no licence file', () => {
+    const text: string = notices.renderNotices('the bundle', [
+      { name: 'zeta', version: '1.0.0', licence: 'MIT', text: 'ZETA TEXT' },
+      { name: 'alpha', version: '2.0.0', licence: 'ISC', text: '' },
+    ]);
+    assert.match(text, /^Third-party software bundled in the bundle/);
+    assert.ok(text.indexOf('alpha@2.0.0 — ISC') < text.indexOf('zeta@1.0.0 — MIT'));
+    assert.match(text, /No licence file in the package; it declares "ISC"/);
+    assert.match(text, /ZETA TEXT/);
+  });
+
+  test('both webpack bundles generate the notices, the extension also for the copied json-editor', () => {
+    const config = fs.readFileSync(path.join(CHECKOUT, 'webpack.config.js'), 'utf-8');
+    assert.strictEqual(config.match(/new ThirdPartyNoticesPlugin\(/g)?.length, 2);
+    assert.match(config, /extra: \['@json-editor\/json-editor'\]/);
+  });
+
+  test('the npm package ships the notices and the project licence, identical to the root one', () => {
+    assert.ok(cliPkg.files.includes(`dist/${notices.FILE_NAME}`));
+    const read = (rel: string): string => fs.readFileSync(path.join(CHECKOUT, rel), 'utf-8');
+    assert.strictEqual(read('cli/LICENSE.md'), read('LICENSE.md'));
+  });
+
+  test('the CLI README explains "0 dependencies"', () => {
+    const readme = fs.readFileSync(path.join(CHECKOUT, 'cli', 'README.md'), 'utf-8');
+    assert.match(readme, /0 dependencies/);
+    assert.match(readme, /THIRD-PARTY-NOTICES\.txt/);
+  });
+});

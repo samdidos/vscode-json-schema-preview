@@ -5,6 +5,7 @@
 const path = require('path');
 const webpack = require('webpack');
 const CopyPlugin = require('copy-webpack-plugin');
+const { ThirdPartyNoticesPlugin } = require('./scripts/third-party-notices.cjs');
 
 //@ts-check
 /** @typedef {import('webpack').Configuration} WebpackConfig **/
@@ -58,6 +59,9 @@ const extensionConfig = {
         },
       ],
     }),
+    // S21-SR-12 — licence notices of everything inlined here, plus the copied
+    // json-editor script, shipped in the .vsix with dist/.
+    new ThirdPartyNoticesPlugin({ bundle: 'the JSON Schema Preview extension', extra: ['@json-editor/json-editor'] }),
   ],
 };
 
@@ -104,6 +108,9 @@ const cliConfig = {
     new webpack.DefinePlugin({
       CLI_VERSION: JSON.stringify(require('./cli/package.json').version),
     }),
+    // S21-SR-12 — licence notices of the inlined dependencies, published
+    // with the npm package (cli/package.json `files`).
+    new ThirdPartyNoticesPlugin({ bundle: 'json-schema-toolkit (jstk)' }),
   ],
 };
 

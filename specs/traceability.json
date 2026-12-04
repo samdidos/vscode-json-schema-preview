@@ -6421,6 +6421,16 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "S21-SR-12": {
+      "status": "implemented",
+      "impl": [
+        "scripts/third-party-notices.cjs",
+        "webpack.config.js"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "S22-NFR-01": {
       "status": "implemented",
       "impl": [
