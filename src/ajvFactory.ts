@@ -1,4 +1,4 @@
-// F03-FR-15/19/20 — the shared Ajv pipeline. Selects the dialect that matches a
+// F03-FR-15/19/20/22 — the shared Ajv pipeline. Selects the dialect that matches a
 // schema's draft, registers format assertions and the older meta-schemas, and
 // compiles a schema together with the external documents its `$ref`s name.
 //
@@ -77,6 +77,37 @@ export function draftOf(schema: unknown): SchemaDraft {
 
 type AjvInstance = import('ajv').default;
 type AjvCtor = new (o: object) => AjvInstance;
+type RegExpEngine = NonNullable<NonNullable<import('ajv').Options['code']>['regExp']>;
+
+/**
+ * The regular-expression engine Ajv compiles a schema's `pattern`,
+ * `patternProperties` and `propertyNames` patterns with (F03-FR-22). A schema
+ * can come from a remote URL, so its patterns are untrusted: a backtracking
+ * engine lets a crafted pattern hang validation (ReDoS). RE2 (re2js, pure JS)
+ * matches in linear time. RE2 has no lookaround or backreferences, so a
+ * pattern using them falls back to the native engine rather than failing to
+ * compile — JSON Schema patterns are ECMA-262, and such patterns are common
+ * (password rules).
+ */
+export const linearRegExp: RegExpEngine = Object.assign(
+  (pattern: string, u: string): { test: (s: string) => boolean } => {
+    let compiled: { matcher: (s: string) => { find: () => boolean } } | undefined;
+    try {
+      const { RE2JS } = require('re2js') as typeof import('re2js');
+      compiled = RE2JS.compile(pattern);
+    } catch {
+      compiled = undefined;
+    }
+    if (compiled) {
+      const re2 = compiled;
+      return { test: (s: string) => re2.matcher(s).find() };
+    }
+    const native = new RegExp(pattern, u);
+    return { test: (s: string) => native.test(s) };
+  },
+  // Only read by Ajv's standalone code generation, which this project does not use.
+  { code: 'require("re2js").RE2JS' },
+);
 
 const DRAFT_06_META = 'http://json-schema.org/draft-06/schema';
 const DRAFT_07_META = 'http://json-schema.org/draft-07/schema';
@@ -97,7 +128,7 @@ export function createAjv(schema: unknown, opts: object): AjvInstance {
     : draft === '2019-09'
       ? require('ajv/dist/2019').default
       : require('ajv').default;
-  const ajv = new Ctor({ logger: false, ...opts });
+  const ajv = new Ctor({ logger: false, ...opts, code: { regExp: linearRegExp, ...(opts as { code?: object }).code } });
   if (!ajv.getSchema(DRAFT_06_META)) {
     ajv.addMetaSchema(require('ajv/dist/refs/json-schema-draft-06.json'));
   }

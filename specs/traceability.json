@@ -478,6 +478,15 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F03-FR-22": {
+      "status": "implemented",
+      "impl": [
+        "src/ajvFactory.ts"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F04-FR-01": {
       "status": "implemented",
       "impl": [

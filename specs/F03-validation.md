@@ -116,6 +116,13 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   separated) MUST be validated document by document, like JSONL records, with
   each error located inside its own document. Quick fixes (F21) MUST NOT be
   offered for such a file, since they edit by path from the top of the file.
+- **F03-FR-22** The pipeline MUST compile a schema's regular expressions
+  (`pattern`, `patternProperties`, `propertyNames` patterns) with a
+  linear-time engine (RE2, via the pure-JS `re2js`), because a schema may be
+  fetched from a remote URL and a crafted pattern must not be able to hang
+  validation (ReDoS). A pattern RE2 cannot express — lookaround,
+  backreferences — MUST still compile, on the native ECMA-262 engine, so no
+  valid schema is rejected for its pattern syntax.
 
 ### Diagnostics
 
@@ -173,3 +180,6 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   never fetch an uncached remote schema, so saving is never blocked on the
   network. This closes the live-validation gap for YAML, TOML, JSONL and
   authenticated schemas, which VS Code's own language servers leave open.
+- **2026-12-04** — Added F03-FR-22: patterns run on RE2 (linear time) with a
+  native fallback for lookaround/backreferences, closing the ReDoS path a
+  remote schema opened (SonarQube S2631 on #319).
