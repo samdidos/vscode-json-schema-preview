@@ -6,8 +6,23 @@ import * as vscode from '../mocks/vscode';
 
 const { TomlIntellisenseProvider } = require('../../TomlIntellisenseProvider');
 
-function fakeCache(map: Record<string, string> = {}) {
-  return { readCached: (url: string) => (url in map ? map[url] : undefined) } as any;
+/** An F08 cache stand-in: each entry is written to a real file, since the
+ *  provider checks the cached file's modification time. */
+function fakeCache(map: Record<string, string> = {}, onRead?: () => void) {
+  const files = new Map<string, string>();
+  const fileFor = (url: string) => {
+    if (!(url in map)) { return undefined; }
+    if (!files.has(url)) {
+      const file = path.join(dir, `cache-${files.size}.json`);
+      fs.writeFileSync(file, map[url]);
+      files.set(url, file);
+    }
+    return files.get(url);
+  };
+  return {
+    getCachedPath: fileFor,
+    readCached: (url: string) => { onRead?.(); const f = fileFor(url); return f ? fs.readFileSync(f, 'utf-8') : undefined; },
+  } as any;
 }
 
 /** Minimal TOML TextDocument stand-in with a real offsetAt. */
@@ -22,6 +37,11 @@ function makeDoc(text: string, fsPath: string, version = 1) {
       let offset = 0;
       for (let i = 0; i < pos.line; i++) { offset += lines[i].length + 1; }
       return offset + pos.character;
+    },
+    positionAt: (offset: number) => {
+      const before = text.slice(0, offset);
+      const line = (before.match(/\n/g) ?? []).length;
+      return new vscode.Position(line, offset - (before.lastIndexOf('\n') + 1));
     },
   } as any;
 }
@@ -182,29 +202,78 @@ suite('[F19-FR-07] TomlIntellisenseProvider — hover', () => {
 });
 
 suite('[F19-NFR-02] TomlIntellisenseProvider — parsing & I/O discipline', () => {
-  test('the schema is loaded once per document version', () => {
+  test('the schema is read once while it is unchanged, whatever the document does', () => {
     let reads = 0;
-    const cache = {
-      readCached: (url: string) => { reads++; return url === 'https://corp/config.json' ? SCHEMA : undefined; },
-    } as any;
-    const provider = new TomlIntellisenseProvider(cache);
-    const text = '"$schema" = "https://corp/config.json"\n';
-    const doc = makeDoc(text, path.join(dir, 'memo.toml'));
-    provider.provideCompletionItems(doc, new vscode.Position(1, 0));
-    provider.provideCompletionItems(doc, new vscode.Position(1, 0));
-    provider.provideHover(doc, new vscode.Position(1, 0));
-    assert.strictEqual(reads, 1, 'same document version must not reload the schema');
-  });
-
-  test('a new document version reloads the schema', () => {
-    let reads = 0;
-    const cache = {
-      readCached: () => { reads++; return SCHEMA; },
-    } as any;
-    const provider = new TomlIntellisenseProvider(cache);
+    const provider = new TomlIntellisenseProvider(fakeCache({ 'https://corp/config.json': SCHEMA }, () => reads++));
     const text = '"$schema" = "https://corp/config.json"\n';
     provider.provideCompletionItems(makeDoc(text, path.join(dir, 'memo.toml'), 1), new vscode.Position(1, 0));
     provider.provideCompletionItems(makeDoc(text, path.join(dir, 'memo.toml'), 2), new vscode.Position(1, 0));
-    assert.strictEqual(reads, 2);
+    provider.provideHover(makeDoc(text, path.join(dir, 'memo.toml'), 3), new vscode.Position(1, 0));
+    assert.strictEqual(reads, 1, 'typing in the document must not re-read the schema');
+  });
+
+  test('an edited schema file is picked up without the document changing', () => {
+    const provider = new TomlIntellisenseProvider(fakeCache());
+    const { text, doc } = tomlDoc('');
+    const names = () => provider.provideCompletionItems(doc, positionAfter(text, '\n')).map((i: any) => i.label);
+    assert.ok(names().includes('port'));
+    const file = path.join(dir, 'schema.json');
+    fs.writeFileSync(file, JSON.stringify({ type: 'object', properties: { renamed: { type: 'string' } } }));
+    const later = new Date(Date.now() + 5000);
+    fs.utimesSync(file, later, later);
+    assert.deepStrictEqual(names(), ['renamed']);
+  });
+
+  test('a cached remote schema that is not in the cache yields nothing', () => {
+    const provider = new TomlIntellisenseProvider(fakeCache());
+    const text = '"$schema" = "https://corp/missing.json"\n';
+    assert.strictEqual(provider.provideCompletionItems(makeDoc(text, path.join(dir, 'm.toml')), new vscode.Position(1, 0)), undefined);
+  });
+});
+
+suite('[F19-FR-03][F19-FR-04][F19-FR-06] TomlIntellisenseProvider — insertion and cross-file refs', () => {
+  test('[F19-FR-03] a key that is not a bare TOML key is inserted quoted', () => {
+    fs.writeFileSync(path.join(dir, 'schema.json'), JSON.stringify({ properties: { 'tls.cert': {}, plainKey: {} } }));
+    const provider = new TomlIntellisenseProvider(fakeCache());
+    const { text, doc } = tomlDoc('');
+    const items = provider.provideCompletionItems(doc, positionAfter(text, '\n'));
+    const dotted = items.find((i: any) => i.label === 'tls.cert');
+    const plain = items.find((i: any) => i.label === 'plainKey');
+    assert.strictEqual(dotted.insertText, '"tls.cert"');
+    assert.strictEqual(plain.insertText, undefined);
+  });
+
+  test('[F19-FR-04] a value completion replaces the opening quote already typed', () => {
+    fs.writeFileSync(path.join(dir, 'schema.json'), JSON.stringify({ properties: { mode: { enum: ['fast', 'slow'] } } }));
+    const provider = new TomlIntellisenseProvider(fakeCache());
+    const { text, doc } = tomlDoc('mode = "fa');
+    const items = provider.provideCompletionItems(doc, positionAfter(text, '"fa'));
+    const fast = items.find((i: any) => i.label === '"fast"');
+    assert.ok(fast.range, 'range set');
+    assert.strictEqual(doc.offsetAt(fast.range.start), text.indexOf('"fa'));
+    assert.strictEqual(fast.filterText, '"fast"');
+  });
+
+  test('[F19-FR-06] a #/ ref inside another file resolves in that file', () => {
+    fs.writeFileSync(path.join(dir, 'schema.json'), JSON.stringify({ properties: { db: { $ref: './common.json#/$defs/db' } } }));
+    fs.writeFileSync(path.join(dir, 'common.json'), JSON.stringify({
+      $defs: { db: { $ref: '#/$defs/conn' }, conn: { properties: { host: { description: 'DB host.' } } } },
+    }));
+    const provider = new TomlIntellisenseProvider(fakeCache());
+    const { text, doc } = tomlDoc('[db]\n');
+    const items = provider.provideCompletionItems(doc, positionAfter(text, '[db]\n'));
+    assert.deepStrictEqual(items.map((i: any) => i.label), ['host']);
+  });
+});
+
+suite('[F19-FR-06] rebaseRefs', () => {
+  const { rebaseRefs } = require('../../TomlIntellisenseProvider');
+  test('[F19-FR-06] local and relative refs become absolute ids of the file they were written in', () => {
+    const base = path.join(path.sep, 'x', 'common.json');
+    const out = rebaseRefs({ a: { $ref: '#/$defs/b' }, c: [{ $ref: 'other.json' }], d: { $ref: 'https://e.com/s.json#/f' } }, base);
+    assert.strictEqual(out.a.$ref, `${base}#/$defs/b`);
+    assert.strictEqual(out.c[0].$ref, path.join(path.sep, 'x', 'other.json'));
+    assert.strictEqual(out.d.$ref, 'https://e.com/s.json#/f');
+    assert.strictEqual(rebaseRefs({ $ref: '#' }, 'https://e.com/a/s.json').$ref, 'https://e.com/a/s.json#');
   });
 });

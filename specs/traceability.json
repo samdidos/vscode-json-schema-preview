@@ -2391,7 +2391,7 @@
         "src/tomlIntellisense.ts",
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "table headers parsed by smol-toml; existing keys from a full-document parse (cursor line blanked on failure)"
+      "note": "existing keys from the cursor's array-of-tables element; non-bare keys inserted quoted via renderTomlKey"
     },
     "F19-FR-04": {
       "status": "implemented",
@@ -2399,7 +2399,7 @@
         "src/tomlIntellisense.ts",
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "enum/const/boolean values serialised as TOML literals; oneOf/anyOf branches aggregated"
+      "note": "TOML literals; completion range from valueStart replaces the typed value incl. opening quote"
     },
     "F19-FR-05": {
       "status": "implemented",
@@ -2415,7 +2415,7 @@
         "src/tomlIntellisense.ts",
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "caller-supplied resolver: local pointer, relative-to-schema file, cached remote; cycle- and depth-guarded"
+      "note": "resolver plus rebaseRefs: refs inside another file resolve in that file"
     },
     "F19-FR-07": {
       "status": "implemented",
@@ -2424,6 +2424,24 @@
         "src/TomlIntellisenseProvider.ts"
       ],
       "note": "key/title/type/description/enum/bounds markdown in the F13 hover style"
+    },
+    "F19-FR-08": {
+      "status": "implemented",
+      "impl": [
+        "src/tomlIntellisense.ts"
+      ],
+      "note": "headersBefore tracks multi-line strings; inlineTableContext",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F19-FR-09": {
+      "status": "implemented",
+      "impl": [
+        "src/tomlIntellisense.ts"
+      ],
+      "note": "propertyMap merges oneOf/anyOf; dynamicPropertySchema with linearRegExp",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F19-NFR-01": {
       "status": "implemented",
@@ -2437,7 +2455,7 @@
       "impl": [
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "schema load memoized per document uri+version; no network path exists in the providers (cache/disk reads only)"
+      "note": "parsed docs cached by file (or cache entry) mtime; no network path"
     },
     "F20-FR-01": {
       "status": "implemented",
@@ -2616,7 +2634,7 @@
         "src/dataFixToml.ts",
         "src/tomlLocator.ts"
       ],
-      "note": "tomlFixEdits positioned by scanToml; refuses header/dotted/inline restructuring and null",
+      "note": "tomlFixEdits positioned by scanToml; added line uses the file's EOL",
       "specifiedAt": "2026-11-17",
       "implementedAt": "2026-11-17"
     },

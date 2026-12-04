@@ -81,11 +81,13 @@ export function tomlFixEdits(text: string, fix: ValidationFix): Edit[] {
       // Match the indentation of the table's existing pairs, if it has any.
       const sibling = [...(parent.children?.values() ?? [])].find(c => c.statement && c.key);
       const indent = sibling ? text.slice(sibling.statement!.start, sibling.key!.start) : '';
-      const lead = at > 0 && text[at - 1] !== '\n' ? '\n' : '';
+      // The new line uses the file's own line ending (F21-FR-08).
+      const eol = text.includes('\r\n') ? '\r\n' : '\n';
+      const lead = at > 0 && text[at - 1] !== '\n' ? eol : '';
       // A root key written ahead of the first header needs a blank line after
       // it, or it reads as part of that header's block.
-      const trail = text[at] === '[' ? '\n' : '';
-      return [{ offset: at, length: 0, content: `${lead}${indent}${renderTomlKey(name)} = ${rendered}\n${trail}` }];
+      const trail = text[at] === '[' ? eol : '';
+      return [{ offset: at, length: 0, content: `${lead}${indent}${renderTomlKey(name)} = ${rendered}${eol}${trail}` }];
     }
   }
 }

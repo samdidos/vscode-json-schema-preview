@@ -20,6 +20,7 @@ import { SchemaCache } from './SchemaCache';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { computeTargetId } from './SchemaBundleCommand';
 import { languageForSchemaSource } from './languages';
+import { renderTomlKey } from './dataFixToml';
 
 /** A loaded schema plus its position-independent ref resolver. */
 interface LoadedSchema {
@@ -27,18 +28,36 @@ interface LoadedSchema {
   resolveRef: RefResolver;
 }
 
-/** Memoized schema load, keyed by document uri+version and the inline ref it
- *  resolved — one load per document version, not per keystroke (F19-NFR-02). */
-interface CachedLoad {
-  docUri: string;
-  docVersion: number;
-  loaded: LoadedSchema | undefined;
+/** A parsed schema document and what it was parsed from: a local file's
+ *  (or remote schema's cache entry's) modification time. A changed stamp
+ *  means the document is read and parsed again (F19-NFR-02). */
+interface ParsedDoc {
+  stamp: number;
+  value: unknown;
+}
+
+/** `$ref`s in a document loaded from `baseId`, rewritten to absolute ids so a
+ *  `#/…` or relative reference inside another file resolves in that file, not
+ *  in the schema that referenced it (F19-FR-06). */
+export function rebaseRefs(node: unknown, baseId: string): unknown {
+  if (Array.isArray(node)) { return node.map(item => rebaseRefs(item, baseId)); }
+  if (node === null || typeof node !== 'object') { return node; }
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === '$ref' && typeof value === 'string') {
+      const { uri, fragment } = parseRef(value);
+      out[key] = `${uri ? computeTargetId(uri, baseId) : baseId}${fragment}`;
+    } else {
+      out[key] = rebaseRefs(value, baseId);
+    }
+  }
+  return out;
 }
 
 export class TomlIntellisenseProvider implements vscode.CompletionItemProvider, vscode.HoverProvider {
   constructor(private readonly cache: SchemaCache) {}
 
-  private lastLoad: CachedLoad | undefined;
+  private readonly docs = new Map<string, ParsedDoc>();
 
   /** Register both providers for TOML documents (F19-FR-01). */
   static register(cache: SchemaCache): vscode.Disposable[] {
@@ -62,8 +81,14 @@ export class TomlIntellisenseProvider implements vscode.CompletionItemProvider, 
     const ctx = tomlPositionContext(document.getText(), document.offsetAt(position));
 
     if (ctx.mode === 'value') {
+      // F19-FR-04: the completion replaces what has been typed of the value,
+      // an opening quote included, instead of being appended after it.
+      const range = ctx.valueStart !== undefined && ctx.valueStart <= document.offsetAt(position)
+        ? new vscode.Range(document.positionAt(ctx.valueStart), position)
+        : undefined;
       return valueCompletionsAt(loaded.root, ctx, loaded.resolveRef).map(v => {
         const item = new vscode.CompletionItem(v.text, vscode.CompletionItemKind.Value);
+        if (range) { item.range = range; item.filterText = v.text; }
         if (v.description) { item.documentation = new vscode.MarkdownString(v.description); }
         return item;
       });
@@ -71,6 +96,9 @@ export class TomlIntellisenseProvider implements vscode.CompletionItemProvider, 
 
     return keyCompletionsAt(loaded.root, ctx, loaded.resolveRef).map(k => {
       const item = new vscode.CompletionItem(k.name, vscode.CompletionItemKind.Field);
+      // F19-FR-03: a key that is not a bare key is inserted quoted.
+      const key = renderTomlKey(k.name);
+      if (key !== k.name) { item.insertText = key; }
       item.detail = k.required ? `${k.typeLabel} (required)` : k.typeLabel;
       if (k.description) { item.documentation = new vscode.MarkdownString(k.description); }
       // F19-FR-05: required properties sort before optional ones.
@@ -96,41 +124,53 @@ export class TomlIntellisenseProvider implements vscode.CompletionItemProvider, 
   // ── Schema loading (F19-FR-01/02) ────────────────────────────────────────
 
   private loadSchema(document: vscode.TextDocument): LoadedSchema | undefined {
-    const key = document.uri.toString();
-    if (this.lastLoad && this.lastLoad.docUri === key && this.lastLoad.docVersion === document.version) {
-      return this.lastLoad.loaded;
-    }
-    const loaded = this.loadSchemaUncached(document);
-    this.lastLoad = { docUri: key, docVersion: document.version, loaded };
-    return loaded;
-  }
-
-  private loadSchemaUncached(document: vscode.TextDocument): LoadedSchema | undefined {
     const ref = extractInlineSchemaUrl(document);
     if (!ref) { return undefined; }
 
     const schemaPath = computeTargetId(ref, document.uri.fsPath);
-    const text = this.readCacheOrDisk(schemaPath);
-    if (text === undefined) { return undefined; }
-    const root = parseSchemaText(text, languageForSchemaSource(schemaPath));
+    const root = this.parsedDoc(schemaPath);
     if (root === undefined) { return undefined; }
 
     // F19-FR-06: `$ref`s resolve with F13 semantics — local pointer within
     // the schema, relative file next to the schema, cached remote — with all
     // reads best-effort and no network (F19-NFR-02). computeTargetId is the
     // same target-id logic F14's bundler and the F16 sample-data resolver use.
+    // Another document's own refs were rebased to absolute ids when it was
+    // loaded, so they resolve in that document.
     const resolveRef: RefResolver = (r: string): unknown => {
       const { uri, fragment } = parseRef(r);
       const segments = parseJsonPointer(fragment);
       const kind = refKind(r);
       if (kind === 'local') { return resolvePointer(root, segments); }
       const targetId = kind === 'remote' ? (uri || r) : computeTargetId(uri, schemaPath);
-      const targetText = this.readCacheOrDisk(targetId);
-      if (targetText === undefined) { return undefined; }
-      return resolvePointer(parseSchemaText(targetText, languageForSchemaSource(targetId)), segments);
+      const target = targetId === schemaPath ? root : this.parsedDoc(targetId);
+      return target === undefined ? undefined : resolvePointer(target, segments);
     };
 
     return { root, resolveRef };
+  }
+
+  /** The parsed document at `id`, read again only when it changed: the
+   *  modification time of the file (a local schema, or a remote schema's F08
+   *  cache entry) is checked, not its contents re-read on every keystroke. */
+  private parsedDoc(id: string): unknown {
+    const remote = SchemaAuthManager.isRemoteUrl(id);
+    const file = remote ? this.cache.getCachedPath(id) : id;
+    if (!file) { return undefined; }
+    let stamp: number;
+    try {
+      stamp = fs.statSync(file).mtimeMs;
+    } catch {
+      return undefined;
+    }
+    const known = this.docs.get(id);
+    if (known && known.stamp === stamp) { return known.value; }
+    const text = this.readCacheOrDisk(id);
+    if (text === undefined) { return undefined; }
+    const parsed = parseSchemaText(text, languageForSchemaSource(id));
+    const value = parsed === undefined ? undefined : rebaseRefs(parsed, id);
+    this.docs.set(id, { stamp, value });
+    return value;
   }
 
   /** Local schemas read from disk; remote schemas from the F08 cache only —
