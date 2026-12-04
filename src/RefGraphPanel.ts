@@ -23,8 +23,9 @@ import {
   type RefGraph,
 } from './refGraph';
 
-/** One graph panel per schema file. */
-const graphPanels = new Map<string, vscode.WebviewPanel>();
+/** One graph panel per schema file, and whether the graph it shows has its
+ *  external references resolved (updated each time the command runs). */
+const graphPanels = new Map<string, { panel: vscode.WebviewPanel; resolvedExternals: boolean }>();
 
 /** Register the $ref graph command (F24-FR-01). */
 export function registerRefGraph(context: vscode.ExtensionContext, auth: SchemaAuthManager, cache: SchemaCache): void {
@@ -71,8 +72,9 @@ async function openRefGraph(context: vscode.ExtensionContext, auth: SchemaAuthMa
   const key = doc.uri.toString();
   const existing = graphPanels.get(key);
   if (existing) {
-    existing.webview.html = buildGraphPage(graph, title);
-    existing.reveal();
+    existing.resolvedExternals = resolvedExternals;
+    existing.panel.webview.html = buildGraphPage(graph, title);
+    existing.panel.reveal();
     return;
   }
   // Script-free and cheap to rebuild, so nothing is retained while hidden.
@@ -83,7 +85,8 @@ async function openRefGraph(context: vscode.ExtensionContext, auth: SchemaAuthMa
     { enableScripts: false },
   );
   panel.webview.html = buildGraphPage(graph, title);
-  graphPanels.set(key, panel);
+  const entry = { panel, resolvedExternals };
+  graphPanels.set(key, entry);
 
   // F24-FR-15: follow the schema as it is saved — locally only; external
   // references are never re-resolved without asking again.
@@ -91,7 +94,7 @@ async function openRefGraph(context: vscode.ExtensionContext, auth: SchemaAuthMa
     if (saved.uri.toString() !== key) { return; }
     const updated = parseSchemaText(saved.getText(), saved.languageId);
     if (updated === undefined) { return; }
-    const note = resolvedExternals
+    const note = entry.resolvedExternals
       ? 'Updated on save without re-resolving external references — run the command again to resolve them.'
       : undefined;
     panel.webview.html = buildGraphPage(buildRefGraph(updated), title, note);
