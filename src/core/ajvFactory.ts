@@ -10,6 +10,7 @@
 // the matching dialect.
 
 import { migrateSchema } from './draftMigration';
+import { createHash } from 'crypto';
 
 export type SchemaDraft = '2020-12' | '2019-09' | 'draft-07' | 'draft-06' | 'draft-04';
 
@@ -210,11 +211,14 @@ const validators = new Map<string, ReturnType<AjvInstance['compile']>>();
  * are tagged (and an object that merely looks like a tag is wrapped) so
  * that, say, a YAML `.inf` and a `null` never share a key;
  * anything else unserialisable (a cycle) yields no key, and is not cached.
+ * The key kept is a SHA-256 digest of that serialisation, so a cache of large
+ * schemas holds 64-character keys rather than a copy of each schema.
  */
 function validatorKey(schema: unknown, ajvOpts: object, opts: CompileOptions): string | undefined {
   const externals = [...(opts.externals ?? [])].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  let serialised: string;
   try {
-    return JSON.stringify([ajvOpts, opts.baseUri ?? null, schema, externals], function (this: unknown, key: string, value: unknown) {
+    serialised = JSON.stringify([ajvOpts, opts.baseUri ?? null, schema, externals], function (this: unknown, key: string, value: unknown) {
       const raw: unknown = (this as Record<string, unknown>)[key];
       if (raw instanceof Date) { return { '\u0000date': value }; }
       if (typeof raw === 'bigint') { return { '\u0000bigint': raw.toString() }; }
@@ -232,6 +236,7 @@ function validatorKey(schema: unknown, ajvOpts: object, opts: CompileOptions): s
   } catch {
     return undefined;
   }
+  return createHash('sha256').update(serialised).digest('hex');
 }
 
 /**
