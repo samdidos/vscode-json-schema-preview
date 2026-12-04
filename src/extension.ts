@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
+import { isJsonSchemaFile } from './schemaDocuments';
 import {
-  isJsonSchemaFile,
   openJsonSchema,
   openJsonSchemaFiles,
   previewJsonSchema,
@@ -12,11 +12,8 @@ import {
 } from './PreviewWebPanel';
 import { openConfigFile, configurePreview } from './ConfigWebPanel';
 import { openSchemaEditor } from './SchemaEditorPanel';
-import {
-  SchemaBindingManager,
-  findBoundSchemaPath,
-  extractInlineSchemaUrl,
-} from './SchemaBindingManager';
+import { SchemaBindingManager } from './SchemaBindingManager';
+import { findBoundSchemaPath, extractInlineSchemaUrl } from './bindingLookup';
 import { validateCurrentFile, validationDiagnostics } from './ValidationManager';
 import { ValidationFixProvider } from './ValidationFixProvider';
 import { CatalogSuggestionProvider } from './CatalogSuggestionProvider';
@@ -30,7 +27,8 @@ import { SchemaRefCompletionProvider } from './SchemaRefCompletionProvider';
 import { TomlIntellisenseProvider } from './TomlIntellisenseProvider';
 import { SchemaLintManager } from './SchemaLintManager';
 import { SchemaCatalogManager } from './SchemaCatalogManager';
-import { bundleSchemaCommand, computeTargetId } from './SchemaBundleCommand';
+import { bundleSchemaCommand } from './SchemaBundleCommand';
+import { computeTargetId } from './refTargets';
 import { generateTypesCommand } from './GenerateTypesCommand';
 import { registerSchemaDiff } from './SchemaDiffCommand';
 import { registerWorkspaceValidation } from './WorkspaceValidateCommand';

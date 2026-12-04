@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import * as YAML from 'yaml';
 import { migrateSchema, type MigrationResult, type TargetDraft } from './draftMigration';
 import { parseSchemaText } from './schemaPointer';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { isYaml } from './languages';
 
 interface DraftPick extends vscode.QuickPickItem { id: TargetDraft; }

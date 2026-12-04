@@ -9,7 +9,7 @@ import { diffSchemas, renderReport, summaryLine } from './schemaDiff';
 import { compatibilityVerdict, verdictVerb } from './schemaCompat';
 import { getAiEnabled } from './settings';
 import { parseSchemaText } from './schemaPointer';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { SchemaAuthManager, AuthRequiredError } from './SchemaAuthManager';
 import { getRemoteFetchTimeoutMs } from './settings';
 

@@ -6,7 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { refCandidates, refCompletionContext } from './refCompletion';
 import { parseRef, parseSchemaText, refKind } from './schemaPointer';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { languageForSchemaSource } from './languages';
 import { isSchemaFileCandidate } from './workspaceValidation';
 

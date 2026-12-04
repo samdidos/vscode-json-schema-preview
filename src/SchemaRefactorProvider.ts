@@ -11,7 +11,7 @@ import {
   unusedDefinitions, removeUnusedDefinitions, definitionAt, definitionKeySpan,
   type RefactorResult, type TextEditOp,
 } from './schemaRefactor';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { JSON_LANGS } from './languages';
 
 /** JSON/JSONC only (F30's Out of Scope). */

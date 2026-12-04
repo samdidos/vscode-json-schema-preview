@@ -4,12 +4,12 @@
 // via E2E. F24-FR-02: locked-down CSP, no scripts, no remote resources.
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { parseSchemaText } from './schemaPointer';
 import { sanitizeHtml, THEME_CSS } from './webviewUtils';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
-import { makeResolver, trackProgress } from './SchemaBundleCommand';
+import { makeResolver, trackProgress } from './schemaResolver';
 import { getRefGraphMaxDepth } from './settings';
 import {
   buildRefGraph,

@@ -9,12 +9,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { bundleSchema } from './schemaBundler';
 import { parseSchemaText } from './schemaPointer';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { languageForSchemaSource } from './languages';
 import { SchemaAuthManager, AuthRequiredError } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
 import { getRemoteFetchTimeoutMs } from './settings';
-import { makeResolver, trackProgress } from './SchemaBundleCommand';
+import { makeResolver, trackProgress } from './schemaResolver';
 import {
   generateCodeFiles,
   concatenateGeneratedFiles,

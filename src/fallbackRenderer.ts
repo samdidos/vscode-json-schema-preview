@@ -6,7 +6,9 @@
 // This module is intentionally self-contained and never throws on malformed
 // input — a preview should degrade gracefully, not crash.
 
-import { sanitizeHtml, THEME_CSS } from './webviewUtils';
+import { THEME_CSS } from './webviewUtils';
+import { sanitizeHtml } from './markup';
+import { describeType } from './schemaTypeLabel';
 
 type Sub = Record<string, unknown>;
 
@@ -51,21 +53,6 @@ function escapeAttr(v: string): string {
 
 function asObject(v: unknown): Sub | undefined {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Sub) : undefined;
-}
-
-/** Human-readable type label for a subschema. Never throws. */
-export function describeType(sub: unknown): string {
-  const o = asObject(sub);
-  if (!o) {return 'any';}
-  if (typeof o.$ref === 'string') {return `$ref: ${o.$ref}`;}
-  if (Array.isArray(o.type)) {return o.type.map(String).join(' | ');}
-  if (typeof o.type === 'string') {
-    if (o.type === 'array' && asObject(o.items)) {return `array<${describeType(o.items)}>`;}
-    return o.type;
-  }
-  if (Array.isArray(o.enum)) {return 'enum';}
-  if (asObject(o.properties)) {return 'object';}
-  return 'any';
 }
 
 /** Renders the `properties` of a schema as a table, recursing one level into

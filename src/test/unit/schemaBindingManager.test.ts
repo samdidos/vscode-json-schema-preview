@@ -5,13 +5,8 @@ import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 import { setConfig, getStoredConfig, statusBarItem } from '../mocks/vscode';
 
-const {
-  SchemaBindingManager,
-  INLINE_SCOPE,
-  normalise,
-  matchesFile,
-  dropPattern,
-} = require('../../SchemaBindingManager');
+const { SchemaBindingManager, INLINE_SCOPE } = require('../../SchemaBindingManager');
+const { normalise, matchesFile, dropPattern } = require('../../bindingPatterns');
 
 // ─── URL token stripping — integration via bindToCurrentFile ─────────────────
 

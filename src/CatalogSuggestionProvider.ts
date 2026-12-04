@@ -4,7 +4,7 @@
 // choosing a scope there.
 import * as vscode from 'vscode';
 import { suggestedEntries, type CatalogEntry } from './schemaCatalog';
-import { extractInlineSchemaUrl, findBoundSchemaPath } from './SchemaBindingManager';
+import { extractInlineSchemaUrl, findBoundSchemaPath } from './bindingLookup';
 import { isSupported } from './languages';
 
 /** The slice of SchemaCatalogManager this provider needs: cache only, no fetch. */

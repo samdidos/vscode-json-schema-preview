@@ -10,7 +10,7 @@ import * as vscode from 'vscode';
 import { diffSchemas, summarise } from './schemaDiff';
 import { compatibilityVerdict } from './schemaCompat';
 import { parseSchemaText } from './schemaPointer';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { languageForSchemaSource } from './languages';
 import { getCompatCodeLensEnabled } from './settings';
 import { ALL_LANGS } from './languages';

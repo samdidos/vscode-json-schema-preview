@@ -14,11 +14,11 @@ import {
   hoverMarkdownAt,
   type RefResolver,
 } from './tomlIntellisense';
-import { extractInlineSchemaUrl } from './SchemaBindingManager';
+import { extractInlineSchemaUrl } from './bindingLookup';
 import { parseSchemaText, parseRef, refKind, parseJsonPointer, resolvePointer } from './schemaPointer';
 import { SchemaCache } from './SchemaCache';
 import { SchemaAuthManager } from './SchemaAuthManager';
-import { computeTargetId } from './SchemaBundleCommand';
+import { computeTargetId } from './refTargets';
 import { languageForSchemaSource } from './languages';
 import { renderTomlKey } from './dataFixToml';
 

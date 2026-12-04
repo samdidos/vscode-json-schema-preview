@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { confirm } from './notify';
 import { HttpError } from './reliability';
+import { isRemoteUrl } from './refTargets';
 
 type CredentialType = 'bearer' | 'basic';
 
@@ -41,7 +42,7 @@ export class SchemaAuthManager {
   // ── Static URL utilities ──────────────────────────────────────────────────
 
   static isRemoteUrl(url: string): boolean {
-    return url.startsWith('http://') || url.startsWith('https://');
+    return isRemoteUrl(url);
   }
 
   static isGitHubUrl(url: string): boolean {

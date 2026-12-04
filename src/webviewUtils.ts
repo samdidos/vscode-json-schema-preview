@@ -2,9 +2,8 @@
 
 import * as crypto from 'crypto';
 
-export function sanitizeHtml(str: string): string {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+import { sanitizeHtml } from './markup';
+export { sanitizeHtml };
 
 /**
  * Serialises a value for safe embedding inside an inline `<script>` block.

@@ -5,7 +5,7 @@
 
 import { parseTree, findNodeAtOffset, findNodeAtLocation, getNodePath, type Node } from 'jsonc-parser';
 import { parseDocument, visit, isScalar, isMap, isSeq } from 'yaml';
-import { describeType } from './fallbackRenderer';
+import { describeType } from './schemaTypeLabel';
 import { isYaml, stripJsoncComments } from './languages';
 
 /** Generic object type guard (excludes arrays and null), shared by F14/F15

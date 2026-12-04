@@ -4,9 +4,9 @@
 import * as vscode from 'vscode';
 import { lintSchema, type LintFinding, type Sev } from './schemaLinter';
 import { getLintEnabled, getLintRuleSeverities } from './settings';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { isSupported } from './languages';
-import { computeJsonSchemaInsertEdits, computeYamlSchemaUpsertEdit } from './SchemaBindingManager';
+import { computeJsonSchemaInsertEdits, computeYamlSchemaUpsertEdit } from './inlineBindingEdits';
 
 const SOURCE = 'json-schema-lint';
 const DEBOUNCE_MS = 400;

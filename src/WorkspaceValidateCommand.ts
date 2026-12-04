@@ -21,9 +21,9 @@ import {
   type ValidationIssue,
   type RunMeta,
 } from './workspaceValidation';
-import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './SchemaBindingManager';
+import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './bindingLookup';
 import { lintSchema } from './schemaLinter';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { parseTestSuite, runTestSuite, isSuitePath } from './schemaTests';
 import { resolveWithin, outsideRootMessage } from './pathSafety';
 import { positionAt } from './SchemaRefProvider';

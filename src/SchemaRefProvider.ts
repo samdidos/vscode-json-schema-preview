@@ -18,12 +18,12 @@ import {
   type SchemaAst,
   type RefHit,
 } from './schemaPointer';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
 import { languageForSchemaSource } from './languages';
 import { getSchemaDetection } from './settings';
-import { extractInlineSchemaReference, resolveLocalSchemaPath } from './SchemaBindingManager';
+import { extractInlineSchemaReference, resolveLocalSchemaPath } from './bindingLookup';
 
 const SELECTOR: vscode.DocumentSelector = [
   { language: 'json' },

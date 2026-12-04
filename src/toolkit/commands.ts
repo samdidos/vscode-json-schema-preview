@@ -20,7 +20,8 @@ import { languageForSchemaSource } from '../languages';
 import { lintSchema } from '../schemaLinter';
 import { diffSchemas, summarise, renderReport } from '../schemaDiff';
 import { compatibilityVerdict, verdictExitCode, renderCompatReport } from '../schemaCompat';
-import { bundleSchema, dereferenceSchema, type ResolvedDoc } from '../schemaBundler';
+import { bundleSchema, dereferenceSchema, type DocResolver, type ResolvedDoc } from '../schemaBundler';
+import { createRefResolver, isRemoteUrl } from '../refTargets';
 import { migrateSchema, META_SCHEMA, type TargetDraft } from '../draftMigration';
 import { generateAndValidate } from '../sampleDataGenerator';
 import { computeCoverage, renderCoverageReport } from '../schemaCoverage';
@@ -48,7 +49,7 @@ interface Output {
 
 // ── Shared file loading ──────────────────────────────────────────────────────
 
-const isRemote = (s: string): boolean => /^https?:\/\//.test(s);
+const isRemote = isRemoteUrl;
 
 /** Reads an external `$ref` target for the validator (F03-FR-19): a `file:`
  *  URI from disk, an `http(s)` one over the network. */
@@ -251,31 +252,14 @@ export async function bundle(request: BundleRequest, io: ToolkitIO): Promise<Com
   return out(`${JSON.stringify(bundled.schema, null, 2)}\n`);
 }
 
-/** A filesystem/HTTP `$ref` resolver over the injected IO (mirrors the
- *  extension's resolver, minus auth/cache). Reads relative/absolute refs from
- *  disk and fetches remote ones; caches each resolved document by its id. The
- *  root document's own relative refs resolve against `rootAbs` (the bundler
- *  seeds the root walk with an empty baseId). */
-function makeResolver(io: ToolkitIO, rootAbs: string) {
-  const cache = new Map<string, Promise<ResolvedDoc>>();
-  const load = async (id: string): Promise<ResolvedDoc> => {
+/** A filesystem/HTTP `$ref` resolver over the injected IO (the editor's
+ *  resolver minus auth/cache): reads relative/absolute refs from disk and
+ *  fetches remote ones, each target once per run (`createRefResolver`). */
+function makeResolver(io: ToolkitIO, rootAbs: string): DocResolver {
+  return createRefResolver(rootAbs, async (id: string): Promise<ResolvedDoc> => {
     const text = isRemote(id) ? await io.fetchText(id) : io.readFile(id);
     return { id, schema: parseSchemaText(text, languageForSchemaSource(id)) ?? {} };
-  };
-  return (uri: string, baseId: string): Promise<ResolvedDoc> => {
-    const base = baseId || rootAbs;
-    let id: string;
-    if (isRemote(uri)) { id = uri; }
-    else if (isRemote(base)) { id = new URL(uri, base).toString(); }
-    else { id = path.resolve(path.dirname(base), uri); }
-    let pending = cache.get(id);
-    if (!pending) {
-      pending = load(id);
-      cache.set(id, pending);
-      pending.catch(() => cache.delete(id));
-    }
-    return pending;
-  };
+  });
 }
 
 // ── migrate (F27-FR-08) ──────────────────────────────────────────────────────

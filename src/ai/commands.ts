@@ -4,7 +4,7 @@
 // extraction and no verification logic lives here.
 
 import * as vscode from 'vscode';
-import { isJsonSchemaFile } from '../PreviewWebPanel';
+import { isJsonSchemaFile } from '../schemaDocuments';
 import { getAiMaxAttempts } from '../settings';
 import { acquireModel, reportRefusal, isFatalRequestError, type ModelAccess } from './model';
 import {

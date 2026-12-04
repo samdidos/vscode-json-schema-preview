@@ -19,7 +19,9 @@
     "F01-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/PreviewWebPanel.ts",
+        "src/schemaDetection.ts",
+        "src/schemaDocuments.ts"
       ],
       "note": "isJsonSchemaFile() requires the $schema value's URL hostname to be exactly json-schema.org (parsed via the URL constructor, not a substring/includes check — CodeQL js/incomplete-url-substring-sanitization), so an inline-bound data file (F10) isn't misclassified as a schema; unit-tested"
     },
@@ -623,7 +625,8 @@
     "F04-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/bindingLookup.ts"
       ],
       "note": "findBoundSchemaPath resolves scoped to doc.uri and unions Global/Workspace/WorkspaceFolder, matching both folder-relative and workspace-prefixed path forms"
     },
@@ -1282,14 +1285,16 @@
     "F10-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/bindingLookup.ts"
       ],
       "note": "Inline  binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate); relative path only when the schema shares the data file's workspace folder, absolute + portability warning otherwise (incl. multi-root cross-folder picks)."
     },
     "F10-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
@@ -1310,21 +1315,24 @@
     "F10-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
@@ -1359,7 +1367,8 @@
     "F10-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
@@ -1367,7 +1376,8 @@
       "status": "implemented",
       "impl": [
         "src/SchemaBindingManager.ts",
-        "src/inlineSchema.ts"
+        "src/inlineSchema.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "YAML/TOML inline write and remove refuse files with syntax errors instead of editing a partly parsed document."
     },
@@ -1493,14 +1503,16 @@
     "F11-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "computeTomlSchemaUpsertEdit escapes the ref via escapeTomlBasicString and restricts existing-key detection to tomlRootTableText()"
     },
     "F11-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/inlineBindingEdits.ts"
       ],
       "note": "computeTomlSchemaRemoveEdit restricts removal to tomlRootTableText()"
     },
@@ -1752,7 +1764,8 @@
       "impl": [
         "src/inlineSchema.ts",
         "src/SchemaBindingManager.ts",
-        "src/SchemaRefProvider.ts"
+        "src/SchemaRefProvider.ts",
+        "src/bindingLookup.ts"
       ],
       "note": ""
     },
@@ -1822,7 +1835,8 @@
       "status": "implemented",
       "impl": [
         "src/inlineSchema.ts",
-        "src/SchemaBindingManager.ts"
+        "src/SchemaBindingManager.ts",
+        "src/bindingLookup.ts"
       ],
       "note": ""
     },
@@ -1852,7 +1866,9 @@
     "F14-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBundleCommand.ts"
+        "src/SchemaBundleCommand.ts",
+        "src/schemaResolver.ts",
+        "src/refTargets.ts"
       ],
       "note": "makeResolver: relative reads from disk; remote prefers cache then auth.fetchText"
     },
@@ -4493,7 +4509,8 @@
     "F34-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/PreviewWebPanel.ts",
+        "src/schemaDetection.ts"
       ],
       "note": "name + structural detection, with the inline-binding rule keeping precedence; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4502,7 +4519,8 @@
     "F34-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/PreviewWebPanel.ts",
+        "src/schemaDetection.ts"
       ],
       "note": "name + structural detection, with the inline-binding rule keeping precedence; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4522,7 +4540,9 @@
       "impl": [
         "src/settings.ts",
         "src/PreviewWebPanel.ts",
-        "package.json"
+        "package.json",
+        "src/schemaDetection.ts",
+        "src/schemaDocuments.ts"
       ],
       "note": "",
       "specifiedAt": "2026-09-09",

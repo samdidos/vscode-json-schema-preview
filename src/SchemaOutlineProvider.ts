@@ -4,7 +4,7 @@
 
 import * as vscode from 'vscode';
 import { buildOutline, type OutlineKind, type OutlineNode } from './schemaOutline';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { ALL_LANGS } from './languages';
 
 /** F31-FR-08 — schema types onto the editor's symbol icons. */

@@ -2,8 +2,9 @@ import * as assert from 'assert';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
+const { isJsonSchemaFile } = require('../../schemaDocuments');
 const {
-  isJsonSchemaFile, findConfigFile, CONFIG_FILENAME, getSettingsConfig, resolveConfigSource,
+  findConfigFile, CONFIG_FILENAME, getSettingsConfig, resolveConfigSource,
   syncPreviewScroll, scheduleSyncPreviewScroll, syncEditorFromPreview, openJsonSchemaFiles,
   lastSyncAction,
 } = require('../../PreviewWebPanel');

@@ -3,7 +3,7 @@ import * as vscode from '../mocks/vscode';
 
 const { SchemaAuthManager, AuthRequiredError } = require('../../SchemaAuthManager');
 const { extractSchemaUrlFromLine }             = require('../../SchemaAuthCodeActionProvider');
-const { extractInlineSchemaUrl }               = require('../../SchemaBindingManager');
+const { extractInlineSchemaUrl } = require('../../bindingLookup');
 
 // ─── SchemaAuthManager static utilities ───────────────────────────────────────
 

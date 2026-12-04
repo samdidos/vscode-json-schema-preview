@@ -13,7 +13,7 @@ import {
   type SchemaProperty, type UndeclaredProperty,
 } from './schemaCoverage';
 import { parseSchemaText, parseJsonPointer, locatePointerTarget } from './schemaPointer';
-import { findBoundSchemaPath, extractInlineSchemaUrl } from './SchemaBindingManager';
+import { findBoundSchemaPath, extractInlineSchemaUrl } from './bindingLookup';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
 import { isSupported, languageForSchemaSource } from './languages';

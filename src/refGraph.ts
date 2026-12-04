@@ -6,7 +6,7 @@
 // part and lives in RefGraphPanel.
 
 import { isObject, parseJsonPointer, resolvePointer, refKind, parseRef } from './schemaPointer';
-import { sanitizeHtml } from './webviewUtils';
+import { sanitizeHtml } from './markup';
 import type { DocResolver } from './schemaBundler';
 
 type RefNodeKind = 'root' | 'definition' | 'relative' | 'remote' | 'unresolved' | 'error';
@@ -468,7 +468,7 @@ function authUrlOf(e: unknown): string | undefined {
 }
 
 /** True for the cancellation sentinel a `DocResolver` wrapped with a
- *  cancellation token throws (matches `SchemaBundleCommand.trackProgress`'s
+ *  cancellation token throws (matches `schemaResolver.trackProgress`'s
  *  `{ name: 'Canceled', message: 'Canceled' }`). Cancellation must abort the
  *  whole expansion, unlike an ordinary per-document fetch failure (F24-FR-12). */
 function isCanceled(e: unknown): boolean {

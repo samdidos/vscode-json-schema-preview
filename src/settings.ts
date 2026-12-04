@@ -191,7 +191,8 @@ export function getCompatCodeLensEnabled(): boolean {
 
 // ── Schema detection (F34-FR-13) ─────────────────────────────────────────────
 
-export type SchemaDetection = 'auto' | 'filename' | 'strict';
+import type { SchemaDetection } from './schemaDetection';
+export type { SchemaDetection };
 
 /**
  * How far beyond a meta-`$schema` declaration detection is allowed to infer

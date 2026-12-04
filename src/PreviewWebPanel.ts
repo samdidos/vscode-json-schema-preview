@@ -4,11 +4,12 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as YAML from 'yaml';
 import { getPythonInterpreter, ensureInstalled, run } from './python';
-import { getRenderTimeoutMs, getPreviewRenderer, getSyncScrollEnabled, getSchemaDetection } from './settings';
-import { computeAnchorCandidates, locateAnchorSegments, isMetaSchemaUri } from './schemaPointer';
+import { getRenderTimeoutMs, getPreviewRenderer, getSyncScrollEnabled } from './settings';
+import { isYaml, stripJsoncComments } from './languages';
+import { isJsonSchemaFile } from './schemaDocuments';
+import { computeAnchorCandidates, locateAnchorSegments } from './schemaPointer';
 import { secureGeneratedHtml, absolutizeRelativeRefs, withTempDir } from './previewHtml';
 import { renderSchemaHtml, isToolingUnavailable } from './fallbackRenderer';
-import { isYaml, stripJsoncComments } from './languages';
 import { loadingPage, errorPage as renderErrorPage, sanitizeHtml, getNonce, THEME_CSS } from './webviewUtils';
 
 /** Each preview's last scroll position, restored after a re-render (by schema path). */
@@ -25,104 +26,6 @@ export function previewJsonSchema(context: vscode.ExtensionContext) {
       await openJsonSchema(context, uri);
     }
   };
-}
-
-// F01-FR-02 — a `$schema` key alone isn't enough: a data file bound via
-// inline `$schema` (F10) also carries that key, pointing *at* a schema
-// rather than declaring itself to be one. Only a value naming an official
-// JSON Schema meta-schema means "this document is itself a schema" — the same
-// rule workspace validation and the CLI use (`isMetaSchemaUri`).
-const isJsonSchemaMetaRef = isMetaSchemaUri;
-
-// F34-FR-10 — conventional schema file names. A new `order.schema.json` is a
-// schema the moment it exists, which is exactly when the "insert $schema" fix
-// (F17) is most useful — so detection must not wait for the `$schema` line it
-// is meant to add.
-// Matched against the base name alone. Testing the whole path with a
-// `[^/]+\.schema\.` pattern is ambiguous — `[^/]` also matches `.`, so a path
-// of many dotted segments makes the engine try every split.
-const SCHEMA_BASENAMES = new Set(['schema.json', 'schema.yaml', 'schema.yml']);
-const SCHEMA_SUFFIX_RE = /\.schema\.(json|ya?ml)$/i;
-
-export function looksLikeSchemaFileName(fsPathOrUri: string): boolean {
-  const base = fsPathOrUri.replace(/\\/g, '/').split('/').pop() ?? '';
-  return SCHEMA_BASENAMES.has(base.toLowerCase()) || SCHEMA_SUFFIX_RE.test(base);
-}
-
-/**
- * F34-FR-10 — structural heuristic for a schema with no `$schema` line: a root
- * object that declares a definitions container alongside `properties`, or
- * `properties` alongside `type: "object"`. Deliberately narrow: a bare
- * `properties` key is common in ordinary config data.
- */
-export function hasSchemaShape(root: unknown): boolean {
-  if (!root || typeof root !== 'object' || Array.isArray(root)) { return false; }
-  const value = root as Record<string, unknown>;
-  const props = value.properties;
-  if (!props || typeof props !== 'object' || Array.isArray(props)) { return false; }
-  const hasDefs = ['$defs', 'definitions'].some(
-    key => !!value[key] && typeof value[key] === 'object' && !Array.isArray(value[key]),
-  );
-  return hasDefs || value.type === 'object';
-}
-
-/** Top-level YAML keys, for the shape heuristic without a full parse. */
-function yamlTopLevelKeys(text: string): Set<string> {
-  const keys = new Set<string>();
-  for (const line of text.split('\n')) {
-    const match = /^([$A-Za-z_][\w$-]*):/.exec(line);
-    if (match) { keys.add(match[1]); }
-  }
-  return keys;
-}
-
-export function isJsonSchemaFile(document?: vscode.TextDocument) {
-  if (!document) {
-    return false;
-  }
-  // F34-FR-13 — how far past a meta-`$schema` declaration we are allowed to
-  // infer. Both heuristics can take a working affordance away from a data file
-  // that merely looks schema-shaped, so each is separately switchable; the
-  // declaration itself is honoured at every level.
-  const detection = getSchemaDetection();
-  const byName = detection !== 'strict';
-  const byShape = detection === 'auto';
-  if (document.languageId === 'json' || document.languageId === 'jsonc') {
-    let json: unknown;
-    try {
-      const text = document.languageId === 'jsonc'
-        ? stripJsoncComments(document.getText())
-        : document.getText();
-      json = JSON.parse(text);
-    } catch {
-      // Unparsable: fall back to the file name so a schema being typed keeps
-      // its toolbar between valid states.
-      return byName && looksLikeSchemaFileName(document.uri?.path ?? '');
-    }
-    const declared = (json as Record<string, unknown> | null)?.$schema;
-    // F34-FR-11 — a `$schema` pointing at anything but the meta-schema means
-    // this document is *bound to* a schema (F10), so it is data whatever its
-    // name or shape. The declaration always wins over the two heuristics, and
-    // is honoured at every detection level (F34-FR-13).
-    if (declared !== undefined) { return isJsonSchemaMetaRef(declared); }
-    return (byName && looksLikeSchemaFileName(document.uri?.path ?? ''))
-      || (byShape && hasSchemaShape(json));
-  }
-  if (isYaml(document.languageId)) {
-    const text = document.getText();
-    // No `\s*` before the capture: it overlapped `.+` and backtracked
-    // (Sonar S8786); the captured value is trimmed below instead.
-    const match = /^\$schema:(.+)$/m.exec(text);
-    if (match) {
-      return isJsonSchemaMetaRef(match[1].trim().replace(/^["']|["']$/g, ''));
-    }
-    if (byName && looksLikeSchemaFileName(document.uri?.path ?? '')) { return true; }
-    if (!byShape) { return false; }
-    const keys = yamlTopLevelKeys(text);
-    return keys.has('properties') && (keys.has('$defs') || keys.has('definitions') || /^type:\s*["']?object/m.test(text));
-  }
-  // jsonl files are always data, never schemas
-  return false;
 }
 
 export function disposeAllPanels(): void {

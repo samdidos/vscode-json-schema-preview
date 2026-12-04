@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as jsonc from 'jsonc-parser';
 import { CONFIG_FILENAME, findConfigFile } from './PreviewWebPanel';
-import { pickInspectValue } from './SchemaBindingManager';
+import { pickInspectValue } from './bindingLookup';
 
 const CONFIG_SCHEMA_URL =
   'https://raw.githubusercontent.com/coveooss/json-schema-for-humans/main/config_schema.json';

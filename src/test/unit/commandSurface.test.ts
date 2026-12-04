@@ -3,9 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscodeMock from '../mocks/vscode';
 
-const {
-  isJsonSchemaFile, looksLikeSchemaFileName, hasSchemaShape,
-} = require('../../PreviewWebPanel');
+const { isJsonSchemaFile } = require('../../schemaDocuments');
+const { looksLikeSchemaFileName, hasSchemaShape } = require('../../schemaDetection');
 const { getValidateOnSave, getSchemaDetection } = require('../../settings');
 const { AGENT_TOOLS } = require('../../agentTools');
 

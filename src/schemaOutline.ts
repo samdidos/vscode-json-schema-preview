@@ -7,7 +7,7 @@
 // and YAML into one shape, so this module works for both without a second parser.
 
 import { buildSchemaTree, type TreeNode } from './schemaLinter';
-import { describeType } from './fallbackRenderer';
+import { describeType } from './schemaTypeLabel';
 import type { SourceSpan } from './schemaPointer';
 
 /** Symbol kinds the provider maps onto `vscode.SymbolKind` (F31-FR-08). */

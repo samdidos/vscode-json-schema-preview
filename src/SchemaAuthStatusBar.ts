@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { SchemaAuthManager } from './SchemaAuthManager';
-import { findBoundSchemaPath } from './SchemaBindingManager';
-import { extractInlineSchemaUrl } from './SchemaBindingManager';
+import { findBoundSchemaPath } from './bindingLookup';
+import { extractInlineSchemaUrl } from './bindingLookup';
 
 export class SchemaAuthStatusBar {
   private readonly item: vscode.StatusBarItem;

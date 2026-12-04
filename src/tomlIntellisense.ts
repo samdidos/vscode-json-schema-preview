@@ -6,7 +6,7 @@
 
 import { parse as parseTomlText } from 'smol-toml';
 import { isObject, escapeMarkdown } from './schemaPointer';
-import { describeType } from './fallbackRenderer';
+import { describeType } from './schemaTypeLabel';
 import { linearRegExp } from './ajvFactory';
 
 /** Resolve a `$ref` string to its target schema, or `undefined` when it

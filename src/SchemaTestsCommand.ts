@@ -15,7 +15,7 @@ import {
 import { parseDataText, languageIdForPath } from './workspaceValidation';
 import { parseSchemaText, locatePointerTarget, parseJsonPointer } from './schemaPointer';
 import { languageForSchemaSource } from './languages';
-import { isJsonSchemaFile } from './PreviewWebPanel';
+import { isJsonSchemaFile } from './schemaDocuments';
 import { resolveWithin, outsideRootMessage, isInsideRoot } from './pathSafety';
 import { loadExternalRefs, fileUri } from './externalRefs';
 import type { CompileOptions } from './ajvFactory';

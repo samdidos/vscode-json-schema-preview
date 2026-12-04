@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import { governingSubschema } from './ai/context';
 import * as fs from 'fs';
 import * as path from 'path';
-import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './SchemaBindingManager';
+import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './bindingLookup';
 import type { NativeSchemaMatch } from './nativeSchema';
 import { isSupported, languageForSchemaSource } from './languages';
 import { parseSchemaText } from './schemaPointer';
