@@ -647,11 +647,12 @@
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-07": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
+        "src/schemaEditorModel.ts",
         "src/SchemaEditorPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "Change computation and text edits unit-tested in schemaEditorModel; the document edit + save is VS Code glue in the c8-excluded panel"
     },
     "F05-FR-08": {
       "status": "manual",
@@ -666,6 +667,34 @@
         "src/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
+    },
+    "F05-FR-10": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaEditorModel.ts"
+      ],
+      "note": "splitForForm/restoreHeld; round trip through json-editor checked in headless Chromium during development",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F05-FR-11": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaEditorModel.ts",
+        "src/SchemaEditorPanel.ts"
+      ],
+      "note": "schemaChanges + applySchemaChanges (jsonc member insertion, YAML Document API); parseEditorSchema accepts JSONC",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F05-FR-12": {
+      "status": "manual",
+      "impl": [
+        "src/SchemaEditorPanel.ts"
+      ],
+      "note": "Webview lifecycle in the c8-excluded panel; verified manually",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F06-FR-01": {
       "status": "implemented",

@@ -29,7 +29,7 @@ Disabled in untrusted workspaces — see [Workspace Trust](/guide/#workspace-tru
 
 **ID:** `jsonschema.edit`
 
-Opens a form-based editor panel for the active schema file. Edit the most common JSON Schema keywords without touching raw JSON. Saving from the form writes back to the source file and the preview reloads automatically.
+Opens a form-based editor panel for the active schema file. Edit the most common JSON Schema keywords without touching raw JSON. Saving from the form edits the source file like typing would — only the keys you changed, so formatting, comments and any unsaved edits in the text editor are kept, and **Undo** reverts it — and the preview reloads automatically. Values the form cannot show (a list of types, numeric enum values, a schema-valued `additionalProperties`, …) are left exactly as they are; the panel says how many.
 
 ![Editing schema keywords through the form editor](/demo-visual-editor.gif)
 

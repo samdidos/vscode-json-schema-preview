@@ -247,7 +247,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     vscode.commands.registerCommand('jsonschema.edit', (uri: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
-      if (target) { openSchemaEditor(context, target); }
+      if (target) { void openSchemaEditor(context, target); }
     }),
 
     vscode.commands.registerCommand('jsonschema.configure',          () => configurePreview()),

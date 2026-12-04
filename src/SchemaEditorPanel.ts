@@ -5,31 +5,62 @@
 import * as vscode from 'vscode';
 import { confirm } from './notify';
 import * as path from 'path';
-import * as fs from 'fs';
-import * as YAML from 'yaml';
 import { JE_PANEL_CSS, getNonce, sanitizeHtml, embedJson } from './webviewUtils';
+import {
+  SCHEMA_META, splitForForm, restoreHeld, schemaChanges, parseEditorSchema, applySchemaChanges,
+  type HeldValue,
+} from './schemaEditorModel';
+
+interface EditorSession {
+  panel: vscode.WebviewPanel;
+  /** The schema the form was last loaded from (or saved as). */
+  loaded: unknown;
+  /** Values the form cannot represent, kept aside untouched (F05-FR-10). */
+  held: HeldValue[];
+  /** Whether the form has edits not yet saved. */
+  dirty: boolean;
+}
 
 // One panel per open schema file
-const panels = new Map<string, vscode.WebviewPanel>();
+const sessions = new Map<string, EditorSession>();
 
-export function openSchemaEditor(context: vscode.ExtensionContext, uri: vscode.Uri) {
+/** The schema as the editor buffer holds it — unsaved changes included (F05-FR-11). */
+async function readSchema(uri: vscode.Uri, isYaml: boolean): Promise<unknown> {
+  const doc = await vscode.workspace.openTextDocument(uri);
+  const { schema, error } = parseEditorSchema(doc.getText(), isYaml);
+  if (error !== undefined) { throw new Error(error); }
+  return schema;
+}
+
+function loadInto(session: EditorSession, schema: unknown): unknown {
+  const { form, held } = splitForForm(schema);
+  session.loaded = schema;
+  session.held = held;
+  session.dirty = false;
+  return form;
+}
+
+export async function openSchemaEditor(context: vscode.ExtensionContext, uri: vscode.Uri): Promise<void> {
   const filePath = uri.fsPath;
-
-  const existing = panels.get(filePath);
-  if (existing) {
-    existing.reveal();
-    return;
-  }
-
   const ext = path.extname(filePath).toLowerCase();
   const isYaml = ext === '.yaml' || ext === '.yml';
 
-  let currentSchema: object = {};
+  let schema: unknown;
   try {
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    currentSchema = isYaml ? (YAML.parse(raw) as object ?? {}) : JSON.parse(raw);
+    schema = await readSchema(uri, isYaml);
   } catch (err) {
     vscode.window.showErrorMessage(`Could not read schema file: ${(err as Error).message}`);
+    return;
+  }
+
+  const existing = sessions.get(filePath);
+  if (existing) {
+    // Reopening shows the file as it is now, unless the form holds unsaved edits.
+    if (!existing.dirty) {
+      const form = loadInto(existing, schema);
+      void existing.panel.webview.postMessage({ type: 'load', form, held: existing.held.length });
+    }
+    existing.panel.reveal();
     return;
   }
 
@@ -44,6 +75,8 @@ export function openSchemaEditor(context: vscode.ExtensionContext, uri: vscode.U
       retainContextWhenHidden: true,
     }
   );
+  const session: EditorSession = { panel, loaded: undefined, held: [], dirty: false };
+  const form = loadInto(session, schema);
 
   const jsonEditorUri = panel.webview.asWebviewUri(
     vscode.Uri.joinPath(context.extensionUri, 'dist', 'jsoneditor.js')
@@ -51,19 +84,19 @@ export function openSchemaEditor(context: vscode.ExtensionContext, uri: vscode.U
 
   panel.webview.html = buildEditorPage(
     jsonEditorUri,
-    currentSchema,
+    form,
+    session.held.length,
     path.basename(filePath),
     panel.webview.cspSource,
     getNonce(),
   );
 
   const messageSub = panel.webview.onDidReceiveMessage(async message => {
-    if (message.type === 'save') {
+    if (message.type === 'dirty') {
+      session.dirty = true;
+    } else if (message.type === 'save') {
       try {
-        const content = isYaml
-          ? YAML.stringify(message.schema as object)
-          : JSON.stringify(message.schema, null, 2) + '\n';
-        fs.writeFileSync(filePath, content, 'utf-8');
+        await save(uri, isYaml, session, message.schema);
         confirm(`Saved ${path.basename(filePath)}`);
       } catch (err) {
         vscode.window.showErrorMessage(`Save failed: ${(err as Error).message}`);
@@ -76,123 +109,46 @@ export function openSchemaEditor(context: vscode.ExtensionContext, uri: vscode.U
 
   panel.onDidDispose(() => {
     messageSub.dispose();
-    panels.delete(filePath);
+    sessions.delete(filePath);
   });
-  context.subscriptions.push(panel);
-  panels.set(filePath, panel);
+  sessions.set(filePath, session);
 }
 
-// ---------------------------------------------------------------------------
-// Curated JSON Schema meta-schema used to drive the editor form.
-// Covers the most common keywords without recursive self-reference,
-// so json-editor can render a clean, finite form.
-// ---------------------------------------------------------------------------
-const SCHEMA_META: object = {
-  title: 'JSON Schema',
-  type: 'object',
-  properties: {
-    $schema: { type: 'string', title: '$schema', description: 'Schema version URI' },
-    $id:     { type: 'string', title: '$id',     description: 'Unique identifier for this schema' },
-    title:   { type: 'string', title: 'Title',   description: 'Human-readable label' },
-    description: {
-      type: 'string', title: 'Description', description: 'Detailed explanation of this schema',
-      format: 'textarea',
-    },
-    type: {
-      title: 'Type', description: 'Allowed data type(s)',
-      type: 'string',
-      enum: ['string', 'number', 'integer', 'boolean', 'object', 'array', 'null'],
-    },
-    // --- string constraints ---
-    minLength: { type: 'integer', title: 'minLength', minimum: 0 },
-    maxLength: { type: 'integer', title: 'maxLength', minimum: 0 },
-    pattern:   { type: 'string',  title: 'pattern',   description: 'Regular expression the value must match' },
-    format:    { type: 'string',  title: 'format',    description: 'Semantic format (e.g. email, date, uri)' },
-    // --- number constraints ---
-    minimum:          { type: 'number',  title: 'minimum' },
-    maximum:          { type: 'number',  title: 'maximum' },
-    exclusiveMinimum: { type: 'number',  title: 'exclusiveMinimum' },
-    exclusiveMaximum: { type: 'number',  title: 'exclusiveMaximum' },
-    multipleOf:       { type: 'number',  title: 'multipleOf', exclusiveMinimum: 0 },
-    // --- object constraints ---
-    required: {
-      title: 'required', description: 'Names of required properties',
-      type: 'array', items: { type: 'string', title: 'property name' },
-    },
-    additionalProperties: {
-      title: 'additionalProperties',
-      description: 'Whether extra properties are allowed (false = no)',
-      type: 'boolean',
-    },
-    minProperties: { type: 'integer', title: 'minProperties', minimum: 0 },
-    maxProperties: { type: 'integer', title: 'maxProperties', minimum: 0 },
-    // --- array constraints ---
-    minItems:    { type: 'integer', title: 'minItems',    minimum: 0 },
-    maxItems:    { type: 'integer', title: 'maxItems',    minimum: 0 },
-    uniqueItems: { type: 'boolean', title: 'uniqueItems' },
-    // --- value constraints ---
-    enum: {
-      title: 'enum', description: 'Exhaustive list of allowed values',
-      type: 'array', items: { type: 'string', title: 'value' },
-    },
-    default: { type: 'string', title: 'default', description: 'Default value (as JSON literal)' },
-    // --- object properties ---
-    properties: {
-      title: 'properties', description: 'Definition of each object property',
-      type: 'object',
-      additionalProperties: {
-        type: 'object',
-        title: 'property',
-        properties: {
-          title:       { type: 'string', title: 'title' },
-          description: { type: 'string', title: 'description', format: 'textarea' },
-          type: {
-            type: 'string', title: 'type',
-            enum: ['string', 'number', 'integer', 'boolean', 'object', 'array', 'null'],
-          },
-          format:    { type: 'string',  title: 'format' },
-          default:   { type: 'string',  title: 'default' },
-          minLength: { type: 'integer', title: 'minLength', minimum: 0 },
-          maxLength: { type: 'integer', title: 'maxLength', minimum: 0 },
-          minimum:   { type: 'number',  title: 'minimum' },
-          maximum:   { type: 'number',  title: 'maximum' },
-          pattern:   { type: 'string',  title: 'pattern' },
-          enum: {
-            title: 'enum', type: 'array',
-            items: { type: 'string', title: 'value' },
-          },
-        },
-      },
-    },
-    // --- array items ---
-    items: {
-      title: 'items', description: 'Schema for array items',
-      type: 'object',
-      properties: {
-        type: {
-          type: 'string', title: 'type',
-          enum: ['string', 'number', 'integer', 'boolean', 'object', 'array', 'null'],
-        },
-        title:       { type: 'string', title: 'title' },
-        description: { type: 'string', title: 'description' },
-        format:      { type: 'string', title: 'format' },
-        minimum:     { type: 'number', title: 'minimum' },
-        maximum:     { type: 'number', title: 'maximum' },
-        minLength:   { type: 'integer', title: 'minLength', minimum: 0 },
-        maxLength:   { type: 'integer', title: 'maxLength', minimum: 0 },
-        enum: { type: 'array', title: 'enum', items: { type: 'string', title: 'value' } },
-      },
-    },
-  },
-};
+/**
+ * Write the form back as an ordinary, undoable edit of the document — only the
+ * keys that changed, so the rest of the file keeps its formatting and comments,
+ * and unsaved changes made in the text editor are not overwritten (F05-FR-07/11).
+ */
+async function save(uri: vscode.Uri, isYaml: boolean, session: EditorSession, formValue: unknown): Promise<void> {
+  const edited = restoreHeld(formValue, session.held);
+  const changes = schemaChanges(session.loaded, edited);
+  const doc = await vscode.workspace.openTextDocument(uri);
+  if (changes.length) {
+    const text = doc.getText();
+    const next = applySchemaChanges(text, isYaml, changes);
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(uri, new vscode.Range(doc.positionAt(0), doc.positionAt(text.length)), next);
+    if (!await vscode.workspace.applyEdit(edit)) { throw new Error('the editor refused the edit'); }
+  }
+  if (doc.isDirty) { await doc.save(); }
+  session.loaded = edited;
+  session.dirty = false;
+}
 
 // ---------------------------------------------------------------------------
 // Webview HTML
 // ---------------------------------------------------------------------------
 
+const HELD_NOTE = 'N value(s) this form cannot show (such as a list of types, non-text enum values or a schema-valued additionalProperties) are kept exactly as they are.';
+
+function heldNote(count: number): string {
+  return count ? sanitizeHtml(HELD_NOTE.replace('N', String(count))) : '';
+}
+
 function buildEditorPage(
   jsonEditorUri: vscode.Uri,
-  currentSchema: object,
+  currentSchema: unknown,
+  heldCount: number,
   filename: string,
   cspSource: string,
   nonce: string
@@ -216,6 +172,7 @@ function buildEditorPage(
     <button class="btn-file" title="Open raw JSON file in editor">Open file ↗</button>
   </div>
   <p class="subtitle">Common JSON Schema keywords. Save to write back to the file — the preview reloads automatically.</p>
+  <p class="subtitle" id="held-note"${heldCount ? '' : ' hidden'}>${heldNote(heldCount)}</p>
   <div id="editor-container"></div>
   <div class="save-bar">
     <button class="btn-save">Save</button>
@@ -239,8 +196,23 @@ function buildEditorPage(
       no_additional_properties: false,
     });
 
+    let ready = false;
     editor.on('ready', () => {
       document.getElementById('editor-container').classList.add('je-ready');
+      ready = true;
+    });
+    editor.on('change', () => { if (ready) { vscode.postMessage({ type: 'dirty' }); } });
+
+    window.addEventListener('message', event => {
+      const message = event.data;
+      if (message.type === 'load') {
+        ready = false;
+        editor.setValue(message.form);
+        const note = document.getElementById('held-note');
+        note.textContent = message.held ? ${embedJson(HELD_NOTE)}.replace('N', String(message.held)) : '';
+        note.hidden = !message.held;
+        setTimeout(() => { ready = true; }, 0);
+      }
     });
 
     function saveSchema() {

@@ -138,7 +138,7 @@ the identical, attested file, never a second build.
 
 ## History
 
-- **2026-12-05** — Added S21-SR-12: generated third-party notices in both
+- **2026-12-04** — Added S21-SR-12: generated third-party notices in both
   bundles. The npm package shipped four files and no licence text at all, its
   own included.
 
