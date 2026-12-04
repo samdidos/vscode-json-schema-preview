@@ -212,7 +212,8 @@ export function isSchemaPath(path: (string | number)[]): boolean {
     if (state === 'list' || state === 'items') {
       if (typeof segment === 'number') { state = 'schema'; continue; }
       if (state === 'list') { return false; }
-      state = 'schema';
+      // A single (pre-2020) `items` schema: this segment is a keyword inside
+      // it, classified below like any other.
     }
     const key = String(segment);
     if (SCHEMA_MAPS.has(key)) { state = 'map'; }

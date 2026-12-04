@@ -330,8 +330,15 @@ suite('[F19-FR-07] tomlIntellisense — key hover', () => {
   });
 });
 
+/** `fixture` with its single `|` cursor marker removed, and the marker's offset. */
+function withCursor(fixture: string): [string, number] {
+  const offset = fixture.indexOf('|');
+  assert.ok(offset !== -1 && fixture.indexOf('|', offset + 1) === -1, 'fixture needs exactly one | marker');
+  return [fixture.slice(0, offset) + fixture.slice(offset + 1), offset];
+}
+
 suite('[F19-FR-08] tomlPositionContext — multi-line strings and inline tables', () => {
-  const at = (s: string) => tomlPositionContext(s.replace('|', ''), s.indexOf('|'));
+  const at = (s: string) => tomlPositionContext(...withCursor(s));
 
   test('[F19-FR-08] a [header] inside a multi-line string is text, not a table', () => {
     assert.deepStrictEqual(at('s = """\n[fake]\n"""\n|').tablePath, []);
@@ -375,13 +382,13 @@ suite('[F19-FR-08] tomlPositionContext — multi-line strings and inline tables'
 suite('[F19-FR-03] tomlPositionContext — the array-of-tables element under the cursor', () => {
   test('[F19-FR-03] existing keys come from the element the cursor is in', () => {
     const text = '[[srv]]\nname = "a"\nport = 1\n[[srv]]\nname = "b"\n|\n[[srv]]\nport = 2\n';
-    const ctx = tomlPositionContext(text.replace('|', ''), text.indexOf('|'));
+    const ctx = tomlPositionContext(...withCursor(text));
     assert.deepStrictEqual(ctx.existingKeys, ['name']);
   });
 
   test('[F19-FR-03] a nested array restarts its count in each parent element', () => {
     const text = '[[a]]\n[[a.b]]\nx = 1\n[[a.b]]\ny = 1\n[[a]]\n[[a.b]]\nz = 1\n|';
-    const ctx = tomlPositionContext(text.replace('|', ''), text.indexOf('|'));
+    const ctx = tomlPositionContext(...withCursor(text));
     assert.deepStrictEqual(ctx.tablePath, ['a', 'b']);
     assert.deepStrictEqual(ctx.existingKeys, ['z']);
   });
