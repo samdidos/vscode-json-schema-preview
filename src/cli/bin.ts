@@ -7,6 +7,9 @@ import { join } from 'path';
 import { runCli, type CliIO } from './cli';
 import { handleMcpMessage, createInvoker, takeLines } from './mcp';
 
+/** How long one remote request may take (F27-FR-20); `JSTK_FETCH_TIMEOUT_MS` overrides it. */
+const FETCH_TIMEOUT_MS = Number(process.env.JSTK_FETCH_TIMEOUT_MS) > 0 ? Number(process.env.JSTK_FETCH_TIMEOUT_MS) : 30_000;
+
 // Injected at build time from the CLI package's own package.json.
 declare const CLI_VERSION: string;
 
@@ -36,7 +39,15 @@ function walk(dir: string): string[] {
 const io: CliIO = {
   readFile: (absPath: string) => readFileSync(absPath, 'utf-8'),
   fetchText: async (url: string) => {
-    const res = await fetch(url);
+    // F27-FR-20 — a slow or silent host must not hang a CI job or the MCP
+    // server: every request is abandoned after FETCH_TIMEOUT_MS.
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    } catch (e) {
+      if ((e as Error).name === 'TimeoutError') { throw new Error(`Timed out fetching ${url} after ${FETCH_TIMEOUT_MS} ms`); }
+      throw e;
+    }
     if (!res.ok) { throw new Error(`HTTP ${res.status} fetching ${url}`); }
     return res.text();
   },

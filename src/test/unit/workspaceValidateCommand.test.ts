@@ -17,7 +17,7 @@ function fakeAuth(fetchText?: (url: string) => Promise<string>) {
 function fakeCache(map: Record<string, string> = {}) {
   let reads = 0;
   return {
-    cache: { readCached: (url: string) => { reads++; return url in map ? map[url] : undefined; } } as any,
+    cache: { getOriginalUrl: () => undefined, readCached: (url: string) => { reads++; return url in map ? map[url] : undefined; } } as any,
     cacheReads: () => reads,
   };
 }

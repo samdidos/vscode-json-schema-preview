@@ -4,7 +4,7 @@
 // the CLI (F27). Resolving the suite's `schema` reference and reading a case's
 // `file` are the caller's job (F29-NFR-02), injected via `RunOptions`.
 
-import { createAjv } from './ajvFactory';
+import { compileSchema, type CompileOptions } from './ajvFactory';
 
 type Expect = 'valid' | 'invalid';
 
@@ -64,6 +64,9 @@ export interface SuiteResult {
 export interface RunOptions {
   /** Read and parse the instance a case's `file` points at. Throws to fail the case. */
   loadInstance?: (file: string) => unknown;
+  /** The schema's base URI and pre-loaded external `$ref` targets (F03-FR-19).
+   *  The runner never fetches them itself (F29-NFR-02). */
+  compile?: CompileOptions;
 }
 
 /** True for a file name the suite discovery (F20-FR-09) should pick up. */
@@ -163,11 +166,10 @@ export function parseTestSuite(value: unknown): ParseResult {
 type Validator = (data: unknown) => { ok: boolean; keywords: string[]; messages: string[] };
 
 /** Compile `schema` into a validator, or return the compile error (F29-FR-05). */
-function compile(schema: unknown): Validator | string {
-  let validate;
+function compile(schema: unknown, opts: CompileOptions = {}): Validator | string {
+  let validate: ReturnType<typeof compileSchema>;
   try {
-    const ajv = createAjv(schema, { allErrors: true, strict: false, validateFormats: false });
-    validate = ajv.compile(schema as object);
+    validate = compileSchema(schema, { allErrors: true, strict: false, validateFormats: false }, opts);
   } catch (e) {
     return (e as Error).message;
   }
@@ -223,7 +225,7 @@ function judge(testCase: TestCase, result: ReturnType<Validator>): { passed: boo
  * case whose fixture cannot be read fails only itself.
  */
 export function runTestSuite(suite: TestSuite, schema: unknown, opts: RunOptions = {}): SuiteResult {
-  const validator = compile(schema);
+  const validator = compile(schema, opts.compile);
   if (typeof validator === 'string') {
     const cases = suite.cases.map<CaseResult>(c => ({
       name: c.name, expect: c.expect, pointer: c.pointer, passed: false,

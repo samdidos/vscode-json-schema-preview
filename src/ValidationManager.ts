@@ -9,12 +9,14 @@ import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } f
 import type { NativeSchemaMatch } from './nativeSchema';
 import { isSupported, languageForSchemaSource } from './languages';
 import { parseSchemaText } from './schemaPointer';
-import { parseDataText, locateInstanceSpan, bindingFreeInstance } from './workspaceValidation';
+import { parseDataText, locateInstanceSpan, bindingFreeInstance, isMultiDocument } from './workspaceValidation';
+import { loadExternalRefs, fileUri, explainCompileError, type DocumentLoader } from './externalRefs';
+import { fileURLToPath } from 'url';
 import { SchemaAuthManager, AuthRequiredError } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
 import { getRemoteFetchTimeoutMs } from './settings';
 import { classifyFetchFailure, shouldFallbackToCache } from './reliability';
-import { createAjv } from './ajvFactory';
+import { compileSchema } from './ajvFactory';
 import { buildFixes, diagnosticCode } from './validationFix';
 import type { ValidationFixProvider } from './ValidationFixProvider';
 
@@ -84,9 +86,11 @@ export function validateCurrentFile(
     }
 
     let schema: unknown;
+    let baseUri: string;
     try {
       const loaded = await loadSchema(schemaPath, auth, doc, cache);
       schema = loaded.schema;
+      baseUri = loaded.uri;
       if (loaded.stale && !silent) {
         // S04-SR-02: announce the fallback without blocking validation.
         vscode.window.showWarningMessage(
@@ -121,14 +125,18 @@ export function validateCurrentFile(
       return;
     }
 
-    // F03-FR-15: pick the AJV dialect matching the schema's declared $schema
-    // so newer-draft keywords are enforced, not silently ignored.
-    const ajv = createAjv(schema, { allErrors: true, strict: false });
-    let validate: ReturnType<typeof ajv.compile>;
+    // F03-FR-19: load the documents the schema's external `$ref`s name — an
+    // automatic run reads remote ones from the cache only.
+    const externals = await loadExternalRefs(schema, baseUri, documentLoader(auth, cache, silent));
+    // F03-FR-15: pick the AJV dialect matching the schema's draft so
+    // newer-draft keywords are enforced, not silently ignored.
+    let validate: ReturnType<typeof compileSchema>;
     try {
-      validate = ajv.compile(schema as object);
+      validate = compileSchema(schema, { allErrors: true, strict: false }, { baseUri, externals: externals.documents });
     } catch (e) {
-      notify(() => vscode.window.showErrorMessage(`Cannot compile schema: ${(e as Error).message}`));
+      notify(() => vscode.window.showErrorMessage(
+        `Cannot compile schema: ${explainCompileError((e as Error).message, externals.failures)}`,
+      ));
       return;
     }
 
@@ -138,6 +146,10 @@ export function validateCurrentFile(
     // instances, so each fix and diagnostic there is tied to its record's index
     // (F21-FR-12) — the same instance path recurs on every line.
     const collectedFixes: ReturnType<typeof buildFixes> = [];
+    // F03-FR-21: a multi-document YAML stream locates each error in its own
+    // document. Its quick fixes are not offered: they edit by path from the
+    // top of the file, which would land in the first document.
+    const multi = isMultiDocument(items, doc.languageId);
 
     for (const [index, item] of items.entries()) {
       // F03-FR-18: the file's own inline `$schema` binding is validated as
@@ -145,10 +157,12 @@ export function validateCurrentFile(
       // diagnostic, nor as a quick fix.
       const data = bindingFreeInstance(item, schema, index, doc.languageId);
       if (!validate(data)) {
-        const record = doc.languageId === 'jsonl' ? index : undefined;
+        const record = doc.languageId === 'jsonl' || multi ? index : undefined;
         const errors = validate.errors ?? [];
-        for (const fix of buildFixes(errors, schema, data)) {
-          collectedFixes.push(record === undefined ? fix : { ...fix, record });
+        if (!multi) {
+          for (const fix of buildFixes(errors, schema, data)) {
+            collectedFixes.push(record === undefined ? fix : { ...fix, record });
+          }
         }
         for (const err of errors) {
           const range = locateInDocument(doc, err.instancePath ?? '', record);
@@ -164,7 +178,7 @@ export function validateCurrentFile(
           diagnostic.source = 'JSON Schema';
           // F21-FR-08: carry the error's instance path so the quick-fix provider
           // can match a fix to the diagnostics present at the cursor (`/` = root).
-          diagnostic.code = diagnosticCode(err.instancePath ?? '', record);
+          if (!multi) { diagnostic.code = diagnosticCode(err.instancePath ?? '', record); }
           diags.push(diagnostic);
         }
       }
@@ -188,7 +202,34 @@ export function validateCurrentFile(
   };
 }
 
-interface LoadedSchema { schema: unknown; stale: boolean; }
+/** The schema, whether it is a stale cached copy, and the URI it resolves refs against. */
+interface LoadedSchema { schema: unknown; stale: boolean; uri: string; }
+
+/**
+ * F03-FR-19 — reads an external `$ref` target: a `file:` URI from disk, a
+ * remote one with stored credentials, falling back to the local cache — or,
+ * on an automatic run (`cacheOnly`), from the cache alone.
+ */
+function documentLoader(auth: SchemaAuthManager, cache: SchemaCache | undefined, cacheOnly: boolean): DocumentLoader {
+  return async (uri: string) => {
+    if (uri.startsWith('file:')) {
+      const file = fileURLToPath(uri);
+      return parseSchema(await fs.promises.readFile(file, 'utf-8'), file);
+    }
+    if (!SchemaAuthManager.isRemoteUrl(uri)) { throw new Error('unsupported reference scheme'); }
+    const cached = cache?.readCached(uri);
+    if (cacheOnly) {
+      if (cached === undefined) { throw new Error('not in the local cache'); }
+      return parseSchema(cached, uri);
+    }
+    try {
+      return parseSchema(await auth.fetchText(uri, getRemoteFetchTimeoutMs()), uri);
+    } catch (e) {
+      if (cached !== undefined && shouldFallbackToCache(classifyFetchFailure(e))) { return parseSchema(cached, uri); }
+      throw e;
+    }
+  };
+}
 
 /** Load and parse a schema, fetching with auth headers when it is a remote URL. */
 async function loadSchema(
@@ -199,7 +240,7 @@ async function loadSchema(
 ): Promise<LoadedSchema> {
   if (SchemaAuthManager.isRemoteUrl(schemaPath)) {
     try {
-      return { schema: parseSchema(await auth.fetchText(schemaPath, getRemoteFetchTimeoutMs()), schemaPath), stale: false };
+      return { schema: parseSchema(await auth.fetchText(schemaPath, getRemoteFetchTimeoutMs()), schemaPath), stale: false, uri: schemaPath };
     } catch (e) {
       // S04-SR-01/04: on a transient failure (5xx or network-level), fall back
       // to the last cached copy if one exists. Auth (401/403) and other 4xx
@@ -209,7 +250,7 @@ async function loadSchema(
         if (cached !== undefined) {
           // F03-FR-14/F13-FR-06: parse the cached copy by the ORIGINAL URL's
           // format — the cache file is always named .json regardless of source.
-          return { schema: parseSchema(cached, schemaPath), stale: true };
+          return { schema: parseSchema(cached, schemaPath), stale: true, uri: schemaPath };
         }
       }
       throw e;
@@ -217,7 +258,9 @@ async function loadSchema(
   }
   // file:// URIs are written by redirectBindingToLocalCache (F13-FR-12).
   const resolved = resolveLocalSchemaPath(schemaPath, doc.uri);
-  return { schema: parseSchema(fs.readFileSync(resolved, 'utf-8'), resolved), stale: false };
+  // A cached copy (`file://` redirect) resolves refs against its original URL.
+  const original = cache?.getOriginalUrl(resolved);
+  return { schema: parseSchema(fs.readFileSync(resolved, 'utf-8'), resolved), stale: false, uri: original ?? fileUri(resolved) };
 }
 
 /**

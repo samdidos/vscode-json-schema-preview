@@ -58,3 +58,96 @@ suite('[F03-FR-15] createAjv()', () => {
     assert.strictEqual(validate({ name: 5 }), false);
   });
 });
+
+suite('[F03-FR-15] draftOf() — older drafts and inference without $schema', () => {
+  const { normaliseDraft } = require('../../ajvFactory');
+
+  test('classifies draft-04 and draft-06 declarations', () => {
+    assert.strictEqual(draftOf({ $schema: 'http://json-schema.org/draft-04/schema#' }), 'draft-04');
+    assert.strictEqual(draftOf({ $schema: 'http://json-schema.org/draft-06/schema#' }), 'draft-06');
+  });
+
+  test('infers 2020-12 from prefixItems or $dynamicRef anywhere in the schema', () => {
+    assert.strictEqual(draftOf({ type: 'array', prefixItems: [{ type: 'string' }] }), '2020-12');
+    assert.strictEqual(draftOf({ properties: { a: { $dynamicRef: '#node' } } }), '2020-12');
+  });
+
+  test('infers 2019-09 from $recursiveRef, and from a shared keyword beside tuple items', () => {
+    assert.strictEqual(draftOf({ $recursiveRef: '#' }), '2019-09');
+    assert.strictEqual(draftOf({ unevaluatedProperties: false, properties: { t: { items: [{}] } } }), '2019-09');
+  });
+
+  test('infers 2020-12 from a keyword 2019-09 and 2020-12 share', () => {
+    assert.strictEqual(draftOf({ type: 'object', dependentRequired: { a: ['b'] } }), '2020-12');
+  });
+
+  test('ignores keyword-like names inside instance data and property names', () => {
+    assert.strictEqual(draftOf({ enum: [{ prefixItems: 1 }], properties: { prefixItems: { type: 'string' } } }), 'draft-07');
+  });
+
+  test('normaliseDraft rewrites a draft-04 schema and leaves others untouched', () => {
+    const d4 = { $schema: 'http://json-schema.org/draft-04/schema#', id: 'http://x/y', minimum: 0, exclusiveMinimum: true };
+    const out = normaliseDraft(d4) as Record<string, unknown>;
+    assert.strictEqual(out.$id, 'http://x/y');
+    assert.strictEqual(out.exclusiveMinimum, 0);
+    const d7 = { type: 'string' };
+    assert.strictEqual(normaliseDraft(d7), d7);
+  });
+});
+
+suite('[F03-FR-15][F03-FR-19][F03-FR-20] compileSchema()', () => {
+  const { compileSchema } = require('../../ajvFactory');
+  const opts = { allErrors: true, strict: false };
+
+  test('validates a draft-04 schema instead of failing on its meta-schema', () => {
+    const validate = compileSchema({
+      $schema: 'http://json-schema.org/draft-04/schema#',
+      properties: { n: { type: 'number', minimum: 0, exclusiveMinimum: true } },
+    }, opts);
+    assert.strictEqual(validate({ n: 1 }), true);
+    assert.strictEqual(validate({ n: 0 }), false);
+  });
+
+  test('validates a draft-06 schema', () => {
+    const validate = compileSchema({ $schema: 'http://json-schema.org/draft-06/schema#', type: 'string' }, opts);
+    assert.strictEqual(validate('x'), true);
+    assert.strictEqual(validate(1), false);
+  });
+
+  test('asserts formats, and can be told not to', () => {
+    const schema = { type: 'string', format: 'email' };
+    assert.strictEqual(compileSchema(schema, opts)('nope'), false);
+    assert.strictEqual(compileSchema(schema, opts)('a@b.co'), true);
+    assert.strictEqual(compileSchema(schema, { ...opts, validateFormats: false })('nope'), true);
+  });
+
+  test('ignores an unknown format without throwing', () => {
+    assert.strictEqual(compileSchema({ type: 'string', format: 'made-up' }, opts)('anything'), true);
+  });
+
+  test('resolves a relative external $ref against baseUri through the externals map', () => {
+    const externals = new Map([['file:///s/defs.json', { definitions: { n: { type: 'integer' } } }]]);
+    const validate = compileSchema(
+      { properties: { a: { $ref: 'defs.json#/definitions/n' } } },
+      opts,
+      { baseUri: 'file:///s/root.json', externals },
+    );
+    assert.strictEqual(validate({ a: 1 }), true);
+    assert.strictEqual(validate({ a: 'x' }), false);
+  });
+
+  test('a 2020-12 root can reference a draft-07 document', () => {
+    const externals = new Map([['https://x/d7.json', { $schema: 'http://json-schema.org/draft-07/schema#', type: 'string' }]]);
+    const validate = compileSchema(
+      { $schema: 'https://json-schema.org/draft/2020-12/schema', $ref: 'https://x/d7.json' },
+      opts,
+      { externals },
+    );
+    assert.strictEqual(validate('s'), true);
+    assert.strictEqual(validate(1), false);
+  });
+
+  test('an unresolved external $ref still throws Ajv\'s error', () => {
+    assert.throws(() => compileSchema({ $ref: 'missing.json' }, opts, { baseUri: 'file:///s/root.json' }), /resolve reference/);
+  });
+});

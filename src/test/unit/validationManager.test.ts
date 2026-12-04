@@ -557,3 +557,59 @@ suite('[F21-FR-09] validateCurrentFile() — records quick fixes', () => {
     assert.deepStrictEqual([diags[2].range.start.character, diags[2].range.end.character], [0, 2]);
   });
 });
+
+suite('[F03-FR-19] validateCurrentFile() — external $ref targets', () => {
+  test('a local schema\'s relative $ref is read from beside it', async () => {
+    fs.writeFileSync(path.join(tmpDir, 'defs.json'), JSON.stringify({ definitions: { n: { type: 'integer' } } }));
+    const schemaFile = path.join(tmpDir, 'root.json');
+    fs.writeFileSync(schemaFile, JSON.stringify({ properties: { a: { $ref: 'defs.json#/definitions/n' } } }));
+    setConfig('json', 'schemas', [{ url: schemaFile, fileMatch: ['data.json'] }]);
+    vscode.workspace.asRelativePath.callsFake(() => 'data.json');
+    activate(makeDoc('json', '{"a":"x"}'));
+    await validateCurrentFile(fakeAuth(async () => '{}') as any)();
+    const diags = validationDiagnostics.set.lastCall.args[1];
+    assert.strictEqual(diags.length, 1);
+    assert.match(diags[0].message, /\/a: must be integer/);
+  });
+
+  test('a remote schema\'s relative $ref is fetched with the same credentials path', async () => {
+    const fetched: string[] = [];
+    const docs: Record<string, string> = {
+      'https://s.example/root.json': JSON.stringify({ properties: { a: { $ref: 'n.json' } } }),
+      'https://s.example/n.json': JSON.stringify({ type: 'integer' }),
+    };
+    activate(makeDoc('json', '{"$schema":"https://s.example/root.json","a":1}'));
+    vscode.workspace.asRelativePath.callsFake(() => 'data.json');
+    await validateCurrentFile(fakeAuth(async (url: string) => { fetched.push(url); return docs[url]; }) as any)();
+    assert.deepStrictEqual(fetched, ['https://s.example/root.json', 'https://s.example/n.json']);
+    assert.ok(vscode.window.showInformationMessage.calledWithMatch(/is valid/));
+  });
+
+  test('an unloadable reference is named in the compile error', async () => {
+    const schemaFile = path.join(tmpDir, 'root.json');
+    fs.writeFileSync(schemaFile, JSON.stringify({ $ref: 'gone.json' }));
+    setConfig('json', 'schemas', [{ url: schemaFile, fileMatch: ['data.json'] }]);
+    vscode.workspace.asRelativePath.callsFake(() => 'data.json');
+    activate(makeDoc('json', '{}'));
+    await validateCurrentFile(fakeAuth(async () => '{}') as any)();
+    assert.ok(vscode.window.showErrorMessage.calledWithMatch(/Cannot compile schema: .*could not load: .*gone\.json/));
+  });
+});
+
+suite('[F03-FR-21] validateCurrentFile() — multi-document YAML', () => {
+  test('each document is validated, errors land in their own document, and no fixes are recorded', async () => {
+    const recorded: any[] = [];
+    const fixes = { record: (_uri: unknown, list: any[]) => { recorded.push(...list); } };
+    const schemaFile = path.join(tmpDir, 's.json');
+    fs.writeFileSync(schemaFile, JSON.stringify({ type: 'object', properties: { a: { type: 'integer' } } }));
+    setConfig('yaml', 'schemas', { [schemaFile]: ['m.yaml'] });
+    vscode.workspace.asRelativePath.callsFake(() => 'm.yaml');
+    activate(makeDoc('yaml', 'a: 1\n---\na: x\n', '/ws/m.yaml'));
+    await validateCurrentFile(fakeAuth(async () => '{}') as any, undefined, fixes as any)();
+    const diags = validationDiagnostics.set.lastCall.args[1];
+    assert.strictEqual(diags.length, 1);
+    assert.strictEqual(diags[0].range.start.line, 2);
+    assert.strictEqual(diags[0].code, undefined);
+    assert.deepStrictEqual(recorded, []);
+  });
+});

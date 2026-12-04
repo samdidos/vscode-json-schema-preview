@@ -445,6 +445,39 @@
       "specifiedAt": "2026-11-19",
       "implementedAt": "2026-11-19"
     },
+    "F03-FR-19": {
+      "status": "implemented",
+      "impl": [
+        "src/externalRefs.ts",
+        "src/ajvFactory.ts",
+        "src/ValidationManager.ts",
+        "src/WorkspaceValidateCommand.ts",
+        "src/SchemaTestsCommand.ts",
+        "src/cli/cli.ts"
+      ],
+      "note": "loadExternalRefs collects $ref targets per reader rules; compileSchema registers them with Ajv",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F03-FR-20": {
+      "status": "implemented",
+      "impl": [
+        "src/ajvFactory.ts"
+      ],
+      "note": "createAjv adds ajv-formats unless validateFormats:false; logger off",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F03-FR-21": {
+      "status": "implemented",
+      "impl": [
+        "src/workspaceValidation.ts",
+        "src/ValidationManager.ts"
+      ],
+      "note": "parseDataText splits multi-document YAML; locateInstanceSpan locates within the document; no quick fixes",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F04-FR-01": {
       "status": "implemented",
       "impl": [
@@ -3138,6 +3171,24 @@
       "note": "jstk mcp",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "F27-FR-19": {
+      "status": "implemented",
+      "impl": [
+        "src/cli/cli.ts"
+      ],
+      "note": "COMMAND_OPTIONS per subcommand; unknown options exit 64; -h/--help after a subcommand prints usage",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F27-FR-20": {
+      "status": "implemented",
+      "impl": [
+        "src/cli/bin.ts"
+      ],
+      "note": "AbortSignal.timeout(FETCH_TIMEOUT_MS), JSTK_FETCH_TIMEOUT_MS override",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F27-NFR-01": {
       "status": "manual",

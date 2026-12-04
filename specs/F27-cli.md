@@ -46,7 +46,8 @@ first-class, multi-command binary.
 
 ### Subcommands
 
-- **F27-FR-04** `validate <data-file> --schema <schema-file>` MUST parse the
+- **F27-FR-04** `validate <data-file> --schema <schema>` MUST accept the schema
+  as a path or an `http(s)` URL, MUST parse the
   data file by its extension (JSON/JSONC/JSONL/YAML/TOML, reusing F03/F20's
   `parseDataText`), validate it against the schema with the draft-aware Ajv
   pipeline (F03), print each violation with its 1-based line when locatable, and
@@ -124,6 +125,15 @@ re-implement the logic.
   "unknown", `64` a usage error (bad arguments), `65` a data error (a file that
   cannot be read or parsed). A data or usage error MUST print to stderr and MUST
   NOT be confused with a clean/finding exit.
+- **F27-FR-19** Each subcommand MUST accept only its own options (plus
+  `--json`): an option it does not take, or an unknown single-dash flag, MUST
+  print an error naming it plus the usage summary and exit `64`, never be
+  ignored — a mistyped `--strict` would otherwise make a CI gate lenient
+  without a word. `-h` / `--help` after a subcommand MUST print the usage
+  summary and exit `0`; `--` ends option parsing.
+- **F27-FR-20** Every remote fetch MUST time out (default 30 s, overridable with
+  the `JSTK_FETCH_TIMEOUT_MS` environment variable) with an error naming the
+  URL, so a silent host cannot hang a CI job or the MCP server.
 
 ## Non-Functional Requirements
 
@@ -155,6 +165,9 @@ re-implement the logic.
    the change list on stderr.
 
 ## History
+
+- **2026-12-04** — Added F27-FR-19/20; F27-FR-04 accepts a schema URL (`test`
+  and `--workspace` already fetched remote schemas, `validate` did not).
 
 - 2026-07-19 — Initial spec: standalone CLI reusing the pure core
   (validate/lint/diff/bundle/migrate), published as its own npm package.

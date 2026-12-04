@@ -89,7 +89,9 @@ A suite is a JSON (or JSONC) document whose file name ends in
   suite MUST be refused and reported, never read. Without this a suite committed
   to a repository could name `../../../../etc/passwd` and have the extension
   read it, surfacing the content in a diagnostic. The containment check MUST be
-  the same one the agent tools use for their file arguments (F33-FR-08).
+  the same one the agent tools use for their file arguments (F33-FR-08). The CLI
+  (F27-FR-17) MUST confine a local `schema` path to the directory it was invoked
+  from, exactly as it confines a case's `file`.
 - **F29-FR-09** The result MUST report per-case pass/fail plus suite totals
   (total, passed, failed), in declaration order.
 
@@ -158,5 +160,8 @@ A suite is a JSON (or JSONC) document whose file name ends in
 - **F27 (CLI)** exposes the runner headlessly for CI.
 
 ## History
+
+- **2026-12-04** — F29-FR-14: the CLI now confines a suite's local `schema`
+  path too; before, only the fixtures were confined there.
 
 - **2026-09-02** — Initial specification.

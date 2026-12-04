@@ -1,16 +1,58 @@
-// F03-FR-15 — select the AJV dialect that matches a schema's declared
-// `$schema`. Under a single draft-07 Ajv with `strict: false`, keywords a
-// newer draft introduced (2020-12's `prefixItems`, `$dynamicRef`; 2019-09's
+// F03-FR-15/19/20 — the shared Ajv pipeline. Selects the dialect that matches a
+// schema's draft, registers format assertions and the older meta-schemas, and
+// compiles a schema together with the external documents its `$ref`s name.
+//
+// Under a single draft-07 Ajv with `strict: false`, keywords a newer draft
+// introduced (2020-12's `prefixItems`, `$dynamicRef`; 2019-09's
 // `unevaluatedProperties`, …) are silently ignored rather than enforced, so a
 // schema authored against a newer draft can validate incorrectly with no
-// warning. `draftOf` is a pure function of the `$schema` string; `createAjv`
-// instantiates the matching dialect.
+// warning. `draftOf` is a pure function of the schema; `createAjv` instantiates
+// the matching dialect.
 
- 
+import { migrateSchema } from './draftMigration';
 
-export type SchemaDraft = '2020-12' | '2019-09' | 'draft-07';
+export type SchemaDraft = '2020-12' | '2019-09' | 'draft-07' | 'draft-06' | 'draft-04';
 
-/** Classify a schema by its declared `$schema` URI. Absent/unknown → draft-07. */
+/** Keywords only 2020-12 defines (F03-FR-15, absent `$schema`). */
+const KEYWORDS_2020 = ['prefixItems', '$dynamicRef', '$dynamicAnchor'];
+/** Keywords only 2019-09 defines. */
+const KEYWORDS_2019 = ['$recursiveRef', '$recursiveAnchor'];
+/** Keywords 2019-09 and 2020-12 share, absent from draft-07. */
+const KEYWORDS_MODERN = [
+  'unevaluatedProperties', 'unevaluatedItems', 'dependentRequired', 'dependentSchemas',
+  'minContains', 'maxContains',
+];
+/** Keywords whose values are instance data, never subschemas. */
+const DATA_KEYWORDS = new Set(['enum', 'const', 'default', 'examples']);
+/** Keywords whose value maps user-chosen names to subschemas. */
+const NAME_MAPS = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies']);
+
+/** Every keyword used anywhere in `schema`, skipping instance data and names. */
+function keywordsUsed(schema: unknown): Set<string> {
+  const used = new Set<string>();
+  // The tuple form of `items` (an array) is 2019-09's, not 2020-12's; recorded
+  // under a name no real keyword can have.
+  const walk = (node: unknown, names: boolean, depth: number): void => {
+    if (depth > 64 || node === null || typeof node !== 'object') { return; }
+    if (Array.isArray(node)) { node.forEach(n => walk(n, false, depth + 1)); return; }
+    for (const [key, value] of Object.entries(node)) {
+      if (names) { walk(value, false, depth + 1); continue; }
+      used.add(key);
+      if (key === 'items' && Array.isArray(value)) { used.add(' tuple-items'); }
+      if (!DATA_KEYWORDS.has(key)) { walk(value, NAME_MAPS.has(key), depth + 1); }
+    }
+  };
+  walk(schema, false, 0);
+  return used;
+}
+
+/**
+ * Classify a schema by its declared `$schema` URI (F03-FR-15). Without one, the
+ * draft is inferred from the keywords the schema uses: a 2020-12-only or
+ * 2019-09-only keyword selects that draft, a keyword both share selects
+ * 2020-12 (2019-09 when some `items` is an array, its tuple form), and anything
+ * else is draft-07.
+ */
 export function draftOf(schema: unknown): SchemaDraft {
   const dollar =
     schema && typeof schema === 'object'
@@ -19,25 +61,100 @@ export function draftOf(schema: unknown): SchemaDraft {
   if (typeof dollar === 'string') {
     if (dollar.includes('2020-12')) { return '2020-12'; }
     if (dollar.includes('2019-09')) { return '2019-09'; }
+    if (/draft-04/.test(dollar)) { return 'draft-04'; }
+    if (/draft-06/.test(dollar)) { return 'draft-06'; }
+    return 'draft-07';
+  }
+  if (!schema || typeof schema !== 'object') { return 'draft-07'; }
+  const used = keywordsUsed(schema);
+  if (KEYWORDS_2020.some(k => used.has(k))) { return '2020-12'; }
+  if (KEYWORDS_2019.some(k => used.has(k))) { return '2019-09'; }
+  if (KEYWORDS_MODERN.some(k => used.has(k))) {
+    return used.has(' tuple-items') ? '2019-09' : '2020-12';
   }
   return 'draft-07';
 }
 
+type AjvInstance = import('ajv').default;
+type AjvCtor = new (o: object) => AjvInstance;
+
+const DRAFT_06_META = 'http://json-schema.org/draft-06/schema';
+const DRAFT_07_META = 'http://json-schema.org/draft-07/schema';
+
 /**
- * Instantiate the AJV dialect matching `schema`'s declared draft (F03-FR-15).
- * `Ajv2020` for 2020-12, `Ajv2019` for 2019-09, else the default draft-07 Ajv.
- * `opts` is forwarded to the constructor unchanged.
+ * Instantiate the AJV dialect matching `schema`'s draft (F03-FR-15):
+ * `Ajv2020` for 2020-12, `Ajv2019` for 2019-09, else the draft-07 `Ajv`
+ * (draft-04 and draft-06 run on it — see {@link compileSchema}). Every
+ * instance knows the draft-06 and draft-07 meta-schemas, so a document that
+ * declares one compiles under any dialect, and asserts `format`s unless
+ * `validateFormats: false` is passed (F03-FR-20). Ajv's console logging is
+ * off unless `opts.logger` says otherwise: an unknown format is not an error.
  */
-export function createAjv(schema: unknown, opts: object): import('ajv').default {
+export function createAjv(schema: unknown, opts: object): AjvInstance {
   const draft = draftOf(schema);
-  if (draft === '2020-12') {
-    const Ajv2020 = require('ajv/dist/2020').default as new (o: object) => import('ajv').default;
-    return new Ajv2020(opts);
+  const Ctor: AjvCtor = draft === '2020-12'
+    ? require('ajv/dist/2020').default
+    : draft === '2019-09'
+      ? require('ajv/dist/2019').default
+      : require('ajv').default;
+  const ajv = new Ctor({ logger: false, ...opts });
+  if (!ajv.getSchema(DRAFT_06_META)) {
+    ajv.addMetaSchema(require('ajv/dist/refs/json-schema-draft-06.json'));
   }
-  if (draft === '2019-09') {
-    const Ajv2019 = require('ajv/dist/2019').default as new (o: object) => import('ajv').default;
-    return new Ajv2019(opts);
+  if (!ajv.getSchema(DRAFT_07_META)) {
+    ajv.addMetaSchema(require('ajv/dist/refs/json-schema-draft-07.json'));
   }
-  const Ajv = require('ajv').default as new (o: object) => import('ajv').default;
-  return new Ajv(opts);
+  if ((opts as { validateFormats?: boolean }).validateFormats !== false) {
+    const addFormats = require('ajv-formats').default as (a: AjvInstance) => AjvInstance;
+    addFormats(ajv);
+  }
+  return ajv;
+}
+
+/**
+ * The form of `schema` the draft-07 dialect validates identically: a draft-04
+ * document has `id` renamed to `$id` and boolean `exclusiveMinimum`/`Maximum`
+ * converted to the numeric form (the F22 rewrites); any other document is
+ * returned as is.
+ */
+export function normaliseDraft(schema: unknown): unknown {
+  if (draftOf(schema) !== 'draft-04') { return schema; }
+  return migrateSchema(schema, 'draft-07').schema;
+}
+
+export interface CompileOptions {
+  /** Absolute URI of the root document, used as its base when it has no `$id`. */
+  baseUri?: string;
+  /** External documents by absolute URI (no fragment), see externalRefs.ts. */
+  externals?: ReadonlyMap<string, unknown>;
+}
+
+/**
+ * Compile `schema` with the F03 pipeline (F03-FR-15/19): the matching dialect,
+ * draft-04 normalised, and every document in `externals` registered under its
+ * URI so external `$ref`s resolve. A root without an `$id` is compiled under
+ * `baseUri`, which is what makes its relative references resolvable.
+ * Throws when the schema does not compile.
+ */
+export function compileSchema(schema: unknown, ajvOpts: object, opts: CompileOptions = {}): ReturnType<AjvInstance['compile']> {
+  const root = normaliseDraft(schema);
+  const ajv = createAjv(root, ajvOpts);
+  for (const [uri, doc] of opts.externals ?? []) {
+    if (uri === opts.baseUri) { continue; }
+    try {
+      ajv.addSchema(normaliseDraft(doc) as object, uri);
+    } catch {
+      // A document that does not compile on its own, or whose `$id` clashes
+      // with one already added, is left out: a reference to it then fails with
+      // Ajv's own "can't resolve reference" message.
+    }
+  }
+  const withBase = opts.baseUri && isObjectSchema(root) && typeof root.$id !== 'string' && typeof root.id !== 'string'
+    ? { ...root, $id: opts.baseUri }
+    : root;
+  return ajv.compile(withBase as object);
+}
+
+function isObjectSchema(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
