@@ -13,6 +13,7 @@ import { lintSchema } from '../schemaLinter';
 import { generateAndValidate } from '../sampleDataGenerator';
 import { extractJson } from './extract';
 import { byCodeUnit } from '../compare';
+import { isSchemaPath } from '../schemaRefactor';
 
 type VerifyStage = 'parse' | 'compile' | 'lint' | 'sample' | 'scope';
 
@@ -104,7 +105,7 @@ function stripMeta(schema: unknown): unknown {
 
 export type GeneratedOutcome<T> =
   | { ok: true; value: T; attempts: number }
-  | { ok: false; value?: T; problems: VerifyProblem[]; attempts: number };
+  | { ok: false; value?: T; problems: VerifyProblem[]; attempts: number; aborted?: boolean };
 
 export interface LoopOptions<T> {
   /** Produce a candidate. `problems` carries the previous attempt's failures. */
@@ -113,6 +114,11 @@ export interface LoopOptions<T> {
   verify: (response: string) => { ok: true; value: T } | { ok: false; problems: VerifyProblem[]; value?: T };
   /** How many attempts to make in total. Clamped to at least 1 (F32-FR-04). */
   maxAttempts?: number;
+  /**
+   * Whether a failed request ends the loop instead of being retried — a
+   * cancellation or a provider refusal would only fail the same way again.
+   */
+  isFatal?: (error: unknown) => boolean;
 }
 
 export const DEFAULT_MAX_ATTEMPTS = 3;
@@ -137,6 +143,7 @@ export async function runVerifiedGeneration<T>(opts: LoopOptions<T>): Promise<Ge
       response = await opts.generate(problems);
     } catch (e) {
       problems = [{ stage: 'parse', message: `The model request failed: ${(e as Error).message}` }];
+      if (opts.isFatal?.(e)) { return { ok: false, value: lastValue, problems, attempts: attempt, aborted: true }; }
       continue;
     }
     const verified = opts.verify(response);
@@ -164,26 +171,46 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * F32-FR-07 — reject a "describe the properties" result that changed anything
- * but `description` keys. Structural equality is compared with descriptions
- * stripped from both sides, so an added description passes and a retyped
- * property does not.
+ * but added descriptions. Structural equality is compared with the
+ * `description` *keyword* stripped from both sides — only where it is a
+ * keyword, so a property that happens to be named "description" is still
+ * compared — and every description the original had must come back unchanged.
  */
 export function onlyDescriptionsChanged(original: unknown, candidate: unknown): string | undefined {
-  const before = JSON.stringify(stripDescriptions(original));
-  const after = JSON.stringify(stripDescriptions(candidate));
-  return before === after
-    ? undefined
-    : 'The result changed more than descriptions; only "description" keys may be added or edited.';
+  const before = JSON.stringify(stripDescriptions(original, []));
+  const after = JSON.stringify(stripDescriptions(candidate, []));
+  if (before !== after) {
+    return 'The result changed more than descriptions; only missing "description" keywords may be added.';
+  }
+  const kept = descriptionsOf(candidate);
+  for (const [path, text] of descriptionsOf(original)) {
+    if (kept.get(path) !== text) {
+      return `The result changed the existing description at "${path || '/'}"; existing descriptions must stay as they are.`;
+    }
+  }
+  return undefined;
 }
 
-function stripDescriptions(value: unknown): unknown {
-  if (Array.isArray(value)) { return value.map(stripDescriptions); }
+function stripDescriptions(value: unknown, path: (string | number)[]): unknown {
+  if (Array.isArray(value)) { return value.map((item, i) => stripDescriptions(item, [...path, i])); }
   if (!isRecord(value)) { return value; }
+  const schema = isSchemaPath(path);
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(value).sort(byCodeUnit)) {
-    if (key === 'description') { continue; }
-    out[key] = stripDescriptions(value[key]);
+    if (schema && key === 'description') { continue; }
+    out[key] = stripDescriptions(value[key], [...path, key]);
   }
+  return out;
+}
+
+/** Every `description` keyword in a schema, by the JSON Pointer of its subschema. */
+function descriptionsOf(value: unknown, path: (string | number)[] = [], out = new Map<string, unknown>()): Map<string, unknown> {
+  if (Array.isArray(value)) { value.forEach((item, i) => descriptionsOf(item, [...path, i], out)); return out; }
+  if (!isRecord(value)) { return out; }
+  if (isSchemaPath(path) && 'description' in value) {
+    out.set(path.map(s => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join(''), value.description);
+  }
+  for (const [key, child] of Object.entries(value)) { descriptionsOf(child, [...path, key], out); }
   return out;
 }
 

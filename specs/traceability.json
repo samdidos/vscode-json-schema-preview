@@ -3928,9 +3928,10 @@
     "F32-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/ai/model.ts"
+        "src/ai/model.ts",
+        "src/settings.ts"
       ],
-      "note": "acquireModel() via vscode.lm only; unit-tested",
+      "note": "acquireModel() via vscode.lm only; model chosen by jsonschema.ai.model, the only model, or a once-per-session pick; unit-tested",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
@@ -3975,22 +3976,25 @@
       "implementedAt": "2026-09-02"
     },
     "F32-FR-07": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/ai/verify.ts",
+        "src/schemaEditorModel.ts"
       ],
-      "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
+      "note": "onlyDescriptionsChanged + key-by-key application via schemaChanges/applySchemaChanges with needsConfirmation; command run end to end against the mocked model",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
     "F32-FR-08": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/ai/prompts.ts",
+        "src/ai/context.ts",
+        "src/ValidationManager.ts"
       ],
-      "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
+      "note": "governingRuleFor (validation) / subschemaAround (lint); the explain command is run against the mocked model and asserted not to send the whole file",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
@@ -4037,9 +4041,10 @@
     "F32-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/ai/prompts.ts"
+        "src/ai/prompts.ts",
+        "src/ai/commands.ts"
       ],
-      "note": "prompt builders take only the artifacts and a base name; asserted by tests",
+      "note": "prompt builders take only the artifacts and a base name; oversized documents refused before any request; fences longer than any backtick run; asserted by tests",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },

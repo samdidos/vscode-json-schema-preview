@@ -97,16 +97,21 @@ first draft.
 
 ### Turning it on
 
-Set `jsonschema.ai.enabled` to `true`. It is `false` by default, and while it is
-off no code path can reach a model request — the commands stop at the setting and
-offer to enable it.
+Set `jsonschema.ai.enabled` to `true` in your **user** settings. It is `false`
+by default, and while it is off no code path can reach a model request — the
+commands stop at the setting and offer to enable it. A workspace's settings
+cannot turn it on, so opening a repository never opts you in.
+
+When more than one language model is available, you are asked which one to use
+the first time in each session; set `jsonschema.ai.model` (matched against the
+model's id, family or name) to skip the question.
 
 ### What you get
 
 | Command | What it does |
 |---|---|
-| **Describe Properties** | Drafts a `description` for every property that lacks one, applied as one previewed, undoable edit. |
-| **Explain This Finding** | Explains a validation error or lint finding against your actual value and subschema, ending with the fix. Prose only — it never edits. |
+| **Describe Properties** | Drafts a `description` for every property that lacks one (JSON or YAML) and adds just those, keeping your formatting and comments — as one undoable edit you confirm in the refactor preview. |
+| **Explain This Finding** | Explains a validation error or lint finding against your actual value and the schema rule it is about, ending with the fix. Prose only — it never edits. |
 | **Draft a Schema from a Description** | A sentence in, a verified schema out, opened in a new tab. |
 | **Enrich Inferred Schema** | Adds `format`, `enum` candidates, titles and `$defs` names to a structurally-inferred schema. |
 | **Generate Realistic Sample Data** | Instances that read like real documents — or, in adversarial mode, ones that break the schema the way a person plausibly would. |
@@ -146,7 +151,7 @@ Only the artifacts the command you ran operates on, plus the file's base name:
 | Command | Sends |
 |---|---|
 | Describe Properties | The schema document |
-| Explain This Finding | The finding's message, the offending value, the schema |
+| Explain This Finding | The finding's message, the offending value, and the subschema holding the failing keyword (or, for a lint finding, the subschema it sits in) — not the whole file |
 | Draft a Schema | The description you typed |
 | Enrich Inferred Schema | The schema document |
 | Generate Sample Data | The schema document |
@@ -154,7 +159,8 @@ Only the artifacts the command you ran operates on, plus the file's base name:
 
 Absolute paths, your workspace layout, your settings, stored credentials, and the
 contents of unrelated files are never sent — there is no parameter through which
-they could arrive. Large documents are truncated rather than sent whole.
+they could arrive. A document over 24,000 characters is not sent at all: the
+command says so instead of sending a truncated copy the model could not complete.
 
 **Zero telemetry is unconditional and unaffected by any of this**: no usage data,
 analytics or crash reports go anywhere, including to a model. Requests happen

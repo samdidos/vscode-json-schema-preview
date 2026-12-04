@@ -476,6 +476,10 @@ export class Range {
   }
   get start(): Position { return new Position(this.startLine, this.startChar); }
   get end(): Position { return new Position(this.endLine, this.endChar); }
+  isEqual(other: Range): boolean {
+    return this.startLine === other.startLine && this.startChar === other.startChar
+      && this.endLine === other.endLine && this.endChar === other.endChar;
+  }
   /** True when `other` (a Range or Position) lies within this range. */
   contains(other: Range | Position): boolean {
     const [s, e] = other instanceof Range
@@ -567,13 +571,14 @@ export interface MockWorkspaceEditOp {
   uri: any;
   range: Range;
   newText: string;
+  metadata?: { needsConfirmation: boolean; label: string };
 }
 
 /** Minimal stand-in for vscode.WorkspaceEdit — records replace() calls for
  *  test inspection instead of touching any real document. */
 export class WorkspaceEdit {
   readonly edits: MockWorkspaceEditOp[] = [];
-  replace(uri: any, range: Range, newText: string): void {
-    this.edits.push({ uri, range, newText });
+  replace(uri: any, range: Range, newText: string, metadata?: { needsConfirmation: boolean; label: string }): void {
+    this.edits.push({ uri, range, newText, metadata });
   }
 }

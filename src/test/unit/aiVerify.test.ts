@@ -295,10 +295,22 @@ suite('[F32-FR-07][S20-SR-04] onlyDescriptionsChanged — scope check', () => {
     assert.strictEqual(onlyDescriptionsChanged(base, after), undefined);
   });
 
-  test('accepts an edited description', () => {
+  test('rejects an edited or removed existing description, naming where', () => {
     const before = { properties: { a: { type: 'string', description: 'old' } } };
-    const after = { properties: { a: { type: 'string', description: 'new' } } };
-    assert.strictEqual(onlyDescriptionsChanged(before, after), undefined);
+    const edited = { properties: { a: { type: 'string', description: 'new' } } };
+    const removed = { properties: { a: { type: 'string' } } };
+    assert.match(onlyDescriptionsChanged(before, edited)!, /existing description at "\/properties\/a"/);
+    assert.match(onlyDescriptionsChanged(before, removed)!, /existing description/);
+  });
+
+  test('a property named "description" is a property, not a keyword', () => {
+    const before = { properties: { description: { type: 'string' } } };
+    const retyped = { properties: { description: { type: 'number' } } };
+    const dropped = { properties: {} };
+    const described = { properties: { description: { type: 'string', description: 'Free text.' } } };
+    assert.ok(onlyDescriptionsChanged(before, retyped));
+    assert.ok(onlyDescriptionsChanged(before, dropped));
+    assert.strictEqual(onlyDescriptionsChanged(before, described), undefined);
   });
 
   test('accepts reordered keys, which are not a semantic change', () => {

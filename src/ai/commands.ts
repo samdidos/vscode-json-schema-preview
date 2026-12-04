@@ -6,11 +6,15 @@
 import * as vscode from 'vscode';
 import { isJsonSchemaFile } from '../PreviewWebPanel';
 import { getAiMaxAttempts } from '../settings';
-import { acquireModel, reportRefusal, type ModelAccess } from './model';
+import { acquireModel, reportRefusal, isFatalRequestError, type ModelAccess } from './model';
 import {
   describePropertiesPrompt, draftSchemaPrompt, enrichSchemaPrompt,
-  explainDiagnosticPrompt, sampleDataPrompt, migrationNotesPrompt,
+  explainDiagnosticPrompt, sampleDataPrompt, migrationNotesPrompt, tooLargeToSend,
 } from './prompts';
+import { compileSchema } from '../ajvFactory';
+import { governingRuleFor } from '../ValidationManager';
+import { parseEditorSchema, schemaChanges, applySchemaChanges } from '../schemaEditorModel';
+import { subschemaAround } from './context';
 import {
   verifySchemaResponse, runVerifiedGeneration, describeProblems,
   onlyDescriptionsChanged, noPropertyLoss,
@@ -44,6 +48,38 @@ function withProgress<T>(title: string, work: (token: vscode.CancellationToken) 
   );
 }
 
+/**
+ * One model request under progress (F32-NFR-03). A failure is reported — a
+ * cancellation silently — and yields undefined, so the command just stops.
+ */
+async function askOnce(title: string, ask: Ask, prompt: string): Promise<string | undefined> {
+  let cancelled = false;
+  try {
+    return await withProgress(title, token => {
+      token.onCancellationRequested?.(() => { cancelled = true; });
+      return ask(prompt, token);
+    });
+  } catch (e) {
+    if (!cancelled) {
+      vscode.window.showWarningMessage(`The language model request failed: ${(e as Error).message}`);
+    }
+    return undefined;
+  }
+}
+
+/** Report a generation loop that stopped on a cancellation or provider refusal. */
+function reportAborted(problems: VerifyProblem[], token: vscode.CancellationToken | undefined): void {
+  if (token?.isCancellationRequested) { return; }
+  vscode.window.showWarningMessage(problems[0]?.message ?? 'The language model request failed.');
+}
+
+/** Refuse a document too large to send whole (F32-FR-13); true when refused. */
+function refuseIfTooLarge(text: string): boolean {
+  const reason = tooLargeToSend(text);
+  if (reason) { vscode.window.showWarningMessage(reason); }
+  return reason !== undefined;
+}
+
 /** Open text in a new untitled editor beside the active one. */
 async function openBeside(content: string, language: string): Promise<void> {
   const doc = await vscode.workspace.openTextDocument({ content, language });
@@ -75,22 +111,25 @@ function describePropertiesCommand() {
   return async (): Promise<void> => {
     const editor = activeSchemaEditor();
     if (!editor) { return; }
-    const ask = await ready();
-    if (!ask) { return; }
-
-    const original = editor.document.getText();
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(original);
-    } catch {
-      vscode.window.showWarningMessage('Descriptions can only be drafted for a JSON schema that parses.');
+    const document = editor.document;
+    const original = document.getText();
+    const yaml = document.languageId === 'yaml';
+    const { schema: parsed, error } = parseEditorSchema(original, yaml);
+    if (error !== undefined) {
+      vscode.window.showWarningMessage(`Descriptions can only be drafted for a schema that parses: ${error}.`);
       return;
     }
-    const fileName = uriBaseName(editor.document.uri);
+    if (refuseIfTooLarge(original)) { return; }
+    const ask = await ready();
+    if (!ask) { return; }
+    const fileName = uriBaseName(document.uri);
 
-    const outcome = await withProgress('Drafting property descriptions…', token =>
-      runVerifiedGeneration<string>({
+    let progressToken: vscode.CancellationToken | undefined;
+    const outcome = await withProgress('Drafting property descriptions…', token => {
+      progressToken = token;
+      return runVerifiedGeneration<unknown>({
         maxAttempts: getAiMaxAttempts(),
+        isFatal: e => isFatalRequestError(e, token),
         generate: problems => ask(describePropertiesPrompt(original, fileName, problems), token),
         verify: response => {
           const result = verifySchemaResponse(response, {
@@ -99,27 +138,42 @@ function describePropertiesCommand() {
             scopeCheck: candidate => onlyDescriptionsChanged(parsed, candidate),
           });
           return result.ok
-            ? { ok: true, value: result.text }
+            ? { ok: true, value: result.schema }
             : { ok: false, problems: result.problems, value: result.text };
         },
-      }),
-    );
+      });
+    });
 
-    if (!outcome.ok) { await presentUnverified(outcome.value, outcome.problems); return; }
+    if (!outcome.ok) {
+      if (outcome.aborted) { reportAborted(outcome.problems, progressToken); return; }
+      await presentUnverified(outcome.value as string | undefined, outcome.problems);
+      return;
+    }
 
-    // One previewed, undoable edit over the whole document (S20-SR-04).
+    // Only the added descriptions are written, key by key, into the file as it
+    // is — JSON or YAML, its formatting and comments kept — as one edit the
+    // user reviews in the refactor preview before it applies (S20-SR-04).
+    const changes = schemaChanges(parsed, outcome.value);
+    if (!changes.length) {
+      vscode.window.showInformationMessage('Every property already has a description.');
+      return;
+    }
+    const current = document.getText();
+    if (current !== original) {
+      vscode.window.showWarningMessage('The file changed while descriptions were drafted; run the command again.');
+      return;
+    }
     const edit = new vscode.WorkspaceEdit();
-    const whole = new vscode.Range(
-      editor.document.positionAt(0),
-      editor.document.positionAt(original.length),
+    edit.replace(
+      document.uri,
+      new vscode.Range(document.positionAt(0), document.positionAt(current.length)),
+      applySchemaChanges(current, yaml, changes),
+      { needsConfirmation: true, label: `Add ${changes.length} description${changes.length === 1 ? '' : 's'}` },
     );
-    edit.replace(editor.document.uri, whole, outcome.value);
     const applied = await vscode.workspace.applyEdit(edit);
-    vscode.window.showInformationMessage(
-      applied
-        ? 'Descriptions drafted — review the change and undo if it is not what you wanted.'
-        : 'The edit could not be applied.',
-    );
+    if (applied) {
+      vscode.window.showInformationMessage(`Added ${changes.length} description${changes.length === 1 ? '' : 's'} — undo if they are not what you wanted.`);
+    }
   };
 }
 
@@ -136,9 +190,12 @@ function draftSchemaCommand() {
     });
     if (!description?.trim()) { return; }
 
-    const outcome = await withProgress('Drafting a schema…', token =>
-      runVerifiedGeneration<string>({
+    let progressToken: vscode.CancellationToken | undefined;
+    const outcome = await withProgress('Drafting a schema…', token => {
+      progressToken = token;
+      return runVerifiedGeneration<string>({
         maxAttempts: getAiMaxAttempts(),
+        isFatal: e => isFatalRequestError(e, token),
         generate: problems => ask(draftSchemaPrompt(description, problems), token),
         verify: response => {
           const result = verifySchemaResponse(response);
@@ -146,10 +203,14 @@ function draftSchemaCommand() {
             ? { ok: true, value: result.text }
             : { ok: false, problems: result.problems, value: result.text };
         },
-      }),
-    );
+      });
+    });
 
-    if (!outcome.ok) { await presentUnverified(outcome.value, outcome.problems); return; }
+    if (!outcome.ok) {
+      if (outcome.aborted) { reportAborted(outcome.problems, progressToken); return; }
+      await presentUnverified(outcome.value, outcome.problems);
+      return;
+    }
     await openBeside(outcome.value, 'json');
   };
 }
@@ -160,20 +221,23 @@ function enrichSchemaCommand() {
   return async (): Promise<void> => {
     const editor = activeSchemaEditor();
     if (!editor) { return; }
-    const ask = await ready();
-    if (!ask) { return; }
-
     const original = editor.document.getText();
     const parsed = extractJson(original);
     if (!parsed.ok) {
       vscode.window.showWarningMessage('This schema does not parse as JSON.');
       return;
     }
+    if (refuseIfTooLarge(original)) { return; }
+    const ask = await ready();
+    if (!ask) { return; }
     const fileName = uriBaseName(editor.document.uri);
 
-    const outcome = await withProgress('Enriching the schema…', token =>
-      runVerifiedGeneration<string>({
+    let progressToken: vscode.CancellationToken | undefined;
+    const outcome = await withProgress('Enriching the schema…', token => {
+      progressToken = token;
+      return runVerifiedGeneration<string>({
         maxAttempts: getAiMaxAttempts(),
+        isFatal: e => isFatalRequestError(e, token),
         generate: problems => ask(enrichSchemaPrompt(original, fileName, problems), token),
         verify: response => {
           const result = verifySchemaResponse(response, {
@@ -183,10 +247,14 @@ function enrichSchemaCommand() {
             ? { ok: true, value: result.text }
             : { ok: false, problems: result.problems, value: result.text };
         },
-      }),
-    );
+      });
+    });
 
-    if (!outcome.ok) { await presentUnverified(outcome.value, outcome.problems); return; }
+    if (!outcome.ok) {
+      if (outcome.aborted) { reportAborted(outcome.problems, progressToken); return; }
+      await presentUnverified(outcome.value, outcome.problems);
+      return;
+    }
     // Opened beside rather than applied: enrichment is a bigger change than a
     // description pass, so the user diffs it themselves.
     await openBeside(outcome.value, 'json');
@@ -207,14 +275,18 @@ function explainDiagnosticCommand() {
     const ask = await ready();
     if (!ask) { return; }
 
+    // The value at the finding and the one schema rule it is about — never the
+    // whole document (F32-FR-08, F32-FR-13).
+    const document = editor.document;
     const prompt = explainDiagnosticPrompt({
       message: target.message,
-      value: editor.document.getText(target.range),
-      subschema: editor.document.getText(),
-      fileName: uriBaseName(editor.document.uri),
+      value: document.getText(target.range),
+      subschema: findingRule(document, target),
+      fileName: uriBaseName(document.uri),
     });
 
-    const answer = await withProgress('Explaining the finding…', token => ask(prompt, token));
+    const answer = await askOnce('Explaining the finding…', ask, prompt);
+    if (answer === undefined) { return; }
     const prose = extractProse(answer);
     if (!prose) {
       vscode.window.showWarningMessage('The model returned no explanation.');
@@ -223,6 +295,17 @@ function explainDiagnosticCommand() {
     // Prose, not an edit (F32-FR-08).
     await openBeside(`# ${target.message}\n\n${prose}\n`, 'markdown');
   };
+}
+
+/**
+ * The schema rule behind a finding: for a validation error in a data file, the
+ * subschema holding the failing keyword; for a lint finding in a schema file,
+ * the subschema it sits in.
+ */
+function findingRule(document: vscode.TextDocument, diagnostic: vscode.Diagnostic): string | undefined {
+  if (diagnostic.source === 'JSON Schema') { return governingRuleFor(document.uri, diagnostic); }
+  if (!isJsonSchemaFile(document)) { return undefined; }
+  return subschemaAround(document.getText(), document.offsetAt(diagnostic.range.start), document.languageId === 'yaml');
 }
 
 function firstDiagnosticAt(editor: vscode.TextEditor): vscode.Diagnostic | undefined {
@@ -249,20 +332,19 @@ function generateRealisticDataCommand() {
     if (!mode) { return; }
     const adversarial = mode.label === 'Adversarial';
 
-    const ask = await ready();
-    if (!ask) { return; }
-
     const schemaText = editor.document.getText();
     const parsed = extractJson(schemaText);
     if (!parsed.ok) {
       vscode.window.showWarningMessage('This schema does not parse as JSON.');
       return;
     }
+    if (refuseIfTooLarge(schemaText)) { return; }
+    const ask = await ready();
+    if (!ask) { return; }
 
     const count = 5;
-    const answer = await withProgress('Generating sample data…', token =>
-      ask(sampleDataPrompt({ schemaText, count, adversarial }), token),
-    );
+    const answer = await askOnce('Generating sample data…', ask, sampleDataPrompt({ schemaText, count, adversarial }));
+    if (answer === undefined) { return; }
 
     const extracted = extractJson(answer);
     if (!extracted.ok || !Array.isArray(extracted.value)) {
@@ -292,15 +374,12 @@ export function filterByExpectation(
   schema: unknown,
   adversarial: boolean,
 ): unknown[] {
-
-  const Ajv = require('ajv').default as new (o: object) => import('ajv').default;
+  // The same engine as validation (F03-FR-15/20): the schema's own draft,
+  // asserted formats and linear-time patterns — a draft-07 Ajv would keep or
+  // discard 2019-09/2020-12 instances on the wrong grounds.
   let validate: (value: unknown) => boolean;
   try {
-    const ajv = new Ajv({ strict: false, allErrors: true, validateFormats: false });
-    const target = schema && typeof schema === 'object' && !Array.isArray(schema)
-      ? Object.fromEntries(Object.entries(schema as Record<string, unknown>).filter(([k]) => k !== '$schema'))
-      : schema;
-    validate = ajv.compile(target as object) as (value: unknown) => boolean;
+    validate = compileSchema(schema, { strict: false, allErrors: true }) as (value: unknown) => boolean;
   } catch {
     return [];
   }
@@ -318,9 +397,9 @@ function migrationNotesCommand() {
     const ask = await ready();
     if (!ask) { return; }
 
-    const answer = await withProgress('Writing migration notes…', token =>
-      ask(migrationNotesPrompt({ report, verdict, fileName: fileName ?? 'schema' }), token),
-    );
+    const answer = await askOnce('Writing migration notes…', ask,
+      migrationNotesPrompt({ report, verdict, fileName: fileName ?? 'schema' }));
+    if (answer === undefined) { return; }
     const prose = extractProse(answer);
     if (!prose) {
       vscode.window.showWarningMessage('The model returned no notes.');

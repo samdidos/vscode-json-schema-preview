@@ -613,3 +613,17 @@ suite('[F03-FR-21] validateCurrentFile() — multi-document YAML', () => {
     assert.deepStrictEqual(recorded, []);
   });
 });
+
+suite('[F32-FR-08] validateCurrentFile() — the rule behind each diagnostic', () => {
+  test('governingRuleFor returns the subschema holding the failing keyword, for that diagnostic only', async () => {
+    const { governingRuleFor } = require('../../ValidationManager');
+    const doc = makeDoc('json', '{"$schema":"https://example.com/s.json","age":-1}');
+    activate(doc);
+    const schema = { type: 'object', properties: { age: { type: 'integer', minimum: 0, description: 'Years' } } };
+    await validateCurrentFile(fakeAuth(async () => JSON.stringify(schema)) as any)();
+    const [diagnostic] = validationDiagnostics.set.firstCall.args[1];
+    assert.deepStrictEqual(JSON.parse(governingRuleFor(doc.uri, diagnostic)), schema.properties.age);
+    const other = new vscode.Diagnostic(diagnostic.range, 'something else', 0);
+    assert.strictEqual(governingRuleFor(doc.uri, other), undefined);
+  });
+});

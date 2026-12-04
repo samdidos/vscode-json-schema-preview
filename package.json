@@ -397,7 +397,14 @@
         "jsonschema.ai.enabled": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "Enable AI-assisted authoring (draft descriptions, explain a finding, draft or enrich a schema, generate realistic sample data). **Off by default.** When on, the commands you run send the schema, value or diff they operate on — plus the file's base name — to the language model you have configured in VS Code, through the editor's own Language Model API. This extension ships no model, no API key and no provider endpoint, collects no telemetry, and sends nothing on its own: every request follows a command you invoked. Everything a model produces is verified against the schema engines (parse, Ajv compile, lint, sample) before it is offered, and nothing is written to a file without a preview. See the [AI assistance guide](https://samdidos.github.io/vscode-json-schema-preview/guide/ai)."
+          "scope": "application",
+          "markdownDescription": "Enable AI-assisted authoring (draft descriptions, explain a finding, draft or enrich a schema, generate realistic sample data). **Off by default.** When on, the commands you run send the schema, value or diff they operate on — plus the file's base name — to the language model you have configured in VS Code, through the editor's own Language Model API. This extension ships no model, no API key and no provider endpoint, collects no telemetry, and sends nothing on its own: every request follows a command you invoked. Everything a model produces is verified against the schema engines (parse, Ajv compile, lint, sample) before it is offered, and nothing is written to a file without a preview. Only your user settings can turn this on — a workspace's settings cannot. See the [AI assistance guide](https://samdidos.github.io/vscode-json-schema-preview/guide/ai)."
+        },
+        "jsonschema.ai.model": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "Which of your available language models the AI commands use, matched (case-insensitively, in part) against the model's id, family or name. Leave empty to be asked once per session when more than one model is available; with a single model, it is used."
         },
         "jsonschema.ai.maxAttempts": {
           "type": "number",
