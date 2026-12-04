@@ -1,8 +1,8 @@
 import * as assert from 'assert';
 
-const { sanitizeHtml, loadingPage, errorPage, getNonce, embedJson, JE_PANEL_CSS } = require('../../webviewUtils');
-const { renderGraphSvg, layoutGraph, buildRefGraph } = require('../../refGraph');
-const { renderSchemaHtml } = require('../../fallbackRenderer');
+const { sanitizeHtml, loadingPage, errorPage, getNonce, embedJson, JE_PANEL_CSS } = require('../../webview/webviewUtils');
+const { renderGraphSvg, layoutGraph, buildRefGraph } = require('../../core/refGraph');
+const { renderSchemaHtml } = require('../../webview/fallbackRenderer');
 
 suite('[S01-SR-08] sanitizeHtml()', () => {
   test('escapes ampersands', () => {

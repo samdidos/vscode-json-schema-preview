@@ -49,9 +49,9 @@ function main() {
 
   let diffSchemas, parseSchemaText, compat;
   try {
-    ({ diffSchemas } = load('schemaDiff.js'));
-    ({ parseSchemaText } = load('schemaPointer.js'));
-    compat = load('schemaCompat.js');
+    ({ diffSchemas } = load('core/schemaDiff.js'));
+    ({ parseSchemaText } = load('core/schemaPointer.js'));
+    compat = load('core/schemaCompat.js');
   } catch (e) {
     fail(65, `Could not load compiled modules from out/ — run \`npm run compile-tests\` first.\n${(e && e.message) || e}`);
   }

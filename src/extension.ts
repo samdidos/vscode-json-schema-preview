@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { isJsonSchemaFile } from './schemaDocuments';
+import { isJsonSchemaFile } from './editor/schemaDocuments';
 import {
   openJsonSchema,
   openJsonSchemaFiles,
@@ -7,44 +7,44 @@ import {
   scheduleLiveUpdate,
   disposeAllPanels,
   scheduleSyncPreviewScroll,
-} from './PreviewWebPanel';
-import { openConfigFile, configurePreview } from './ConfigWebPanel';
-import { openSchemaEditor } from './SchemaEditorPanel';
-import { SchemaBindingManager } from './SchemaBindingManager';
-import { findBoundSchemaPath, extractInlineSchemaUrl } from './bindingLookup';
-import { validateCurrentFile, validationDiagnostics } from './ValidationManager';
-import { ValidationFixProvider } from './ValidationFixProvider';
-import { CatalogSuggestionProvider } from './CatalogSuggestionProvider';
-import { migrateDraftCommand } from './DraftMigrationCommand';
-import { SchemaAuthManager } from './SchemaAuthManager';
-import { SchemaCache } from './SchemaCache';
-import { SchemaAuthCodeActionProvider } from './SchemaAuthCodeActionProvider';
-import { SchemaAuthStatusBar } from './SchemaAuthStatusBar';
-import { SchemaRefProvider } from './SchemaRefProvider';
-import { SchemaRefCompletionProvider } from './SchemaRefCompletionProvider';
-import { TomlIntellisenseProvider } from './TomlIntellisenseProvider';
-import { SchemaLintManager } from './SchemaLintManager';
-import { SchemaCatalogManager } from './SchemaCatalogManager';
-import { bundleSchemaCommand } from './SchemaBundleCommand';
-import { generateTypesCommand } from './GenerateTypesCommand';
-import { registerSchemaDiff } from './SchemaDiffCommand';
-import { registerWorkspaceValidation } from './WorkspaceValidateCommand';
-import { registerSchemaCoverage } from './SchemaCoverageCommand';
-import { registerRefGraph } from './RefGraphPanel';
-import { isSupported } from './languages';
-import { getCacheAutoRefresh } from './settings';
-import { registerSchemaOutline } from './SchemaOutlineProvider';
-import { registerSchemaRefactorings } from './SchemaRefactorProvider';
-import { registerSchemaTests } from './SchemaTestsCommand';
-import { registerCompatCodeLens } from './CompatCodeLensProvider';
-import { registerLanguageModelTools } from './LanguageModelTools';
-import { aiCommands } from './ai/commands';
-import { registerMcpServerDefinition } from './McpServerDefinition';
-import { schemaCacheCommands } from './SchemaCacheCommands';
-import { registerInferSchema } from './InferSchemaCommand';
-import { registerGenerateSampleData } from './SampleDataCommand';
-import { validateOnSave } from './validateOnSave';
-import type { ExtensionServices } from './extensionServices';
+} from './editor/PreviewWebPanel';
+import { openConfigFile, configurePreview } from './editor/ConfigWebPanel';
+import { openSchemaEditor } from './editor/SchemaEditorPanel';
+import { SchemaBindingManager } from './editor/SchemaBindingManager';
+import { findBoundSchemaPath, extractInlineSchemaUrl } from './editor/bindingLookup';
+import { validateCurrentFile, validationDiagnostics } from './editor/ValidationManager';
+import { ValidationFixProvider } from './editor/ValidationFixProvider';
+import { CatalogSuggestionProvider } from './editor/CatalogSuggestionProvider';
+import { migrateDraftCommand } from './editor/DraftMigrationCommand';
+import { SchemaAuthManager } from './editor/SchemaAuthManager';
+import { SchemaCache } from './editor/SchemaCache';
+import { SchemaAuthCodeActionProvider } from './editor/SchemaAuthCodeActionProvider';
+import { SchemaAuthStatusBar } from './editor/SchemaAuthStatusBar';
+import { SchemaRefProvider } from './editor/SchemaRefProvider';
+import { SchemaRefCompletionProvider } from './editor/SchemaRefCompletionProvider';
+import { TomlIntellisenseProvider } from './editor/TomlIntellisenseProvider';
+import { SchemaLintManager } from './editor/SchemaLintManager';
+import { SchemaCatalogManager } from './editor/SchemaCatalogManager';
+import { bundleSchemaCommand } from './editor/SchemaBundleCommand';
+import { generateTypesCommand } from './editor/GenerateTypesCommand';
+import { registerSchemaDiff } from './editor/SchemaDiffCommand';
+import { registerWorkspaceValidation } from './editor/WorkspaceValidateCommand';
+import { registerSchemaCoverage } from './editor/SchemaCoverageCommand';
+import { registerRefGraph } from './editor/RefGraphPanel';
+import { isSupported } from './core/languages';
+import { getCacheAutoRefresh } from './editor/settings';
+import { registerSchemaOutline } from './editor/SchemaOutlineProvider';
+import { registerSchemaRefactorings } from './editor/SchemaRefactorProvider';
+import { registerSchemaTests } from './editor/SchemaTestsCommand';
+import { registerCompatCodeLens } from './editor/CompatCodeLensProvider';
+import { registerLanguageModelTools } from './editor/LanguageModelTools';
+import { aiCommands } from './editor/ai/commands';
+import { registerMcpServerDefinition } from './editor/McpServerDefinition';
+import { schemaCacheCommands } from './editor/SchemaCacheCommands';
+import { registerInferSchema } from './editor/InferSchemaCommand';
+import { registerGenerateSampleData } from './editor/SampleDataCommand';
+import { validateOnSave } from './editor/validateOnSave';
+import type { ExtensionServices } from './editor/extensionServices';
 
 export function activate(context: vscode.ExtensionContext) {
   const output = vscode.window.createOutputChannel('JSON Schema Preview', { log: true });

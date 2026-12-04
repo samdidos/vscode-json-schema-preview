@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
 import { statusBarItem, setConfig } from '../mocks/vscode';
 
-const { SchemaAuthStatusBar } = require('../../SchemaAuthStatusBar');
+const { SchemaAuthStatusBar } = require('../../editor/SchemaAuthStatusBar');
 
 function makeContext() {
   return { subscriptions: [] as any[] };

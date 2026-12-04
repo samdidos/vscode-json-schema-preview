@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { migrateSchema, type TargetDraft } from '../../draftMigration';
+import { migrateSchema, type TargetDraft } from '../../core/draftMigration';
 
 /** Migrate and return just the schema (drops the change log). */
 function to(schema: unknown, target: TargetDraft): any {

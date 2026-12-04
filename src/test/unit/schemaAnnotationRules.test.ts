@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import fc from 'fast-check';
 
-const { lintSchema } = require('../../schemaLinter');
+const { lintSchema } = require('../../core/schemaLinter');
 
 interface Finding { ruleId: string; message: string; offset: number; length: number; defaultSeverity: string }
 

@@ -1,9 +1,9 @@
 import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
 
-const { SchemaAuthManager, AuthRequiredError } = require('../../SchemaAuthManager');
-const { extractSchemaUrlFromLine }             = require('../../SchemaAuthCodeActionProvider');
-const { extractInlineSchemaUrl } = require('../../bindingLookup');
+const { SchemaAuthManager, AuthRequiredError } = require('../../editor/SchemaAuthManager');
+const { extractSchemaUrlFromLine }             = require('../../editor/SchemaAuthCodeActionProvider');
+const { extractInlineSchemaUrl } = require('../../editor/bindingLookup');
 
 // ─── SchemaAuthManager static utilities ───────────────────────────────────────
 

@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 
-const { loadExternalRefs, explainCompileError, fileUri, MAX_EXTERNAL_DOCUMENTS } = require('../../externalRefs');
+const { loadExternalRefs, explainCompileError, fileUri, MAX_EXTERNAL_DOCUMENTS } = require('../../core/externalRefs');
 
 function loaderFrom(docs: Record<string, unknown>, calls: string[] = []) {
   return async (uri: string) => {

@@ -1,8 +1,8 @@
 import * as assert from 'assert';
 import { resetAll, setConfig } from '../mocks/vscode';
 
-const { isJsonSchemaFile } = require('../../schemaDocuments');
-const { compileSchemaCached, compileSchema, VALIDATOR_CACHE_SIZE } = require('../../ajvFactory');
+const { isJsonSchemaFile } = require('../../editor/schemaDocuments');
+const { compileSchemaCached, compileSchema, VALIDATOR_CACHE_SIZE } = require('../../core/ajvFactory');
 
 /** A document stand-in that counts how often its text is read. */
 function countingDoc(text: string, version: number | undefined, path = '/w/thing.json', languageId = 'json') {

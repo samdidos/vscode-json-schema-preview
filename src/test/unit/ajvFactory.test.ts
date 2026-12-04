@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { draftOf, createAjv } from '../../ajvFactory';
+import { draftOf, createAjv } from '../../core/ajvFactory';
 
 suite('[F03-FR-15] draftOf()', () => {
   test('classifies a 2020-12 $schema', () => {
@@ -60,7 +60,7 @@ suite('[F03-FR-15] createAjv()', () => {
 });
 
 suite('[F03-FR-15] draftOf() — older drafts and inference without $schema', () => {
-  const { normaliseDraft } = require('../../ajvFactory');
+  const { normaliseDraft } = require('../../core/ajvFactory');
 
   test('classifies draft-04 and draft-06 declarations', () => {
     assert.strictEqual(draftOf({ $schema: 'http://json-schema.org/draft-04/schema#' }), 'draft-04');
@@ -96,7 +96,7 @@ suite('[F03-FR-15] draftOf() — older drafts and inference without $schema', ()
 });
 
 suite('[F03-FR-15][F03-FR-19][F03-FR-20] compileSchema()', () => {
-  const { compileSchema } = require('../../ajvFactory');
+  const { compileSchema } = require('../../core/ajvFactory');
   const opts = { allErrors: true, strict: false };
 
   test('validates a draft-04 schema instead of failing on its meta-schema', () => {
@@ -153,7 +153,7 @@ suite('[F03-FR-15][F03-FR-19][F03-FR-20] compileSchema()', () => {
 });
 
 suite('[F03-FR-22] patterns run on a linear-time engine', () => {
-  const { linearRegExp, compileSchema } = require('../../ajvFactory');
+  const { linearRegExp, compileSchema } = require('../../core/ajvFactory');
 
   test('a catastrophic-backtracking pattern answers at once', () => {
     // The attack input under test: `^(a+)+$`, exponential on a backtracking

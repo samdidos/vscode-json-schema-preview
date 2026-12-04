@@ -16,7 +16,7 @@ import {
   locateInAst,
   computeAnchorCandidates,
   locateAnchorSegments,
-} from '../../schemaPointer';
+} from '../../core/schemaPointer';
 
 suite('[F13-FR-03] parseJsonPointer() / unescapePointerToken()', () => {
   test('unescapes ~1 → / and ~0 → ~ in the right order', () => {

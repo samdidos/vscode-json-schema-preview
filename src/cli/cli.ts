@@ -7,8 +7,8 @@
 import * as toolkit from '../toolkit/commands';
 import { TARGET_DRAFTS } from '../toolkit/commands';
 import { EXIT, out, err, type ToolkitIO, type CommandResult } from '../toolkit/io';
-import { TARGET_LANGUAGES } from '../typeGenerator';
-import type { TargetDraft } from '../draftMigration';
+import { TARGET_LANGUAGES } from '../core/typeGenerator';
+import type { TargetDraft } from '../core/draftMigration';
 
 export { EXIT };
 export type CliResult = CommandResult;

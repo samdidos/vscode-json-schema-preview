@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 
-const { editDistance, rankEnumCandidates, buildFixes } = require('../../validationFix');
+const { editDistance, rankEnumCandidates, buildFixes } = require('../../core/validationFix');
 
 const ENUM = ['development', 'staging', 'production'];
 const enumError = (allowedValues: unknown[]) => ({

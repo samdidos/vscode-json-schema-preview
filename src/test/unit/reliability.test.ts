@@ -3,7 +3,7 @@ import {
   classifyFetchFailure,
   shouldFallbackToCache,
   HttpError,
-} from '../../reliability';
+} from '../../core/reliability';
 
 suite('classifyFetchFailure()', () => {
   test('[S04-SR-04] a 401 is an auth failure (no fallback)', () => {

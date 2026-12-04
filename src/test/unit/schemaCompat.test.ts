@@ -1,13 +1,13 @@
 import * as assert from 'assert';
 
-const { diffSchemas } = require('../../schemaDiff');
+const { diffSchemas } = require('../../core/schemaDiff');
 const {
   compatibilityVerdict,
   verdictExitCode,
   verdictHeadline,
   verdictVerb,
   renderCompatReport,
-} = require('../../schemaCompat');
+} = require('../../core/schemaCompat');
 
 // Build real DiffEntry sets by running F15's classifier on schema pairs.
 const addedRequired = () =>

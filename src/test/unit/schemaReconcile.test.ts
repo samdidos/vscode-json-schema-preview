@@ -5,7 +5,7 @@ const {
   collectDataEntries,
   reconcile,
   renderReconcileReport,
-} = require('../../schemaCoverage');
+} = require('../../core/schemaCoverage');
 
 const PERSON = {
   type: 'object',

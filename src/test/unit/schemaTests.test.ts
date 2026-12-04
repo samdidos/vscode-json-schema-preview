@@ -6,7 +6,7 @@ const {
   runTestSuite,
   isSuitePath,
   renderSuiteReport,
-} = require('../../schemaTests');
+} = require('../../core/schemaTests');
 
 const PERSON = {
   type: 'object',
@@ -307,7 +307,7 @@ suite('[F29-FR-13] renderSuiteReport() — report', () => {
 });
 
 suite('[F20-FR-09] workspace sweep — suites as a third artifact', () => {
-  const { summarize, summaryLine, renderMarkdownReport } = require('../../workspaceValidation');
+  const { summarize, summaryLine, renderMarkdownReport } = require('../../core/workspaceValidation');
 
   const suiteResult = (failures: number) => ({
     relPath: 'a.schema.test.json', folder: '', kind: 'suite' as const,

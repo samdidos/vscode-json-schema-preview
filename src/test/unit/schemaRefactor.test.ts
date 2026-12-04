@@ -14,7 +14,7 @@ const {
   encodeRefSegment,
   definitionAt,
   definitionKeySpan,
-} = require('../../schemaRefactor');
+} = require('../../core/schemaRefactor');
 
 interface Edit { offset: number; length: number; newText: string }
 type Result = { ok: true; edits: Edit[] } | { ok: false; reason: string };

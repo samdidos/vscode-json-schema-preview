@@ -6,9 +6,9 @@ import * as vscodeMock from '../mocks/vscode';
 const {
   registerMcpServerDefinition, serverDefinitionSpec,
   MCP_PROVIDER_ID, MCP_PACKAGE, MCP_PACKAGE_VERSION, MCP_SERVER_LABEL,
-} = require('../../McpServerDefinition');
-const { confirm, CONFIRMATION_MS } = require('../../notify');
-const { registerSchemaDiff } = require('../../SchemaDiffCommand');
+} = require('../../editor/McpServerDefinition');
+const { confirm, CONFIRMATION_MS } = require('../../editor/notify');
+const { registerSchemaDiff } = require('../../editor/SchemaDiffCommand');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
@@ -448,9 +448,9 @@ suite('S21 — CLI staged publishing', () => {
     assert.deepStrictEqual(config.packages['.']['extra-files'], [
       { type: 'json', path: 'cli/package.json', jsonpath: '$.version' },
       { type: 'json', path: 'cli/server.json', jsonpath: '$..version' },
-      { type: 'generic', path: 'src/McpServerDefinition.ts' },
+      { type: 'generic', path: 'src/editor/McpServerDefinition.ts' },
     ]);
-    const source = fs.readFileSync(path.join(CHECKOUT, 'src', 'McpServerDefinition.ts'), 'utf-8');
+    const source = fs.readFileSync(path.join(CHECKOUT, 'src', 'editor', 'McpServerDefinition.ts'), 'utf-8');
     const marked = source.split('\n').filter((l) => l.includes('x-release-please-version'));
     assert.deepStrictEqual(marked, [`export const MCP_PACKAGE_VERSION = '${cliPkg.version}'; // x-release-please-version`],
       'the generic updater rewrites every version on a marked line, so only the pin may carry the marker');

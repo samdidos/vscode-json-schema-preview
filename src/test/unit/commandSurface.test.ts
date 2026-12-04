@@ -3,10 +3,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscodeMock from '../mocks/vscode';
 
-const { isJsonSchemaFile } = require('../../schemaDocuments');
-const { looksLikeSchemaFileName, hasSchemaShape } = require('../../schemaDetection');
-const { getValidateOnSave, getSchemaDetection } = require('../../settings');
-const { AGENT_TOOLS } = require('../../agentTools');
+const { isJsonSchemaFile } = require('../../editor/schemaDocuments');
+const { looksLikeSchemaFileName, hasSchemaShape } = require('../../core/schemaDetection');
+const { getValidateOnSave, getSchemaDetection } = require('../../editor/settings');
+const { AGENT_TOOLS } = require('../../toolkit/agentTools');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'package.json'), 'utf-8'));
 const contributes = pkg.contributes;

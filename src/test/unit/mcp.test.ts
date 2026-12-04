@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import fc from 'fast-check';
 
 const { handleMcpMessage, takeLines, PROTOCOL_VERSION, RPC } = require('../../cli/mcp');
-const { AGENT_TOOLS } = require('../../agentTools');
+const { AGENT_TOOLS } = require('../../toolkit/agentTools');
 
 type Invoker = (name: string, input: Record<string, unknown>) => Promise<{ text: string; isError: boolean }>;
 

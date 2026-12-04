@@ -1,6 +1,6 @@
 // AUTO-GENERATED — DO NOT EDIT.
 // Generated from specs/traceability.schema.json by the project's own F18
-// code generator (src/typeGenerator.ts) via `npm run codegen:traceability`.
+// code generator (src/core/typeGenerator.ts) via `npm run codegen:traceability`.
 // Edit the schema and regenerate; never hand-edit this file (S11-SR-03/04).
 
 /**

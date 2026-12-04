@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { bundleSchema, dereferenceSchema, deriveKey, type DocResolver } from '../../schemaBundler';
+import { bundleSchema, dereferenceSchema, deriveKey, type DocResolver } from '../../core/schemaBundler';
 
 /** Resolver over an in-memory doc map keyed by the raw ref URI (id === uri). */
 function resolverFrom(docs: Record<string, unknown>): DocResolver {

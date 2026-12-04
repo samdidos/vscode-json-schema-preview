@@ -5,7 +5,7 @@ name: Publish CLI
 #
 # The CLI shares the extension's version (S21-SR-08). release-please bumps
 # cli/package.json, both versions in cli/server.json and MCP_PACKAGE_VERSION in
-# src/McpServerDefinition.ts with every release (.github/release-please/
+# src/editor/McpServerDefinition.ts with every release (.github/release-please/
 # config.json, `extra-files`), so nothing is bumped by hand. When a release PR
 # merges, this workflow stages the CLI from the release tag `v<version>` and,
 # once staged, tags the same commit `cli-v<version>`.

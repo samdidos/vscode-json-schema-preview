@@ -7,7 +7,7 @@
 // implement directly, which keeps the CLI dependency-free (F33-NFR-02) and its
 // supply-chain surface unchanged.
 
-import { AGENT_TOOLS, invokeAgentTool } from '../agentTools';
+import { AGENT_TOOLS, invokeAgentTool } from '../toolkit/agentTools';
 import type { ToolkitIO } from '../toolkit/io';
 
 /** MCP revision this server implements. */

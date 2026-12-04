@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import {
   jsonValidationSources, catalogSources, matchNativeSchema, nativeSchemaLabel,
   type NativeSchemaSource,
-} from '../../nativeSchema';
+} from '../../core/nativeSchema';
 
 suite('[F04-FR-15] jsonValidationSources()', () => {
   test('extracts fileMatch/url from extension contributions (string or array fileMatch)', () => {

@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { truncateMiddle, stripSchemaSuffix, schemaLabel, MAX_LABEL } from '../../statusBarFormat';
+import { truncateMiddle, stripSchemaSuffix, schemaLabel, MAX_LABEL } from '../../core/statusBarFormat';
 
 suite('[F04-FR-06] stripSchemaSuffix()', () => {
   test('drops the extensions every schema shares', () => {

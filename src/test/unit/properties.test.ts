@@ -5,8 +5,8 @@
 import * as assert from 'assert';
 import fc from 'fast-check';
 
-const { sanitizeHtml, embedJson, getNonce } = require('../../webviewUtils');
-const { stripJsoncComments, parseJsonl, isYaml, isSupported } = require('../../languages');
+const { sanitizeHtml, embedJson, getNonce } = require('../../webview/webviewUtils');
+const { stripJsoncComments, parseJsonl, isYaml, isSupported } = require('../../core/languages');
 
 suite('property: sanitizeHtml()', () => {
   test('output never contains a raw angle bracket', () => {

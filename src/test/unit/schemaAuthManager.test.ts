@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
-const { SchemaAuthManager, AuthRequiredError } = require('../../SchemaAuthManager');
+const { SchemaAuthManager, AuthRequiredError } = require('../../editor/SchemaAuthManager');
 
 /** In-memory SecretStorage-shaped context, mirroring VS Code's ExtensionContext.secrets. */
 function makeContext(opts: { rejectGet?: boolean } = {}) {

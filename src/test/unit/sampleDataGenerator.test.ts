@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import * as fc from 'fast-check';
-import { generateSample, generateAndValidate } from '../../sampleDataGenerator';
+import { generateSample, generateAndValidate } from '../../core/sampleDataGenerator';
 
 suite('[F16-FR-03] generateSample() — value selection priority', () => {
   test('const wins over everything', () => {
@@ -227,7 +227,7 @@ suite('[F16-FR-11] generateAndValidate() — keywords beyond the basics', () => 
   });
 
   test('a bulk run varies uuids', () => {
-    const { generateMany } = require('../../sampleDataGenerator');
+    const { generateMany } = require('../../core/sampleDataGenerator');
     const many = generateMany({ type: 'string', format: 'uuid' }, 3);
     assert.strictEqual(new Set(many.instances).size, 3);
   });

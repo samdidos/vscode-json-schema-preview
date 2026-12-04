@@ -5,8 +5,8 @@ import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 import { setConfig, getStoredConfig, statusBarItem } from '../mocks/vscode';
 
-const { SchemaBindingManager, INLINE_SCOPE } = require('../../SchemaBindingManager');
-const { normalise, matchesFile, dropPattern } = require('../../bindingPatterns');
+const { SchemaBindingManager, INLINE_SCOPE } = require('../../editor/SchemaBindingManager');
+const { normalise, matchesFile, dropPattern } = require('../../core/bindingPatterns');
 
 // ─── URL token stripping — integration via bindToCurrentFile ─────────────────
 
@@ -1089,7 +1089,7 @@ suite('SchemaBindingManager — TOML inline binding (F11)', () => {
   });
 
   test('[F11-FR-17] removing a TOML binding strips the "$schema" line, leaving valid TOML', async () => {
-    const { parseToml } = require('../../languages');
+    const { parseToml } = require('../../core/languages');
     const text = '"$schema" = "./s.json"\ntitle = "x"\n';
     vscode.window.activeTextEditor = { document: makeDoc('toml', '/ws/config.toml', text) };
     vscode.workspace.getWorkspaceFolder.returns(undefined);

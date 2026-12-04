@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
 import { getStoredConfig, setScopedConfig } from '../mocks/vscode';
 
-const { configurePreview } = require('../../ConfigWebPanel');
+const { configurePreview } = require('../../editor/ConfigWebPanel');
 
 suite('[F09-FR-01][F09-FR-12][F09-FR-13][F09-FR-14] configurePreview()', () => {
   setup(() => {
@@ -89,7 +89,7 @@ suite('[F09-FR-01][F09-FR-12][F09-FR-13][F09-FR-14] configurePreview()', () => {
 });
 
 suite('[F09-FR-16] withSchemaField()', () => {
-  const { withSchemaField } = require('../../ConfigWebPanel');
+  const { withSchemaField } = require('../../editor/ConfigWebPanel');
   const URL = 'https://raw.githubusercontent.com/coveooss/json-schema-for-humans/main/config_schema.json';
 
   test('[F09-FR-16] adds $schema first and keeps the rest byte for byte, comments included', () => {
@@ -115,7 +115,7 @@ suite('[F09-FR-16] withSchemaField()', () => {
 });
 
 suite('[F09-FR-15] ensureConfigSchemaBinding()', () => {
-  const { ensureConfigSchemaBinding } = require('../../ConfigWebPanel');
+  const { ensureConfigSchemaBinding } = require('../../editor/ConfigWebPanel');
   const sinon = require('sinon');
   const folderA = { uri: { fsPath: '/a' }, name: 'a' };
   let update: any;
@@ -170,7 +170,7 @@ suite('[F09-FR-03][F09-FR-04][F09-FR-05] openConfigFile()', () => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const { openConfigFile } = require('../../ConfigWebPanel');
+  const { openConfigFile } = require('../../editor/ConfigWebPanel');
   let dir: string;
 
   setup(() => {

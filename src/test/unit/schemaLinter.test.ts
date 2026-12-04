@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { lintSchema, buildSchemaTree, editDistance } from '../../schemaLinter';
+import { lintSchema, buildSchemaTree, editDistance } from '../../core/schemaLinter';
 
 function ids(text: string, lang = 'json'): string[] {
   return lintSchema(text, lang).map(f => f.ruleId);

@@ -1034,9 +1034,9 @@
     ],
     "exclude": [
       "out/test/**",
-      "out/python.js",
-      "out/SchemaEditorPanel.js",
-      "out/RefGraphPanel.js",
+      "out/editor/python.js",
+      "out/editor/SchemaEditorPanel.js",
+      "out/editor/RefGraphPanel.js",
       "out/cli/bin.js"
     ],
     "all": true

@@ -6,7 +6,7 @@ const {
   renderJsonl,
   generateSample,
   generateAndValidate,
-} = require('../../sampleDataGenerator');
+} = require('../../core/sampleDataGenerator');
 
 const PERSON = {
   type: 'object',

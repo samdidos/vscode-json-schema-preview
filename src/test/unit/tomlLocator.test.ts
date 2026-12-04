@@ -1,8 +1,8 @@
 import * as assert from 'assert';
 import fc from 'fast-check';
 import { parse, stringify } from 'smol-toml';
-import { scanToml, findTomlNode, locateTomlPath, type TomlNode } from '../../tomlLocator';
-import { locateInstanceSpan, locateInstancePath } from '../../workspaceValidation';
+import { scanToml, findTomlNode, locateTomlPath, type TomlNode } from '../../core/tomlLocator';
+import { locateInstanceSpan, locateInstancePath } from '../../core/workspaceValidation';
 
 const at = (text: string, segments: string[]) => {
   const span = locateTomlPath(text, segments);

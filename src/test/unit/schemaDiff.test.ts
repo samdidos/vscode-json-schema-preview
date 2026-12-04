@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as fc from 'fast-check';
 import {
   diffSchemas, deepEqual, summarise, summaryLine, renderReport, type DiffEntry, type DiffKind,
-} from '../../schemaDiff';
+} from '../../core/schemaDiff';
 
 /** Find the entry at a pointer path (first match). */
 function at(entries: DiffEntry[], path: string): DiffEntry | undefined {

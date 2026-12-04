@@ -5,7 +5,7 @@ import { createSchema } from 'genson-js';
 const {
   detectFormat, detectEnum, enrichInferredSchema,
   ENUM_MIN_OBSERVATIONS, ENUM_MAX_DISTINCT, ENUM_MAX_DISTINCT_RATIO,
-} = require('../../inferenceEnrich');
+} = require('../../core/inferenceEnrich');
 
 type Schema = Record<string, unknown>;
 /** Infer + enrich; for a record array, return the element schema under `items`. */

@@ -1,14 +1,14 @@
 import * as assert from 'assert';
 import * as vscodeMock from '../mocks/vscode';
 
-const { SchemaOutlineProvider, registerSchemaOutline } = require('../../SchemaOutlineProvider');
+const { SchemaOutlineProvider, registerSchemaOutline } = require('../../editor/SchemaOutlineProvider');
 const {
   SchemaRefactorProvider, SchemaRenameProvider, SchemaReferenceProvider, registerSchemaRefactorings, debouncedRefresher,
-} = require('../../SchemaRefactorProvider');
-const { CompatCodeLensProvider, countBreaking, registerCompatCodeLens } = require('../../CompatCodeLensProvider');
-const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../SchemaTestsCommand');
-const { createWorkspaceIo, registerLanguageModelTools } = require('../../LanguageModelTools');
-const { isInsideRoot } = require('../../pathSafety');
+} = require('../../editor/SchemaRefactorProvider');
+const { CompatCodeLensProvider, countBreaking, registerCompatCodeLens } = require('../../editor/CompatCodeLensProvider');
+const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../editor/SchemaTestsCommand');
+const { createWorkspaceIo, registerLanguageModelTools } = require('../../editor/LanguageModelTools');
+const { isInsideRoot } = require('../../core/pathSafety');
 
 /** Minimal TextDocument stand-in with real offset/position arithmetic. */
 function doc(text: string, opts: { languageId?: string; path?: string } = {}) {
@@ -342,7 +342,7 @@ suite('[F33-FR-08][F33-FR-09] LanguageModelTools — workspace confinement', () 
   });
 
   test('registers one tool per descriptor when the API is present', () => {
-    const { AGENT_TOOLS } = require('../../agentTools');
+    const { AGENT_TOOLS } = require('../../toolkit/agentTools');
     vscodeMock.lm.registerTool.returns({ dispose: () => undefined });
     const context = { subscriptions: [] as unknown[], extension: { packageJSON: { version: '1.0.0' } } };
     registerLanguageModelTools(context as never);

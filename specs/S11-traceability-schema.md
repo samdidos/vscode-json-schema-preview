@@ -88,7 +88,7 @@ code consumes, so neither can silently drift from it.
 ## Non-Functional Requirements
 
 - **S11-NFR-01** Generation MUST reuse the exact F18 module the extension ships
-  (`src/typeGenerator.ts`), so the repository's types and the user-facing
+  (`src/core/typeGenerator.ts`), so the repository's types and the user-facing
   feature cannot diverge in behaviour; the codegen script MUST NOT reimplement
   the quicktype invocation.
 - **S11-NFR-02** The generated output MUST be deterministic (F18-NFR-03):

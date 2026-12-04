@@ -2,8 +2,8 @@ import * as assert from 'assert';
 import {
   renderSchemaHtml,
   isToolingUnavailable,
-} from '../../fallbackRenderer';
-import { describeType } from '../../schemaTypeLabel';
+} from '../../webview/fallbackRenderer';
+import { describeType } from '../../core/schemaTypeLabel';
 
 suite('describeType()', () => {
   test('string type', () => assert.strictEqual(describeType({ type: 'string' }), 'string'));

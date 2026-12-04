@@ -16,7 +16,7 @@
     "score": 71.3
   },
   "files": {
-    "src/CompatCodeLensProvider.ts": {
+    "src/editor/CompatCodeLensProvider.ts": {
       "mutants": 98,
       "tallies": {
         "CompileError": 26,
@@ -26,7 +26,7 @@
       },
       "score": 19.4
     },
-    "src/DraftMigrationCommand.ts": {
+    "src/editor/DraftMigrationCommand.ts": {
       "mutants": 83,
       "tallies": {
         "CompileError": 25,
@@ -37,7 +37,7 @@
       },
       "score": 81
     },
-    "src/GenerateTypesCommand.ts": {
+    "src/editor/GenerateTypesCommand.ts": {
       "mutants": 191,
       "tallies": {
         "CompileError": 82,
@@ -47,7 +47,7 @@
       },
       "score": 65.1
     },
-    "src/LanguageModelTools.ts": {
+    "src/editor/LanguageModelTools.ts": {
       "mutants": 72,
       "tallies": {
         "CompileError": 24,
@@ -57,7 +57,7 @@
       },
       "score": 35.4
     },
-    "src/McpServerDefinition.ts": {
+    "src/editor/McpServerDefinition.ts": {
       "mutants": 28,
       "tallies": {
         "Timeout": 1,
@@ -66,7 +66,7 @@
       },
       "score": 100
     },
-    "src/PreviewWebPanel.ts": {
+    "src/editor/PreviewWebPanel.ts": {
       "mutants": 702,
       "tallies": {
         "CompileError": 73,
@@ -78,7 +78,7 @@
       },
       "score": 79
     },
-    "src/SchemaAuthCodeActionProvider.ts": {
+    "src/editor/SchemaAuthCodeActionProvider.ts": {
       "mutants": 81,
       "tallies": {
         "Timeout": 1,
@@ -88,7 +88,7 @@
       },
       "score": 75.8
     },
-    "src/SchemaAuthManager.ts": {
+    "src/editor/SchemaAuthManager.ts": {
       "mutants": 293,
       "tallies": {
         "NoCoverage": 3,
@@ -99,7 +99,7 @@
       },
       "score": 73.4
     },
-    "src/SchemaAuthStatusBar.ts": {
+    "src/editor/SchemaAuthStatusBar.ts": {
       "mutants": 44,
       "tallies": {
         "Killed": 26,
@@ -107,7 +107,7 @@
       },
       "score": 100
     },
-    "src/SchemaBindingManager.ts": {
+    "src/editor/SchemaBindingManager.ts": {
       "mutants": 934,
       "tallies": {
         "Timeout": 7,
@@ -118,7 +118,7 @@
       },
       "score": 66.9
     },
-    "src/SchemaBundleCommand.ts": {
+    "src/editor/SchemaBundleCommand.ts": {
       "mutants": 130,
       "tallies": {
         "NoCoverage": 4,
@@ -128,7 +128,7 @@
       },
       "score": 48.1
     },
-    "src/SchemaCache.ts": {
+    "src/editor/SchemaCache.ts": {
       "mutants": 107,
       "tallies": {
         "Timeout": 3,
@@ -139,7 +139,7 @@
       },
       "score": 80.4
     },
-    "src/SchemaCatalogManager.ts": {
+    "src/editor/SchemaCatalogManager.ts": {
       "mutants": 95,
       "tallies": {
         "Timeout": 6,
@@ -150,7 +150,7 @@
       },
       "score": 73.3
     },
-    "src/SchemaCoverageCommand.ts": {
+    "src/editor/SchemaCoverageCommand.ts": {
       "mutants": 111,
       "tallies": {
         "NoCoverage": 4,
@@ -161,7 +161,7 @@
       },
       "score": 47.7
     },
-    "src/SchemaDiffCommand.ts": {
+    "src/editor/SchemaDiffCommand.ts": {
       "mutants": 153,
       "tallies": {
         "NoCoverage": 13,
@@ -171,7 +171,7 @@
       },
       "score": 49
     },
-    "src/SchemaLintManager.ts": {
+    "src/editor/SchemaLintManager.ts": {
       "mutants": 205,
       "tallies": {
         "Timeout": 13,
@@ -182,7 +182,7 @@
       },
       "score": 60.5
     },
-    "src/SchemaOutlineProvider.ts": {
+    "src/editor/SchemaOutlineProvider.ts": {
       "mutants": 22,
       "tallies": {
         "CompileError": 9,
@@ -192,7 +192,7 @@
       },
       "score": 69.2
     },
-    "src/SchemaRefProvider.ts": {
+    "src/editor/SchemaRefProvider.ts": {
       "mutants": 240,
       "tallies": {
         "Timeout": 10,
@@ -203,7 +203,7 @@
       },
       "score": 80.8
     },
-    "src/SchemaRefactorProvider.ts": {
+    "src/editor/SchemaRefactorProvider.ts": {
       "mutants": 147,
       "tallies": {
         "Timeout": 9,
@@ -214,7 +214,7 @@
       },
       "score": 52.3
     },
-    "src/SchemaTestsCommand.ts": {
+    "src/editor/SchemaTestsCommand.ts": {
       "mutants": 145,
       "tallies": {
         "Timeout": 1,
@@ -225,7 +225,7 @@
       },
       "score": 95.5
     },
-    "src/TomlIntellisenseProvider.ts": {
+    "src/editor/TomlIntellisenseProvider.ts": {
       "mutants": 90,
       "tallies": {
         "NoCoverage": 6,
@@ -235,7 +235,7 @@
       },
       "score": 67.5
     },
-    "src/ValidationFixProvider.ts": {
+    "src/editor/ValidationFixProvider.ts": {
       "mutants": 56,
       "tallies": {
         "Timeout": 2,
@@ -246,7 +246,7 @@
       },
       "score": 88.4
     },
-    "src/ValidationManager.ts": {
+    "src/editor/ValidationManager.ts": {
       "mutants": 178,
       "tallies": {
         "Timeout": 1,
@@ -257,7 +257,7 @@
       },
       "score": 80.2
     },
-    "src/WorkspaceValidateCommand.ts": {
+    "src/editor/WorkspaceValidateCommand.ts": {
       "mutants": 309,
       "tallies": {
         "Timeout": 3,
@@ -268,7 +268,7 @@
       },
       "score": 48.4
     },
-    "src/agentTools.ts": {
+    "src/toolkit/agentTools.ts": {
       "mutants": 278,
       "tallies": {
         "CompileError": 62,
@@ -278,7 +278,7 @@
       },
       "score": 90.7
     },
-    "src/ai/commands.ts": {
+    "src/editor/ai/commands.ts": {
       "mutants": 268,
       "tallies": {
         "NoCoverage": 75,
@@ -288,7 +288,7 @@
       },
       "score": 16.9
     },
-    "src/ai/extract.ts": {
+    "src/core/ai/extract.ts": {
       "mutants": 143,
       "tallies": {
         "NoCoverage": 2,
@@ -299,7 +299,7 @@
       },
       "score": 82.6
     },
-    "src/ai/model.ts": {
+    "src/editor/ai/model.ts": {
       "mutants": 66,
       "tallies": {
         "CompileError": 30,
@@ -309,7 +309,7 @@
       },
       "score": 66.7
     },
-    "src/ai/prompts.ts": {
+    "src/core/ai/prompts.ts": {
       "mutants": 116,
       "tallies": {
         "Timeout": 4,
@@ -319,7 +319,7 @@
       },
       "score": 45.1
     },
-    "src/ai/verify.ts": {
+    "src/core/ai/verify.ts": {
       "mutants": 206,
       "tallies": {
         "NoCoverage": 3,
@@ -329,7 +329,7 @@
       },
       "score": 65.6
     },
-    "src/ajvFactory.ts": {
+    "src/core/ajvFactory.ts": {
       "mutants": 34,
       "tallies": {
         "CompileError": 14,
@@ -360,7 +360,7 @@
       },
       "score": 88
     },
-    "src/dataFixToml.ts": {
+    "src/core/dataFixToml.ts": {
       "mutants": 173,
       "tallies": {
         "CompileError": 90,
@@ -369,7 +369,7 @@
       },
       "score": 91.6
     },
-    "src/dataFixYaml.ts": {
+    "src/core/dataFixYaml.ts": {
       "mutants": 261,
       "tallies": {
         "CompileError": 68,
@@ -379,7 +379,7 @@
       },
       "score": 79.3
     },
-    "src/draftMigration.ts": {
+    "src/core/draftMigration.ts": {
       "mutants": 272,
       "tallies": {
         "CompileError": 43,
@@ -399,7 +399,7 @@
       },
       "score": 45.7
     },
-    "src/fallbackRenderer.ts": {
+    "src/webview/fallbackRenderer.ts": {
       "mutants": 129,
       "tallies": {
         "Timeout": 2,
@@ -410,7 +410,7 @@
       },
       "score": 60
     },
-    "src/inferenceEnrich.ts": {
+    "src/core/inferenceEnrich.ts": {
       "mutants": 279,
       "tallies": {
         "CompileError": 46,
@@ -420,7 +420,7 @@
       },
       "score": 76.4
     },
-    "src/inlineSchema.ts": {
+    "src/core/inlineSchema.ts": {
       "mutants": 291,
       "tallies": {
         "Timeout": 23,
@@ -431,7 +431,7 @@
       },
       "score": 73.3
     },
-    "src/languages.ts": {
+    "src/core/languages.ts": {
       "mutants": 103,
       "tallies": {
         "NoCoverage": 3,
@@ -442,7 +442,7 @@
       },
       "score": 79.7
     },
-    "src/nativeSchema.ts": {
+    "src/core/nativeSchema.ts": {
       "mutants": 61,
       "tallies": {
         "CompileError": 32,
@@ -451,7 +451,7 @@
       },
       "score": 79.3
     },
-    "src/notify.ts": {
+    "src/editor/notify.ts": {
       "mutants": 2,
       "tallies": {
         "CompileError": 1,
@@ -459,7 +459,7 @@
       },
       "score": 100
     },
-    "src/pathSafety.ts": {
+    "src/core/pathSafety.ts": {
       "mutants": 20,
       "tallies": {
         "CompileError": 3,
@@ -468,7 +468,7 @@
       },
       "score": 88.2
     },
-    "src/refGraph.ts": {
+    "src/core/refGraph.ts": {
       "mutants": 628,
       "tallies": {
         "CompileError": 206,
@@ -479,7 +479,7 @@
       },
       "score": 56.6
     },
-    "src/reliability.ts": {
+    "src/core/reliability.ts": {
       "mutants": 41,
       "tallies": {
         "CompileError": 18,
@@ -488,7 +488,7 @@
       },
       "score": 82.6
     },
-    "src/sampleDataGenerator.ts": {
+    "src/core/sampleDataGenerator.ts": {
       "mutants": 433,
       "tallies": {
         "NoCoverage": 43,
@@ -499,7 +499,7 @@
       },
       "score": 52.2
     },
-    "src/schemaBundler.ts": {
+    "src/core/schemaBundler.ts": {
       "mutants": 186,
       "tallies": {
         "NoCoverage": 7,
@@ -510,7 +510,7 @@
       },
       "score": 77.8
     },
-    "src/schemaCatalog.ts": {
+    "src/core/schemaCatalog.ts": {
       "mutants": 111,
       "tallies": {
         "NoCoverage": 5,
@@ -521,7 +521,7 @@
       },
       "score": 77.1
     },
-    "src/schemaCompat.ts": {
+    "src/core/schemaCompat.ts": {
       "mutants": 62,
       "tallies": {
         "NoCoverage": 1,
@@ -531,7 +531,7 @@
       },
       "score": 76.4
     },
-    "src/schemaCoverage.ts": {
+    "src/core/schemaCoverage.ts": {
       "mutants": 221,
       "tallies": {
         "CompileError": 64,
@@ -542,7 +542,7 @@
       },
       "score": 80.9
     },
-    "src/schemaDiff.ts": {
+    "src/core/schemaDiff.ts": {
       "mutants": 468,
       "tallies": {
         "CompileError": 107,
@@ -553,7 +553,7 @@
       },
       "score": 65.9
     },
-    "src/schemaLinter.ts": {
+    "src/core/schemaLinter.ts": {
       "mutants": 601,
       "tallies": {
         "CompileError": 232,
@@ -564,7 +564,7 @@
       },
       "score": 82.4
     },
-    "src/schemaOutline.ts": {
+    "src/core/schemaOutline.ts": {
       "mutants": 222,
       "tallies": {
         "NoCoverage": 2,
@@ -574,7 +574,7 @@
       },
       "score": 66.3
     },
-    "src/schemaPointer.ts": {
+    "src/core/schemaPointer.ts": {
       "mutants": 472,
       "tallies": {
         "NoCoverage": 25,
@@ -585,7 +585,7 @@
       },
       "score": 68.8
     },
-    "src/schemaRefactor.ts": {
+    "src/core/schemaRefactor.ts": {
       "mutants": 630,
       "tallies": {
         "CompileError": 291,
@@ -596,7 +596,7 @@
       },
       "score": 77.9
     },
-    "src/schemaTests.ts": {
+    "src/core/schemaTests.ts": {
       "mutants": 304,
       "tallies": {
         "NoCoverage": 6,
@@ -606,7 +606,7 @@
       },
       "score": 79.9
     },
-    "src/settings.ts": {
+    "src/editor/settings.ts": {
       "mutants": 179,
       "tallies": {
         "CompileError": 82,
@@ -615,7 +615,7 @@
       },
       "score": 91.8
     },
-    "src/statusBarFormat.ts": {
+    "src/core/statusBarFormat.ts": {
       "mutants": 53,
       "tallies": {
         "CompileError": 11,
@@ -626,7 +626,7 @@
       },
       "score": 92.9
     },
-    "src/tomlIntellisense.ts": {
+    "src/core/tomlIntellisense.ts": {
       "mutants": 532,
       "tallies": {
         "NoCoverage": 19,
@@ -637,7 +637,7 @@
       },
       "score": 67.6
     },
-    "src/tomlLocator.ts": {
+    "src/core/tomlLocator.ts": {
       "mutants": 480,
       "tallies": {
         "NoCoverage": 4,
@@ -648,7 +648,7 @@
       },
       "score": 83.6
     },
-    "src/typeGenerator.ts": {
+    "src/core/typeGenerator.ts": {
       "mutants": 273,
       "tallies": {
         "NoCoverage": 8,
@@ -659,7 +659,7 @@
       },
       "score": 80.5
     },
-    "src/validationFix.ts": {
+    "src/core/validationFix.ts": {
       "mutants": 662,
       "tallies": {
         "CompileError": 213,
@@ -671,7 +671,7 @@
       },
       "score": 86.6
     },
-    "src/webviewUtils.ts": {
+    "src/webview/webviewUtils.ts": {
       "mutants": 16,
       "tallies": {
         "Timeout": 3,
@@ -681,7 +681,7 @@
       },
       "score": 90
     },
-    "src/workspaceValidation.ts": {
+    "src/core/workspaceValidation.ts": {
       "mutants": 405,
       "tallies": {
         "Timeout": 6,

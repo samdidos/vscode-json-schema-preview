@@ -5,8 +5,8 @@ import * as path from 'path';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
-const { SchemaRefProvider } = require('../../SchemaRefProvider');
-const { positionAt } = require('../../textPositions');
+const { SchemaRefProvider } = require('../../editor/SchemaRefProvider');
+const { positionAt } = require('../../editor/textPositions');
 
 /** Build a document double with the offset/position plumbing the provider needs. */
 function makeDoc(text: string, languageId = 'json', fsPath = '/ws/schema.json', version = 1) {
@@ -423,7 +423,7 @@ suite('Inline schema navigation [F13-FR-11] [F13-FR-12] [F13-FR-13]', () => {
     const cachedPath = path.join(dir, 'hash.json');
     const content = 'title: Person\ndescription: A person\ntype: object\n';
     fs.writeFileSync(cachedPath, content);
-    const { SchemaCache } = require('../../SchemaCache');
+    const { SchemaCache } = require('../../editor/SchemaCache');
     const cache = new SchemaCache({ globalState: { get: () => [{ originalUrl: url, cachedPath }] } }, {});
     const text = JSON.stringify({ $schema: url });
     const provider = new SchemaRefProvider(cache);

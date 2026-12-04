@@ -2,7 +2,7 @@
 // the editor's own UI, as a typed request plus injected I/O (`ToolkitIO`) in, a
 // report and an outcome code out. This is the layer the front ends share — the
 // `jstk` argv parser (`src/cli/cli.ts`), the MCP server and the editor's
-// language-model tools (through `src/agentTools.ts`) — so each of them maps its
+// language-model tools (through `src/toolkit/agentTools.ts`) — so each of them maps its
 // own input onto a request and none of them goes through another.
 //
 // Nothing here knows about argv, usage text, JSON-RPC or `vscode`, and no schema
@@ -14,28 +14,28 @@ import {
   parseDataText, validateInstances, languageIdForPath, lineAt,
   isMetaSchemaRef, renderMarkdownReport,
   type FileResult, type RunMeta,
-} from '../workspaceValidation';
-import { parseSchemaText, parseRef, parseJsonPointer, resolvePointer } from '../schemaPointer';
-import { languageForSchemaSource } from '../languages';
-import { lintSchema } from '../schemaLinter';
-import { diffSchemas, summarise, renderReport } from '../schemaDiff';
-import { compatibilityVerdict, verdictExitCode, renderCompatReport } from '../schemaCompat';
-import { bundleSchema, dereferenceSchema, type DocResolver, type ResolvedDoc } from '../schemaBundler';
-import { createRefResolver, isRemoteUrl } from '../refTargets';
-import { migrateSchema, META_SCHEMA, type TargetDraft } from '../draftMigration';
-import { generateAndValidate } from '../sampleDataGenerator';
-import { computeCoverage, renderCoverageReport } from '../schemaCoverage';
-import { generateCode, type TargetLanguage } from '../typeGenerator';
-import { buildRefGraph, detectCycle, summarizeGraph, renderAdjacencyList, layoutGraph, renderGraphSvg } from '../refGraph';
+} from '../core/workspaceValidation';
+import { parseSchemaText, parseRef, parseJsonPointer, resolvePointer } from '../core/schemaPointer';
+import { languageForSchemaSource } from '../core/languages';
+import { lintSchema } from '../core/schemaLinter';
+import { diffSchemas, summarise, renderReport } from '../core/schemaDiff';
+import { compatibilityVerdict, verdictExitCode, renderCompatReport } from '../core/schemaCompat';
+import { bundleSchema, dereferenceSchema, type DocResolver, type ResolvedDoc } from '../core/schemaBundler';
+import { createRefResolver, isRemoteUrl } from '../core/refTargets';
+import { migrateSchema, META_SCHEMA, type TargetDraft } from '../core/draftMigration';
+import { generateAndValidate } from '../core/sampleDataGenerator';
+import { computeCoverage, renderCoverageReport } from '../core/schemaCoverage';
+import { generateCode, type TargetLanguage } from '../core/typeGenerator';
+import { buildRefGraph, detectCycle, summarizeGraph, renderAdjacencyList, layoutGraph, renderGraphSvg } from '../core/refGraph';
 import {
   parseTestSuite, runTestSuite, renderSuiteReport,
   type SuiteResult, type SuiteProblem, type CaseResult,
-} from '../schemaTests';
-import { enrichInferredSchema } from '../inferenceEnrich';
-import { resolveWithin, outsideRootMessage } from '../pathSafety';
-import { byCodeUnit } from '../compare';
-import { loadExternalRefs, fileUri, type DocumentLoader } from '../externalRefs';
-import type { CompileOptions } from '../ajvFactory';
+} from '../core/schemaTests';
+import { enrichInferredSchema } from '../core/inferenceEnrich';
+import { resolveWithin, outsideRootMessage } from '../core/pathSafety';
+import { byCodeUnit } from '../core/compare';
+import { loadExternalRefs, fileUri, type DocumentLoader } from '../core/externalRefs';
+import type { CompileOptions } from '../core/ajvFactory';
 import { fileURLToPath } from 'url';
 import { EXIT, out, err, jsonOut, type ToolkitIO, type CommandResult } from './io';
 

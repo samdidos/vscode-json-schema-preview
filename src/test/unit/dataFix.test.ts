@@ -5,10 +5,10 @@ import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import {
   applyFix, computeFixEdits, computeFixAllEdits, selectAutoFixes, buildFixes,
   diagnosticCode, fixDiagnosticCode, type ValidationFix,
-} from '../../validationFix';
-import { renderTomlValue, renderTomlKey } from '../../dataFixToml';
-import { jsonlRecordSpans, parseJsonl } from '../../languages';
-import { locateInstanceSpan, locateInstancePath, validateInstances } from '../../workspaceValidation';
+} from '../../core/validationFix';
+import { renderTomlValue, renderTomlKey } from '../../core/dataFixToml';
+import { jsonlRecordSpans, parseJsonl } from '../../core/languages';
+import { locateInstanceSpan, locateInstancePath, validateInstances } from '../../core/workspaceValidation';
 
 type Extra = Partial<Pick<ValidationFix, 'value' | 'remove' | 'newName' | 'record' | 'preferred'>>;
 const fix = (kind: ValidationFix['kind'], path: (string | number)[], extra: Extra = {}): ValidationFix =>

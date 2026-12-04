@@ -6,7 +6,7 @@ const {
   collectDataPaths,
   computeCoverage,
   renderCoverageReport,
-} = require('../../schemaCoverage');
+} = require('../../core/schemaCoverage');
 
 const dataPaths = (schema: unknown): string[] =>
   collectSchemaProperties(schema).map((p: { dataPath: string }) => p.dataPath).sort();

@@ -9,7 +9,7 @@ const {
   annotateSchemaForCodegen,
   sanitizeIdentifier,
   TARGET_LANGUAGES,
-} = require('../../typeGenerator');
+} = require('../../core/typeGenerator');
 
 /** Compile generated code with the in-repo TypeScript compiler under
  *  `--strict` (F18-NFR-02) and return the diagnostics' messages. Parsed

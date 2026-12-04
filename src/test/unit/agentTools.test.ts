@@ -7,7 +7,7 @@ const {
   isFailureCode,
   invokeAgentTool,
   toToolResult,
-} = require('../../agentTools');
+} = require('../../toolkit/agentTools');
 const { runCli } = require('../../cli/cli');
 
 interface Descriptor {

@@ -4,7 +4,7 @@ import { resetAll } from '../mocks/vscode';
 const {
   createRefLoader, fetchWithStaleFallback, readCacheOnly, readCacheFirst, refuseRemote,
   parseSchemaStrict, parseSchemaLenient,
-} = require('../../schemaSources');
+} = require('../../editor/schemaSources');
 
 /** Auth stand-in: answers from `pages`, or throws the given error. */
 function auth(pages: Record<string, string>, failure?: Error & { status?: number }) {

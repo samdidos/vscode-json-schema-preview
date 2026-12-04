@@ -4,8 +4,8 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 
-const { bundleSchemaCommand } = require('../../SchemaBundleCommand');
-const { AuthRequiredError } = require('../../SchemaAuthManager');
+const { bundleSchemaCommand } = require('../../editor/SchemaBundleCommand');
+const { AuthRequiredError } = require('../../editor/SchemaAuthManager');
 
 function fakeAuth(fetchText: (url: string) => Promise<string>) {
   return { fetchText } as any;

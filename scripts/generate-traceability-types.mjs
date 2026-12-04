@@ -1,13 +1,13 @@
 // S11-SR-03 — regenerate docs/.vitepress/traceability.types.ts from
 // specs/traceability.schema.json using the project's OWN F18 code generator
-// (src/typeGenerator.ts → out/typeGenerator.js), i.e. the same schema→types
+// (src/core/typeGenerator.ts → out/core/typeGenerator.js), i.e. the same schema→types
 // path the extension exposes to users (S11-NFR-01). The schema is
 // self-contained (S11-SR-01), so no F14 bundling is needed before F18.
 //
 //   npm run codegen:traceability          # write the file
 //   node scripts/generate-traceability-types.mjs --check   # fail on drift
 //
-// The npm script compiles out/typeGenerator.js (tsconfig.codegen.json) first.
+// The npm script compiles out/core/typeGenerator.js (tsconfig.codegen.json) first.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,11 +15,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA_PATH = resolve(ROOT, 'specs/traceability.schema.json');
 const OUT_PATH = resolve(ROOT, 'docs/.vitepress/traceability.types.ts');
-const GENERATOR_PATH = resolve(ROOT, 'out/typeGenerator.js');
+const GENERATOR_PATH = resolve(ROOT, 'out/core/typeGenerator.js');
 
 const BANNER = `// AUTO-GENERATED — DO NOT EDIT.
 // Generated from specs/traceability.schema.json by the project's own F18
-// code generator (src/typeGenerator.ts) via \`npm run codegen:traceability\`.
+// code generator (src/core/typeGenerator.ts) via \`npm run codegen:traceability\`.
 // Edit the schema and regenerate; never hand-edit this file (S11-SR-03/04).
 
 `;

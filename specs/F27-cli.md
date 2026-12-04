@@ -157,11 +157,26 @@ re-implement the logic.
   module outside `src/cli/` may import from it. Every operation a subcommand
   performs MUST live in a headless toolkit layer (`src/toolkit/`) that takes a
   **typed request** and injected I/O and returns `{ stdout, stderr, code }`,
-  knowing nothing of argv, usage text, the agent tool table, or `vscode`. Any
+  knowing nothing of argv, usage text, the agent tool table (which sits
+  beside the operations in `src/toolkit/agentTools.ts` and calls them), or
+  `vscode`. Any
   other front end (the editor's language-model tools, the MCP server — F33)
   MUST call that layer directly rather than going through the command line, so
   the dependency runs front end → toolkit → engines and never between front
   ends. Enforced by a unit test over the source import graph.
+- **F27-NFR-05** The source tree MUST say which layer a module belongs to by
+  its directory, so a dependency in the wrong direction is visible in the
+  import path itself: `src/core/` holds the `vscode`-free engines (pure
+  functions over schemas and text); `src/webview/` the `vscode`-free HTML and
+  markup the panels render; `src/toolkit/` the headless operations and the
+  agent tool table (F27-NFR-04, F33); `src/cli/` the command line; and
+  `src/editor/` everything that runs only inside VS Code, with
+  `src/extension.ts` as its composition root. Dependencies MUST run toward
+  `src/core/` only: `src/core/` imports nothing from any other layer;
+  `src/webview/` only from `src/core/`; `src/toolkit/` only from
+  `src/core/`; `src/cli/` only from `src/toolkit/` and `src/core/`; and no
+  module outside `src/editor/` and `src/extension.ts` may import `src/editor/`
+  or `vscode`. Enforced by a unit test over the source import graph.
 
 ## Acceptance Criteria
 
@@ -178,6 +193,11 @@ re-implement the logic.
 
 ## History
 
+- **2026-12-04** — Added F27-NFR-05. `src/` was one flat directory of 90
+  modules, so whether a file could be imported by the CLI was knowable only
+  by walking its imports. Modules moved, unchanged, into `core/`, `webview/`,
+  `toolkit/` and `editor/` by what they import, and the architecture test now
+  checks the direction of every edge between those directories.
 - **2026-12-04** — Added F27-NFR-04 and tightened F27-NFR-01's enforcement.
   The extension's language-model tools imported `src/cli/cli.ts` and drove it
   with argv strings, so one front end depended on another and the editor

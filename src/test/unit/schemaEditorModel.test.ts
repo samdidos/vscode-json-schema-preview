@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import {
   SCHEMA_META, splitForForm, restoreHeld, schemaChanges, parseEditorSchema, applySchemaChanges,
-} from '../../schemaEditorModel';
+} from '../../core/schemaEditorModel';
 
 suite('[F05-FR-10] the visual editor holds back what its form cannot represent', () => {
   const schema = {
