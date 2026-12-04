@@ -15,6 +15,8 @@ Opens (or focuses) the preview panel for the active schema file. The panel rende
 
 Disabled in untrusted workspaces — see [Workspace Trust](/guide/#workspace-trust).
 
+The page runs only the scripts `json-schema-for-humans`' own templates load (jQuery, Bootstrap and Font Awesome from their CDNs). Anything else — a `<script>` in a description rendered with `description_safe_mode` off, or a script a custom template loads from another host — is blocked. Running the command again, or saving, refreshes the open panel in place and keeps your scroll position.
+
 ![Opening the preview panel from the editor toolbar](/demo-preview.gif)
 
 | Toolbar | Command Palette |
@@ -29,7 +31,7 @@ Disabled in untrusted workspaces — see [Workspace Trust](/guide/#workspace-tru
 
 **ID:** `jsonschema.edit`
 
-Opens a form-based editor panel for the active schema file. Edit the most common JSON Schema keywords without touching raw JSON. Saving from the form writes back to the source file and the preview reloads automatically.
+Opens a form-based editor panel for the active schema file. Edit the most common JSON Schema keywords without touching raw JSON. Saving from the form edits the source file like typing would — only the keys you changed, so formatting, comments and any unsaved edits in the text editor are kept, and **Undo** reverts it — and the preview reloads automatically. Values the form cannot show (a list of types, numeric enum values, a schema-valued `additionalProperties`, …) are left exactly as they are; the panel says how many.
 
 ![Editing schema keywords through the form editor](/demo-visual-editor.gif)
 
@@ -58,6 +60,8 @@ Prompts for a settings scope (User, Workspace, or Workspace Folder), then opens 
 **ID:** `jsonschema.openConfig`
 
 Opens the `.json-schema-preview-config.json` configuration file directly in the editor. The file is discovered from the workspace folder that contains the active schema, with fallback to other workspace folders.
+
+If the file has no `$schema`, one is added as its first key and nothing else in the file changes, comments and formatting included. For completion and validation, a `json.schemas` association for the file is added to that folder's `.vscode/settings.json`, unless one already covers it; associations in your user settings are left where they are.
 
 | Toolbar | Command Palette |
 |---------|----------------|
@@ -284,7 +288,7 @@ A typical PR check diffs the proposed schema against its base-branch version and
 
 Opens a bird's-eye view of the active schema's `$ref` dependencies in a side panel: which `$defs`/`definitions` reference which, and every external file or URL the schema pulls in. It's the middle ground between [`$ref` go-to-definition](/guide/#ref-navigation) (one reference at a time) and [Bundle / Dereference](#json-schema-bundle-dereference-schema) (flatten them all) — a way to *see the shape* of a schema: unused definitions show up as isolated nodes, unresolved pointers are flagged, and reference cycles (a schema that can't be flattened trivially) are called out.
 
-The panel is a static, **script-free** rendering (locked-down CSP): a left-to-right layered diagram (nodes ordered by dependency depth from the root) plus a text adjacency list beside it, so it reads the same with or without the diagram. Each node also shows its `type` and a truncated `description` when the subschema declares them, right under its name. By default nothing is fetched — external references are shown as endpoints by their URI. If the schema has any, you're asked (every time, never automatically) whether to resolve them over the network; accepting fetches each external document using the same credentials (F07) and cache (F08) as [Bundle / Dereference](#json-schema-bundle-dereference-schema), follows its own `$defs`/refs the same way, and recurses up to `jsonschema.refGraph.maxDepth` documents deep (default 3, configurable) before leaving the rest as unfetched endpoints. A document that fails to resolve shows up as an error node instead of aborting the whole graph. A schema with no `$ref` reports "nothing to graph" and opens no panel.
+The panel is a static, **script-free** rendering (locked-down CSP): a left-to-right layered diagram (nodes ordered by dependency depth from the root) plus a text adjacency list beside it, so it reads the same with or without the diagram. Each node also shows its `type` and a truncated `description` when the subschema declares them, right under its name. By default nothing is fetched — external references are shown as endpoints by their URI. If the schema has any, you're asked (every time, never automatically) whether to resolve them — the question says how many local files and how many URLs, and mentions the network only when there are URLs; accepting reads or fetches each external document using the same credentials (F07) and cache (F08) as [Bundle / Dereference](#json-schema-bundle-dereference-schema), follows its own `$defs`/refs the same way, and recurses up to `jsonschema.refGraph.maxDepth` documents deep (default 3, configurable) before leaving the rest as unfetched endpoints. A document that fails to resolve shows up as an error node instead of aborting the whole graph. A schema with no `$ref` reports "nothing to graph" and opens no panel. Running the command again reuses the open panel, and saving the schema redraws it from the saved text (local references only, until you run the command again to resolve external ones). The diagram uses your editor theme's colours.
 
 If the schema was itself produced by **Bundle** (below), each folded-in `$defs` entry still shows the external source it came from — bundling records that provenance in a `$comment` (`Bundled from <id>`) precisely so the graph can recover it later, rather than the origin disappearing once refs are flattened into local pointers.
 

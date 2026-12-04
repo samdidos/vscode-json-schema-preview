@@ -46,7 +46,7 @@ formatting and comments outside the edited span survive.
 | **Extract to `$defs`** | Refactor code action inside an object subschema | Moves it into `$defs` under a name you choose, leaving `{ "$ref": "#/$defs/<name>" }` behind |
 | **Inline a `$ref`** | Refactor code action on a local `$ref` | Replaces it with the definition's text |
 | **Rename a definition** | <kbd>F2</kbd> on a `$defs` key **or** on a `$ref` to it | Rewrites the key and every reference, including refs that point *into* it |
-| **Find all references** | <kbd>Shift</kbd>+<kbd>F12</kbd> | Every local `$ref` targeting the definition |
+| **Find all references** | <kbd>Shift</kbd>+<kbd>F12</kbd> | Every `$ref` in the file targeting the definition, through `#/…` or the file's own `$id` |
 | **Remove unused definitions** | Refactor code action | Deletes definitions nothing reaches |
 
 ![Extracting a repeated inline subschema into $defs from the lightbulb](/demo-refactoring.gif)
@@ -62,7 +62,15 @@ accepts.**
 
 **"Unused" is transitive.** A definition referenced only from another
 *unreachable* definition is itself unused. A plain reference count would keep
-both alive forever; reachability from the root does not.
+both alive forever; reachability from the root does not. A reference counts
+however it names the definition — a pointer (percent-encoded or not), the
+definition's `$anchor`/`$dynamicAnchor`, or its own `$id` — and both `$defs`
+and `definitions` are checked when a file has both.
+
+**Only this file is visible.** Another file's `$ref` into this one cannot be
+seen, so a file holding nothing but definitions (a shared library of types) is
+never reported. In any other file, check before removing a definition other
+files might use.
 
 Unused definitions also show as dimmed hints on their key, the way unused code
 does.

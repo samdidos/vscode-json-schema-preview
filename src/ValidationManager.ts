@@ -3,6 +3,7 @@
 // validation, and diagnostics. Unit-tested via the shared vscode mock; the
 // pure parsing/locating core is shared with F20 in workspaceValidation.ts.
 import * as vscode from 'vscode';
+import { governingSubschema } from './ai/context';
 import * as fs from 'fs';
 import * as path from 'path';
 import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './SchemaBindingManager';
@@ -142,6 +143,8 @@ export function validateCurrentFile(
 
     validationDiagnostics.delete(doc.uri);
     const diags: vscode.Diagnostic[] = [];
+    const rules: FindingRule[] = [];
+    findingRules.set(doc.uri.toString(), { schema, rules });
     // F21: collect quick fixes for every supported format. A JSONL file is many
     // instances, so each fix and diagnostic there is tied to its record's index
     // (F21-FR-12) — the same instance path recurs on every line.
@@ -180,6 +183,7 @@ export function validateCurrentFile(
           // can match a fix to the diagnostics present at the cursor (`/` = root).
           if (!multi) { diagnostic.code = diagnosticCode(err.instancePath ?? '', record); }
           diags.push(diagnostic);
+          rules.push({ range, message: diagnostic.message, schemaPath: err.schemaPath });
         }
       }
     }
@@ -200,6 +204,23 @@ export function validateCurrentFile(
       `${path.basename(doc.uri.fsPath)}. See Problems panel.`
     ));
   };
+}
+
+interface FindingRule { range: vscode.Range; message: string; schemaPath: string }
+
+/** Per document: the schema of its last validation run and the rule behind each diagnostic. */
+const findingRules = new Map<string, { schema: unknown; rules: FindingRule[] }>();
+
+/**
+ * The subschema behind a validation diagnostic, as JSON text — what "Explain
+ * this finding" sends instead of the whole document (F32-FR-08). Undefined
+ * for a diagnostic this run did not produce, or whose rule lives in another
+ * document.
+ */
+export function governingRuleFor(uri: vscode.Uri, diagnostic: vscode.Diagnostic): string | undefined {
+  const run = findingRules.get(uri.toString());
+  const rule = run?.rules.find(r => r.message === diagnostic.message && r.range.isEqual(diagnostic.range));
+  return rule && governingSubschema(run!.schema, rule.schemaPath);
 }
 
 /** The schema, whether it is a stale cached copy, and the URI it resolves refs against. */

@@ -138,8 +138,22 @@ export function getRefGraphMaxDepth(): number {
  * explicitly opted in.
  */
 export function getAiEnabled(): boolean {
-  const cfg = vscode.workspace.getConfiguration('jsonschema.ai');
-  return cfg.get<boolean>('enabled') === true;
+  // Only the user's own settings count: a repository's `.vscode/settings.json`
+  // must not be able to opt its users in (S20-SR-01). The manifest declares the
+  // setting `application`-scoped too; reading the global value alone keeps the
+  // guarantee whatever the host does with that declaration.
+  const inspected = vscode.workspace.getConfiguration('jsonschema.ai').inspect<boolean>('enabled');
+  return inspected?.globalValue === true;
+}
+
+/**
+ * Which available language model the AI commands use (F32-FR-02): matched
+ * case-insensitively against a model's id, family or name. Empty when unset.
+ * User settings only, like the opt-in.
+ */
+export function getAiModelPreference(): string {
+  const inspected = vscode.workspace.getConfiguration('jsonschema.ai').inspect<string>('model');
+  return typeof inspected?.globalValue === 'string' ? inspected.globalValue.trim() : '';
 }
 
 export const DEFAULT_AI_MAX_ATTEMPTS = 3;

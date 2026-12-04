@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { isJsonSchemaFile } from './PreviewWebPanel';
 import { parseSchemaText } from './schemaPointer';
-import { sanitizeHtml } from './webviewUtils';
+import { sanitizeHtml, THEME_CSS } from './webviewUtils';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
 import { makeResolver, trackProgress } from './SchemaBundleCommand';
@@ -19,8 +19,13 @@ import {
   summarizeGraph,
   detectCycle,
   expandRefGraph,
+  externalRefsQuestion,
   type RefGraph,
 } from './refGraph';
+
+/** One graph panel per schema file, and whether the graph it shows has its
+ *  external references resolved (updated each time the command runs). */
+const graphPanels = new Map<string, { panel: vscode.WebviewPanel; resolvedExternals: boolean }>();
 
 /** Register the $ref graph command (F24-FR-01). */
 export function registerRefGraph(context: vscode.ExtensionContext, auth: SchemaAuthManager, cache: SchemaCache): void {
@@ -48,32 +53,54 @@ async function openRefGraph(context: vscode.ExtensionContext, auth: SchemaAuthMa
     return;
   }
 
-  // F24-FR-08: offer to resolve external refs over the network, opt-in and
-  // asked every time — never automatic, never offered in an untrusted
-  // workspace (S02), where the network step below would be refused anyway.
-  const externalCount = graph.nodes.filter((n) => n.kind === 'relative' || n.kind === 'remote').length;
-  if (externalCount > 0 && vscode.workspace.isTrusted) {
-    const choice = await vscode.window.showInformationMessage(
-      `This schema has ${externalCount} external reference${externalCount === 1 ? '' : 's'}. ` +
-        'Resolve them over the network to include their contents in the graph?',
-      'Resolve',
-      'Skip',
-    );
+  // F24-FR-08: offer to resolve external refs, opt-in and asked every time —
+  // never automatic, never offered in an untrusted workspace (S02), where the
+  // resolution below would be refused anyway.
+  const question = externalRefsQuestion(graph);
+  let resolvedExternals = false;
+  if (question && vscode.workspace.isTrusted) {
+    const choice = await vscode.window.showInformationMessage(question, 'Resolve', 'Skip');
     if (choice === 'Resolve') {
       const resolved = await resolveExternalRefs(graph, doc.uri.fsPath, auth, cache);
       if (resolved === undefined) { return; } // cancelled
       graph = resolved;
+      resolvedExternals = true;
     }
   }
 
   const title = path.basename(doc.uri.fsPath);
+  const key = doc.uri.toString();
+  const existing = graphPanels.get(key);
+  if (existing) {
+    existing.resolvedExternals = resolvedExternals;
+    existing.panel.webview.html = buildGraphPage(graph, title);
+    existing.panel.reveal();
+    return;
+  }
+  // Script-free and cheap to rebuild, so nothing is retained while hidden.
   const panel = vscode.window.createWebviewPanel(
     'jsonschema-refgraph',
     `$ref graph: ${title}`,
     vscode.ViewColumn.Beside,
-    { enableScripts: false, retainContextWhenHidden: true },
+    { enableScripts: false },
   );
   panel.webview.html = buildGraphPage(graph, title);
+  const entry = { panel, resolvedExternals };
+  graphPanels.set(key, entry);
+
+  // F24-FR-15: follow the schema as it is saved — locally only; external
+  // references are never re-resolved without asking again.
+  const onSave = vscode.workspace.onDidSaveTextDocument(saved => {
+    if (saved.uri.toString() !== key) { return; }
+    const updated = parseSchemaText(saved.getText(), saved.languageId);
+    if (updated === undefined) { return; }
+    const note = entry.resolvedExternals
+      ? 'Updated on save without re-resolving external references — run the command again to resolve them.'
+      : undefined;
+    panel.webview.html = buildGraphPage(buildRefGraph(updated), title, note);
+  });
+  panel.onDidDispose(() => { onSave.dispose(); graphPanels.delete(key); });
+  context.subscriptions.push(onSave);
 }
 
 /**
@@ -123,7 +150,7 @@ async function resolveExternalRefs(
 }
 
 /** Static, script-free HTML for the graph panel. */
-function buildGraphPage(graph: ReturnType<typeof buildRefGraph>, title: string): string {
+function buildGraphPage(graph: ReturnType<typeof buildRefGraph>, title: string, note?: string): string {
   const svg = renderGraphSvg(layoutGraph(graph));
   const adjacency = sanitizeHtml(renderAdjacencyList(graph));
   const summary = sanitizeHtml(summarizeGraph(graph));
@@ -147,19 +174,21 @@ function buildGraphPage(graph: ReturnType<typeof buildRefGraph>, title: string):
 ${csp}
 <title>$ref graph: ${sanitizeHtml(title)}</title>
 <style>
-  body { font-family: var(--vscode-font-family, sans-serif); color: #d4d4d4; background: #1e1e1e; margin: 0; padding: 24px 28px; }
+  ${THEME_CSS}
+  body { font-family: var(--vscode-font-family, sans-serif); color: var(--text); background: var(--bg); margin: 0; padding: 24px 28px; }
   h1 { font-size: 16px; margin: 0 0 4px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #9d9d9d; margin: 24px 0 8px; }
-  .summary { color: #9d9d9d; font-size: 12px; margin: 0 0 16px; }
-  .warn { color: #f0a44a; font-size: 12px; margin: 4px 0; }
-  .diagram { overflow-x: auto; border: 1px solid #333; border-radius: 6px; padding: 8px; background: #202020; }
-  pre { background: #252526; border: 1px solid #333; border-radius: 6px; padding: 12px 16px; font-size: 12px; overflow-x: auto; white-space: pre; }
-  .legend { font-size: 12px; color: #9d9d9d; margin-top: 8px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text2); margin: 24px 0 8px; }
+  .summary { color: var(--text2); font-size: 12px; margin: 0 0 16px; }
+  .warn { color: var(--warn); font-size: 12px; margin: 4px 0; }
+  .diagram { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: var(--bg); }
+  pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; font-size: 12px; overflow-x: auto; white-space: pre; font-family: var(--mono); }
+  .legend { font-size: 12px; color: var(--text2); margin-top: 8px; }
   .legend span { margin-right: 14px; }
 </style></head>
 <body>
   <h1>$ref dependency graph — ${sanitizeHtml(title)}</h1>
   <p class="summary">${summary}</p>
+  ${note ? `<p class="summary">${sanitizeHtml(note)}</p>` : ''}
   ${cycleNote}
   ${unresolvedNote}
   ${errorsNote}

@@ -14,15 +14,36 @@ const SCHEMA_RULES = [
   'and admit at least one valid instance. A schema nothing can satisfy is a failure.',
 ].join('\n');
 
-/** Cap on how much of a document is sent, so a huge file cannot blow the window. */
-const MAX_CHARS = 24_000;
+/**
+ * The largest document a command sends. A schema the model only sees part of
+ * cannot be completed or verified, so the commands that send a whole document
+ * refuse a larger one up front (`tooLargeToSend`) instead of burning attempts
+ * on a truncated copy; `clip` remains as a last line of defence.
+ */
+export const MAX_CHARS = 24_000;
+
+/** Why `text` will not be sent, or undefined when it fits (F32-FR-13). */
+export function tooLargeToSend(text: string, what = 'This schema'): string | undefined {
+  return text.length <= MAX_CHARS
+    ? undefined
+    : `${what} is ${text.length.toLocaleString('en-US')} characters; AI commands send at most ` +
+      `${MAX_CHARS.toLocaleString('en-US')}, so it is not sent. Split it, or run the command on a smaller file.`;
+}
 
 function clip(text: string, max = MAX_CHARS): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n… (truncated)`;
 }
 
+/**
+ * A fenced block the content cannot close early: the fence is one backtick
+ * longer than the longest backtick run inside, so a "```" in a description
+ * cannot end the block and smuggle text into the instructions.
+ */
 function fence(text: string, lang = 'json'): string {
-  return ['```' + lang, clip(text), '```'].join('\n');
+  const body = clip(text);
+  const longest = Math.max(0, ...(body.match(/`+/g) ?? []).map(run => run.length));
+  const ticks = '`'.repeat(Math.max(3, longest + 1));
+  return [ticks + lang, body, ticks].join('\n');
 }
 
 /** Feedback block appended on a retry (F32-FR-04). Empty on the first attempt. */
@@ -88,7 +109,8 @@ export function enrichSchemaPrompt(schemaText: string, fileName: string, problem
 export function explainDiagnosticPrompt(args: {
   message: string;
   value: string;
-  subschema: string;
+  /** The subschema the finding is about; undefined when it cannot be found. */
+  subschema: string | undefined;
   fileName: string;
 }): string {
   return [
@@ -102,8 +124,9 @@ export function explainDiagnosticPrompt(args: {
     'The offending value:',
     fence(args.value),
     '',
-    'The subschema that rejected it:',
-    fence(args.subschema),
+    ...(args.subschema === undefined
+      ? ['The schema rule behind it is not available; explain from the message and the value.']
+      : ['The schema rule it is about:', fence(args.subschema)]),
   ].join('\n');
 }
 

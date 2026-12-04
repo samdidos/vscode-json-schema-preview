@@ -6,7 +6,7 @@
 // This module is intentionally self-contained and never throws on malformed
 // input — a preview should degrade gracefully, not crash.
 
-import { sanitizeHtml } from './webviewUtils';
+import { sanitizeHtml, THEME_CSS } from './webviewUtils';
 
 type Sub = Record<string, unknown>;
 
@@ -15,22 +15,24 @@ const FALLBACK_CSP =
   `<meta http-equiv="Content-Security-Policy" ` +
   `content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;">`;
 
-// Dark theme with body text (#d4d4d4 on #1e1e1e) meeting WCAG AA contrast.
+// The editor's theme colours (S06-SR-08); outside VS Code the fallbacks give
+// the dark palette, body text #d4d4d4 on #1e1e1e (WCAG AA).
 const FALLBACK_CSS = `
+  ${THEME_CSS}
   body{font-family:var(--vscode-font-family,-apple-system,'Segoe UI',sans-serif);
-       background:#1e1e1e;color:#d4d4d4;margin:0;padding:24px 32px 48px;line-height:1.5;font-size:13px}
+       background:var(--bg);color:var(--text);margin:0;padding:24px 32px 48px;line-height:1.5;font-size:13px}
   main{max-width:900px}
   h1{font-size:20px;margin:0 0 4px}
-  h2{font-size:15px;margin:24px 0 8px;border-bottom:1px solid #3c3c3c;padding-bottom:4px}
-  h3{font-size:13px;margin:18px 0 6px;color:#9cdcfe}
+  h2{font-size:15px;margin:24px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px}
+  h3{font-size:13px;margin:18px 0 6px;color:var(--heading)}
   p{margin:4px 0}
-  .meta{color:#6a9955;font-size:12px}
-  .type .k,.k{color:#9d9d9d}
-  code{background:#252526;border-radius:3px;padding:1px 5px;font-family:'Cascadia Code',Consolas,monospace}
+  .meta{color:var(--text2);font-size:12px}
+  .type .k,.k{color:var(--text2)}
+  code{background:var(--bg2);border-radius:3px;padding:1px 5px;font-family:var(--mono)}
   table{border-collapse:collapse;width:100%;margin:6px 0 4px;font-size:13px}
-  th,td{text-align:left;vertical-align:top;padding:6px 10px;border-bottom:1px solid #3c3c3c}
-  th{color:#9d9d9d;font-weight:600;white-space:nowrap}
-  td.req{color:#f47067;white-space:nowrap}
+  th,td{text-align:left;vertical-align:top;padding:6px 10px;border-bottom:1px solid var(--border)}
+  th{color:var(--text2);font-weight:600;white-space:nowrap}
+  td.req{color:var(--required);white-space:nowrap}
 `;
 
 const MAX_DEPTH = 3;

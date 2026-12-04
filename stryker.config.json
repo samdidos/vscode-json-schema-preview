@@ -38,7 +38,6 @@
     "!src/test/**",
     "!src/**/*.test.ts",
     "!src/SchemaEditorPanel.ts",
-    "!src/ConfigWebPanel.ts",
     "!src/RefGraphPanel.ts",
     "!src/python.ts",
     "!src/cli/bin.ts"

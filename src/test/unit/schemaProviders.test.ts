@@ -3,7 +3,7 @@ import * as vscodeMock from '../mocks/vscode';
 
 const { SchemaOutlineProvider, registerSchemaOutline } = require('../../SchemaOutlineProvider');
 const {
-  SchemaRefactorProvider, SchemaRenameProvider, SchemaReferenceProvider, registerSchemaRefactorings,
+  SchemaRefactorProvider, SchemaRenameProvider, SchemaReferenceProvider, registerSchemaRefactorings, debouncedRefresher,
 } = require('../../SchemaRefactorProvider');
 const { CompatCodeLensProvider, countBreaking, registerCompatCodeLens } = require('../../CompatCodeLensProvider');
 const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../SchemaTestsCommand');
@@ -351,5 +351,37 @@ suite('[F33-FR-08][F33-FR-09] LanguageModelTools — workspace confinement', () 
       vscodeMock.lm.registerTool.getCalls().map(c => c.args[0]).sort(),
       AGENT_TOOLS.map((t: { name: string }) => t.name).sort(),
     );
+  });
+});
+
+suite('[F30-FR-14] unused-definition hints wait for typing to pause', () => {
+  const UNUSED = '{\n  "type": "object",\n  "$defs": { "Spare": {} }\n}';
+
+  test('a burst of changes refreshes once, after the delay, with a "this file" message', async () => {
+    const sets: Array<{ message: string }[]> = [];
+    const collection = { set: (_uri: unknown, d: Array<{ message: string }>) => { sets.push(d); }, delete: () => undefined };
+    const refresher = debouncedRefresher(collection as never, 5);
+    const d = doc(UNUSED, { path: '/w/a.schema.json' });
+    refresher.schedule(d);
+    refresher.schedule(d);
+    refresher.schedule(d);
+    assert.strictEqual(sets.length, 0);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.strictEqual(sets.length, 1);
+    assert.match(sets[0][0].message, /"Spare" is not referenced in this file/);
+    refresher.dispose();
+  });
+
+  test('closing the document cancels a pending refresh', async () => {
+    let calls = 0;
+    const collection = { set: () => { calls++; }, delete: () => undefined };
+    const refresher = debouncedRefresher(collection as never, 5);
+    const d = doc(UNUSED, { path: '/w/a.schema.json' });
+    refresher.schedule(d);
+    refresher.cancel(d);
+    refresher.schedule(doc(UNUSED, { path: '/w/b.schema.json' }));
+    refresher.dispose();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.strictEqual(calls, 0);
   });
 });

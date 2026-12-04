@@ -6,7 +6,7 @@
 import * as YAML from 'yaml';
 import { isYaml, isToml, stripJsoncComments, parseJsonl, parseToml, jsonlRecordSpans } from './languages';
 import { compileSchema, type CompileOptions } from './ajvFactory';
-import { parseJsonPointer, locatePointerTarget, type SourceSpan } from './schemaPointer';
+import { parseJsonPointer, locatePointerTarget, isMetaSchemaUri, type SourceSpan } from './schemaPointer';
 import { locateTomlPath } from './tomlLocator';
 
 /** Files above this size are skipped with a note (F20-FR-03). */
@@ -59,7 +59,7 @@ export function languageIdForPath(fsPath: string): string | undefined {
 /** True when a `$schema` value names a JSON Schema meta-schema — such a file
  *  is a schema to lint, not a data file bound to a schema (F20-FR-02). */
 export function isMetaSchemaRef(ref: string): boolean {
-  return /^https?:\/\/json-schema\.org\/(draft[-/])/i.test(ref);
+  return isMetaSchemaUri(ref);
 }
 
 const SCHEMA_VALUE = /"?\$schema"?\s*:\s*["']?([^"'\s,}]+)/;

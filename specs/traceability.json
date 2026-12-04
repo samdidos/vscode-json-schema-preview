@@ -39,11 +39,11 @@
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-05": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/PreviewWebPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "existing panel revealed with preserveFocus and re-rendered; silent on save"
     },
     "F01-FR-06": {
       "status": "manual",
@@ -217,6 +217,46 @@
       "specifiedAt": "2026-08-11",
       "implementedAt": "2026-08-11"
     },
+    "F01-FR-30": {
+      "status": "implemented",
+      "impl": [
+        "src/previewHtml.ts",
+        "src/PreviewWebPanel.ts"
+      ],
+      "note": "secureGeneratedHtml: one CSP, nonce only on allow-listed https template scripts",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F01-FR-31": {
+      "status": "implemented",
+      "impl": [
+        "src/previewHtml.ts",
+        "src/PreviewWebPanel.ts"
+      ],
+      "note": "withTempDir: mkdtemp per run, removed in finally",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F01-FR-32": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaPointer.ts",
+        "src/PreviewWebPanel.ts",
+        "src/workspaceValidation.ts"
+      ],
+      "note": "isMetaSchemaUri shared by preview and workspace validation",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F01-FR-33": {
+      "status": "implemented",
+      "impl": [
+        "src/PreviewWebPanel.ts"
+      ],
+      "note": "listeners registered at creation; per-panel positions; renderGeneration guard",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F01-NFR-01": {
       "status": "manual",
       "impl": [
@@ -289,11 +329,12 @@
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-08": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
+        "src/previewHtml.ts",
         "src/PreviewWebPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "temp dir removed in finally; absolutizeRelativeRefs before writing the live buffer"
     },
     "F02-FR-09": {
       "status": "manual",
@@ -647,11 +688,12 @@
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-07": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
+        "src/schemaEditorModel.ts",
         "src/SchemaEditorPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "Change computation and text edits unit-tested in schemaEditorModel; the document edit + save is VS Code glue in the c8-excluded panel"
     },
     "F05-FR-08": {
       "status": "manual",
@@ -666,6 +708,34 @@
         "src/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
+    },
+    "F05-FR-10": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaEditorModel.ts"
+      ],
+      "note": "splitForForm/restoreHeld; round trip through json-editor checked in headless Chromium during development",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F05-FR-11": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaEditorModel.ts",
+        "src/SchemaEditorPanel.ts"
+      ],
+      "note": "schemaChanges + applySchemaChanges (jsonc member insertion, YAML Document API); parseEditorSchema accepts JSONC",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F05-FR-12": {
+      "status": "manual",
+      "impl": [
+        "src/SchemaEditorPanel.ts"
+      ],
+      "note": "Webview lifecycle in the c8-excluded panel; verified manually",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F06-FR-01": {
       "status": "implemented",
@@ -1065,11 +1135,11 @@
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-01": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ConfigWebPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "configurePreview seeds {} only when the scope has no own value; opens settings with key revealed"
     },
     "F09-FR-02": {
       "status": "manual",
@@ -1079,25 +1149,25 @@
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-03": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ConfigWebPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "wx create; existing file only gains $schema via withSchemaField"
     },
     "F09-FR-04": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ConfigWebPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "openConfigFile opens the file; error when no folder"
     },
     "F09-FR-05": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ConfigWebPanel.ts"
       ],
-      "note": "VS Code API-bound; verified by manual / E2E testing"
+      "note": "created at workspace root with $schema only"
     },
     "F09-FR-06": {
       "status": "manual",
@@ -1162,6 +1232,24 @@
         "src/ConfigWebPanel.ts"
       ],
       "note": "pickConfigScope() (private) exercised via configurePreview() unit tests in configWebPanel.test.ts"
+    },
+    "F09-FR-15": {
+      "status": "implemented",
+      "impl": [
+        "src/ConfigWebPanel.ts"
+      ],
+      "note": "ensureConfigSchemaBinding: folder of the config file, own workspaceFolderValue only",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F09-FR-16": {
+      "status": "implemented",
+      "impl": [
+        "src/ConfigWebPanel.ts"
+      ],
+      "note": "withSchemaField: jsonc modify at index 0, indentation/EOL detected",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F10-FR-01": {
       "status": "implemented",
@@ -2303,7 +2391,7 @@
         "src/tomlIntellisense.ts",
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "table headers parsed by smol-toml; existing keys from a full-document parse (cursor line blanked on failure)"
+      "note": "existing keys from the cursor's array-of-tables element; non-bare keys inserted quoted via renderTomlKey"
     },
     "F19-FR-04": {
       "status": "implemented",
@@ -2311,7 +2399,7 @@
         "src/tomlIntellisense.ts",
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "enum/const/boolean values serialised as TOML literals; oneOf/anyOf branches aggregated"
+      "note": "TOML literals; completion range from valueStart replaces the typed value incl. opening quote"
     },
     "F19-FR-05": {
       "status": "implemented",
@@ -2327,7 +2415,7 @@
         "src/tomlIntellisense.ts",
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "caller-supplied resolver: local pointer, relative-to-schema file, cached remote; cycle- and depth-guarded"
+      "note": "resolver plus rebaseRefs: refs inside another file resolve in that file"
     },
     "F19-FR-07": {
       "status": "implemented",
@@ -2336,6 +2424,24 @@
         "src/TomlIntellisenseProvider.ts"
       ],
       "note": "key/title/type/description/enum/bounds markdown in the F13 hover style"
+    },
+    "F19-FR-08": {
+      "status": "implemented",
+      "impl": [
+        "src/tomlIntellisense.ts"
+      ],
+      "note": "headersBefore tracks multi-line strings; inlineTableContext",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F19-FR-09": {
+      "status": "implemented",
+      "impl": [
+        "src/tomlIntellisense.ts"
+      ],
+      "note": "propertyMap merges oneOf/anyOf; dynamicPropertySchema with linearRegExp",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F19-NFR-01": {
       "status": "implemented",
@@ -2349,7 +2455,7 @@
       "impl": [
         "src/TomlIntellisenseProvider.ts"
       ],
-      "note": "schema load memoized per document uri+version; no network path exists in the providers (cache/disk reads only)"
+      "note": "parsed docs cached by file (or cache entry) mtime; no network path"
     },
     "F20-FR-01": {
       "status": "implemented",
@@ -2528,7 +2634,7 @@
         "src/dataFixToml.ts",
         "src/tomlLocator.ts"
       ],
-      "note": "tomlFixEdits positioned by scanToml; refuses header/dotted/inline restructuring and null",
+      "note": "tomlFixEdits positioned by scanToml; added line uses the file's EOL",
       "specifiedAt": "2026-11-17",
       "implementedAt": "2026-11-17"
     },
@@ -2830,11 +2936,12 @@
       "note": "layoutGraph assigns BFS layers from the root"
     },
     "F24-FR-08": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
+        "src/refGraph.ts",
         "src/RefGraphPanel.ts"
       ],
-      "note": "prompts before opening when external nodes exist; skipped in untrusted workspaces"
+      "note": "externalRefsQuestion counts files and URLs; network named only for URLs"
     },
     "F24-FR-09": {
       "status": "manual",
@@ -2880,6 +2987,15 @@
         "src/RefGraphPanel.ts"
       ],
       "note": "originOf() recovers F14-FR-10's 'Bundled from <id>' $comment convention onto node.sourceUrl."
+    },
+    "F24-FR-15": {
+      "status": "manual",
+      "impl": [
+        "src/RefGraphPanel.ts"
+      ],
+      "note": "graphPanels map, re-render on save; webview panel glue is coverage-excluded",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F24-NFR-01": {
       "status": "implemented",
@@ -3731,6 +3847,25 @@
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
+    "F30-FR-15": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaRefactor.ts",
+        "src/SchemaRefactorProvider.ts"
+      ],
+      "note": "containersOf/containerFor; provider passes the site's container",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F30-FR-16": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaRefactor.ts"
+      ],
+      "note": "NON_SCHEMA_ROOT_KEYS library check in unusedDefinitions",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F30-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -3880,9 +4015,10 @@
     "F32-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/ai/model.ts"
+        "src/ai/model.ts",
+        "src/settings.ts"
       ],
-      "note": "acquireModel() via vscode.lm only; unit-tested",
+      "note": "acquireModel() via vscode.lm only; model chosen by jsonschema.ai.model, the only model, or a once-per-session pick; unit-tested",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
@@ -3927,22 +4063,25 @@
       "implementedAt": "2026-09-02"
     },
     "F32-FR-07": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/ai/verify.ts",
+        "src/schemaEditorModel.ts"
       ],
-      "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
+      "note": "onlyDescriptionsChanged + key-by-key application via schemaChanges/applySchemaChanges with needsConfirmation; command run end to end against the mocked model",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
     "F32-FR-08": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/ai/prompts.ts",
+        "src/ai/context.ts",
+        "src/ValidationManager.ts"
       ],
-      "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
+      "note": "governingRuleFor (validation) / subschemaAround (lint); the explain command is run against the mocked model and asserted not to send the whole file",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
@@ -3989,9 +4128,10 @@
     "F32-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/ai/prompts.ts"
+        "src/ai/prompts.ts",
+        "src/ai/commands.ts"
       ],
-      "note": "prompt builders take only the artifacts and a base name; asserted by tests",
+      "note": "prompt builders take only the artifacts and a base name; oversized documents refused before any request; fences longer than any backtick run; asserted by tests",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
@@ -4789,6 +4929,19 @@
         "src/fallbackRenderer.ts"
       ],
       "note": "required column uses textual Yes/—, not colour alone; unit-tested"
+    },
+    "S06-SR-08": {
+      "status": "implemented",
+      "impl": [
+        "src/webviewUtils.ts",
+        "src/refGraph.ts",
+        "src/fallbackRenderer.ts",
+        "src/RefGraphPanel.ts",
+        "src/PreviewWebPanel.ts"
+      ],
+      "note": "THEME_CSS maps page colours to --vscode-* variables",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "S07-NFR-01": {
       "status": "manual",
@@ -6416,6 +6569,16 @@
       "status": "implemented",
       "impl": [
         ".github/workflows/publish.yml"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "S21-SR-12": {
+      "status": "implemented",
+      "impl": [
+        "scripts/third-party-notices.cjs",
+        "webpack.config.js"
       ],
       "note": "",
       "specifiedAt": "2026-12-04",

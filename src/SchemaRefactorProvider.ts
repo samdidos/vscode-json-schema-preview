@@ -109,7 +109,7 @@ export class SchemaRenameProvider implements vscode.RenameProvider {
     const site = definitionAt(text, document.offsetAt(position));
     if (!site) { return undefined; }
     // Strip quotes a user may have typed into the rename box.
-    const result = renameDefinition(text, site.name, newName.replace(/^["']|["']$/g, ''));
+    const result = renameDefinition(text, site.name, newName.replace(/^["']|["']$/g, ''), site.container);
     if (!result.ok) {
       vscode.window.showWarningMessage(result.reason);
       return undefined;
@@ -128,9 +128,9 @@ export class SchemaReferenceProvider implements vscode.ReferenceProvider {
     const site = definitionAt(text, document.offsetAt(position));
     if (!site) { return []; }
 
-    const spans = findDefinitionReferences(text, site.name).map(hit => hit.span);
+    const spans = findDefinitionReferences(text, site.name, site.container).map(hit => hit.span);
     if (context.includeDeclaration) {
-      const declaration = definitionKeySpan(text, site.name);
+      const declaration = definitionKeySpan(text, site.name, site.container);
       if (declaration) { spans.unshift(declaration); }
     }
     return spans.map(span => new vscode.Location(
@@ -150,7 +150,7 @@ function refreshUnusedDiagnostics(
   const diagnostics = unusedDefinitions(document.getText()).map(unused => {
     const diagnostic = new vscode.Diagnostic(
       new vscode.Range(document.positionAt(unused.span.start), document.positionAt(unused.span.end)),
-      `Definition "${unused.name}" is never referenced.`,
+      `Definition "${unused.name}" is not referenced in this file.`,
       vscode.DiagnosticSeverity.Hint,
     );
     diagnostic.tags = [vscode.DiagnosticTag.Unnecessary];
@@ -161,8 +161,39 @@ function refreshUnusedDiagnostics(
   collection.set(document.uri, diagnostics);
 }
 
+/** Typing pauses this long before the unused-definition hints are recomputed. */
+const UNUSED_DIAGNOSTICS_DELAY_MS = 300;
+
+/**
+ * Recompute a document's hints once typing pauses rather than on every
+ * keystroke: each pass re-parses the whole document (F30-FR-14).
+ */
+export function debouncedRefresher(
+  collection: vscode.DiagnosticCollection,
+  delayMs = UNUSED_DIAGNOSTICS_DELAY_MS,
+): { schedule(document: vscode.TextDocument): void; cancel(document: vscode.TextDocument): void; dispose(): void } {
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const cancel = (document: vscode.TextDocument): void => {
+    const key = document.uri.toString();
+    clearTimeout(timers.get(key));
+    timers.delete(key);
+  };
+  return {
+    schedule(document) {
+      cancel(document);
+      timers.set(document.uri.toString(), setTimeout(() => {
+        timers.delete(document.uri.toString());
+        refreshUnusedDiagnostics(collection, document);
+      }, delayMs));
+    },
+    cancel,
+    dispose() { for (const timer of timers.values()) { clearTimeout(timer); } timers.clear(); },
+  };
+}
+
 export function registerSchemaRefactorings(context: vscode.ExtensionContext): void {
   const unusedDiagnostics = vscode.languages.createDiagnosticCollection('jsonschema-unused');
+  const refresher = debouncedRefresher(unusedDiagnostics);
 
   context.subscriptions.push(
     unusedDiagnostics,
@@ -200,9 +231,10 @@ export function registerSchemaRefactorings(context: vscode.ExtensionContext): vo
       await applyOrExplain(editor.document, removeUnusedDefinitions(editor.document.getText()));
     }),
 
-    vscode.workspace.onDidChangeTextDocument(e => refreshUnusedDiagnostics(unusedDiagnostics, e.document)),
+    refresher,
+    vscode.workspace.onDidChangeTextDocument(e => refresher.schedule(e.document)),
     vscode.workspace.onDidOpenTextDocument(doc => refreshUnusedDiagnostics(unusedDiagnostics, doc)),
-    vscode.workspace.onDidCloseTextDocument(doc => unusedDiagnostics.delete(doc.uri)),
+    vscode.workspace.onDidCloseTextDocument(doc => { refresher.cancel(doc); unusedDiagnostics.delete(doc.uri); }),
   );
 
   if (vscode.window.activeTextEditor) {

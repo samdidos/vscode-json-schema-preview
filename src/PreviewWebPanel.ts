@@ -2,16 +2,17 @@ import * as vscode from 'vscode';
 import { confirm } from './notify';
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import * as YAML from 'yaml';
 import { getPythonInterpreter, ensureInstalled, run } from './python';
 import { getRenderTimeoutMs, getPreviewRenderer, getSyncScrollEnabled, getSchemaDetection } from './settings';
-import { computeAnchorCandidates, locateAnchorSegments } from './schemaPointer';
+import { computeAnchorCandidates, locateAnchorSegments, isMetaSchemaUri } from './schemaPointer';
+import { secureGeneratedHtml, absolutizeRelativeRefs, withTempDir } from './previewHtml';
 import { renderSchemaHtml, isToolingUnavailable } from './fallbackRenderer';
 import { isYaml, stripJsoncComments } from './languages';
-import { loadingPage, errorPage as renderErrorPage, sanitizeHtml, getNonce } from './webviewUtils';
+import { loadingPage, errorPage as renderErrorPage, sanitizeHtml, getNonce, THEME_CSS } from './webviewUtils';
 
-let position: { x: number; y: number } = { x: 0, y: 0 };
+/** Each preview's last scroll position, restored after a re-render (by schema path). */
+const positions = new Map<string, { x: number; y: number }>();
 
 export const openJsonSchemaFiles: { [id: string]: vscode.WebviewPanel } = {};
 
@@ -28,24 +29,10 @@ export function previewJsonSchema(context: vscode.ExtensionContext) {
 
 // F01-FR-02 — a `$schema` key alone isn't enough: a data file bound via
 // inline `$schema` (F10) also carries that key, pointing *at* a schema
-// rather than declaring itself to be one. Only a value referencing the
-// JSON Schema meta-schema (hosted at json-schema.org for every draft:
-// draft-04 through 2020-12) means "this document is itself a schema".
-// The hostname is checked via URL parsing rather than a substring test —
-// `.includes('json-schema.org')` would also match an attacker-controlled
-// host like `json-schema.org.evil.com` or `evil.com/?x=json-schema.org`.
-const JSON_SCHEMA_META_HOST = 'json-schema.org';
-
-function isJsonSchemaMetaRef(value: unknown): boolean {
-  if (typeof value !== 'string') {
-    return false;
-  }
-  try {
-    return new URL(value).hostname === JSON_SCHEMA_META_HOST;
-  } catch {
-    return false;
-  }
-}
+// rather than declaring itself to be one. Only a value naming an official
+// JSON Schema meta-schema means "this document is itself a schema" — the same
+// rule workspace validation and the CLI use (`isMetaSchemaUri`).
+const isJsonSchemaMetaRef = isMetaSchemaUri;
 
 // F34-FR-10 — conventional schema file names. A new `order.schema.json` is a
 // schema the moment it exists, which is exactly when the "insert $schema" fix
@@ -309,29 +296,35 @@ export async function openJsonSchema(context: vscode.ExtensionContext, uri: vsco
   // Scope resource access to the schema's own directory, per VS Code guidance.
   const localResourceRoots = [vscode.Uri.file(path.dirname(uri.fsPath))];
 
-  const panel: vscode.WebviewPanel =
-    openJsonSchemaFiles[uri.fsPath] ||
-    vscode.window.createWebviewPanel('jsonschema-preview', '', vscode.ViewColumn.Two, {
-      enableScripts: true,
-      // Regenerating the preview re-runs the Python tool (seconds of work), so we
-      // retain context rather than reload on every tab switch despite the memory cost.
-      retainContextWhenHidden: true,
-      // F01-FR-29 — VS Code's native find widget (Ctrl+F) searches the
-      // rendered content directly; no in-page search script needed.
-      enableFindWidget: true,
-      localResourceRoots,
-    });
+  const existing = openJsonSchemaFiles[uri.fsPath];
+  if (existing) {
+    // Re-render in place (on save, or when the command is run again): the
+    // panel's listeners were registered once, when it was created — adding
+    // them again here would answer every message once per render.
+    if (!silent) { existing.reveal(undefined, true); }
+    await renderInto(existing, uri.fsPath, uri);
+    return;
+  }
 
-  panel.title = path.basename(uri.fsPath);
+  const panel = vscode.window.createWebviewPanel('jsonschema-preview', path.basename(uri.fsPath), vscode.ViewColumn.Two, {
+    enableScripts: true,
+    // Regenerating the preview re-runs the Python tool (seconds of work), so we
+    // retain context rather than reload on every tab switch despite the memory cost.
+    retainContextWhenHidden: true,
+    // F01-FR-29 — VS Code's native find widget (Ctrl+F) searches the
+    // rendered content directly; no in-page search script needed.
+    enableFindWidget: true,
+    localResourceRoots,
+  });
+  openJsonSchemaFiles[uri.fsPath] = panel;
   panel.webview.html = loadingPage(`Generating preview for <em>${sanitizeHtml(path.basename(uri.fsPath))}</em>…`);
-  panel.webview.html = await buildWebviewContent(uri.fsPath, uri, position);
 
   panel.webview.onDidReceiveMessage(
     async message => {
       if (message.type === 'position') {
         // Coerce to numbers — message payload is untyped at runtime even though
         // window.scrollX/scrollY are always DOM numbers on the sending side.
-        position = { x: Number(message.scrollX) || 0, y: Number(message.scrollY) || 0 };
+        positions.set(uri.fsPath, { x: Number(message.scrollX) || 0, y: Number(message.scrollY) || 0 });
         // F28-FR-12 — preview -> editor: the same scrollend report also
         // carries the topmost visible anchor id (if any) and scroll
         // fraction, so the editor's viewport can follow the preview too.
@@ -373,9 +366,29 @@ export async function openJsonSchema(context: vscode.ExtensionContext, uri: vsco
 
   panel.onDidDispose(() => {
     rawOutputCache.delete(uri.fsPath);
+    positions.delete(uri.fsPath);
+    renderGeneration.delete(uri.fsPath);
     delete openJsonSchemaFiles[uri.fsPath];
   });
-  openJsonSchemaFiles[uri.fsPath] = panel;
+
+  await renderInto(panel, uri.fsPath, uri);
+}
+
+/** Per schema path, the number of the latest render started — older results are dropped. */
+const renderGeneration = new Map<string, number>();
+
+/**
+ * Render `schemaPath` into `panel`, keeping what it shows until the new page
+ * is ready (no loading flash on every save or keystroke pause), and dropping a
+ * result a newer render has overtaken.
+ */
+async function renderInto(panel: vscode.WebviewPanel, schemaPath: string, forUri: vscode.Uri): Promise<void> {
+  const generation = (renderGeneration.get(forUri.fsPath) ?? 0) + 1;
+  renderGeneration.set(forUri.fsPath, generation);
+  const html = await buildWebviewContent(schemaPath, forUri, positions.get(forUri.fsPath) ?? { x: 0, y: 0 });
+  if (openJsonSchemaFiles[forUri.fsPath] === panel && renderGeneration.get(forUri.fsPath) === generation) {
+    panel.webview.html = html;
+  }
 }
 
 // Debounce map for live preview; keyed by file path
@@ -401,24 +414,28 @@ export function scheduleLiveUpdate(_context: vscode.ExtensionContext, doc: vscod
     liveTimers.delete(doc.uri.fsPath);
     if (!openJsonSchemaFiles[doc.uri.fsPath]) {return;} // panel closed during delay
 
-    // Write current (unsaved) text to a temp file so Python can read it.
-    // JSONC: strip comments first — Python's json parser doesn't handle them.
-    // Always use .json extension so json_schema_for_humans infers the format.
-    const isJsonc = doc.languageId === 'jsonc';
-    const ext = isJsonc ? '.json' : (path.extname(doc.uri.fsPath) || '.json');
-    const tmpPath = path.join(os.tmpdir(), `jspreview-live-${Date.now()}${ext}`);
-    try {
-      const content = isJsonc ? stripJsoncComments(doc.getText()) : doc.getText();
-      fs.writeFileSync(tmpPath, content, 'utf-8');
-      panel.webview.html = loadingPage(`Generating preview for <em>${sanitizeHtml(path.basename(doc.uri.fsPath))}</em>…`);
-      const html = await buildWebviewContent(tmpPath, doc.uri, position);
-      if (openJsonSchemaFiles[doc.uri.fsPath] === panel) {
-        panel.webview.html = html;
-      }
-    } finally {
-      try { fs.unlinkSync(tmpPath); } catch { /* ignore */ }
-    }
+    // Render the current (unsaved) text from a private temp file. Relative
+    // `$ref`s are made absolute against the schema's own folder first, so they
+    // resolve exactly as in the saved preview (F02-FR-08). JSONC comments are
+    // stripped and YAML is converted, so the tool always reads plain JSON.
+    await withTempDir(async dir => {
+      const tmpPath = path.join(dir, `${path.basename(doc.uri.fsPath, path.extname(doc.uri.fsPath))}.json`);
+      fs.writeFileSync(tmpPath, liveSchemaText(doc), 'utf-8');
+      await renderInto(panel, tmpPath, doc.uri);
+    });
   }, delay));
+}
+
+/** The document's text as the JSON the live render reads, relative refs made absolute. */
+function liveSchemaText(doc: vscode.TextDocument): string {
+  const text = doc.getText();
+  try {
+    const parsed = isYaml(doc.languageId) ? YAML.parse(text) : JSON.parse(stripJsoncComments(text));
+    return JSON.stringify(absolutizeRelativeRefs(parsed, path.dirname(doc.uri.fsPath)));
+  } catch {
+    // Unparsable mid-edit: hand the text over as is; the tool reports the error.
+    return doc.languageId === 'jsonc' ? stripJsoncComments(text) : text;
+  }
 }
 
 async function promptForJsonSchemaFile() {
@@ -516,43 +533,40 @@ async function generateDocHTML(schemaPath: string, forUri?: vscode.Uri): Promise
     throw e;
   }
 
-  const outFile = path.join(os.tmpdir(), `json-schema-preview-${Date.now()}.html`);
+  // Output and any settings-derived config go into a private, unpredictably
+  // named directory that is removed afterwards, even on a timeout.
+  return withTempDir(async dir => {
+    const outFile = path.join(dir, 'preview.html');
+    const args: string[] = ['-m', 'json_schema_for_humans.cli'];
 
-  const args: string[] = ['-m', 'json_schema_for_humans.cli'];
-
-  const source = resolveConfigSource(forUri);
-  let tempConfigFile: string | undefined;
-  if (source && 'filePath' in source) {
-    args.push('--config-file', source.filePath);
-  } else if (source && 'inline' in source) {
-    // The CLI only accepts a config *file*, so the jsonschema.config setting
-    // (which may hold nested objects the `--config key=value` form can't
-    // express) is serialised to a throwaway temp file for this render.
-    tempConfigFile = path.join(os.tmpdir(), `jspreview-settings-config-${Date.now()}.json`);
-    fs.writeFileSync(tempConfigFile, JSON.stringify(source.inline), 'utf-8');
-    args.push('--config-file', tempConfigFile);
-  } else {
-    // Default to the flat template which works in VS Code's sandboxed webview
-    args.push('--config', 'template_name=flat');
-  }
-
-  args.push(schemaPath, outFile);
-
-  try {
-    await run(python, args, getRenderTimeoutMs());
-  } catch (e) {
-    const msg = (e as Error).message;
-    if (isToolingUnavailable(msg)) {
-      return renderFallbackHTML(schemaPath, forUri);
+    const source = resolveConfigSource(forUri);
+    if (source && 'filePath' in source) {
+      args.push('--config-file', source.filePath);
+    } else if (source && 'inline' in source) {
+      // The CLI only accepts a config *file*, so the jsonschema.config setting
+      // (which may hold nested objects the `--config key=value` form can't
+      // express) is serialised to a throwaway file for this render.
+      const configFile = path.join(dir, 'config.json');
+      fs.writeFileSync(configFile, JSON.stringify(source.inline), 'utf-8');
+      args.push('--config-file', configFile);
+    } else {
+      // Default to the flat template which works in VS Code's sandboxed webview
+      args.push('--config', 'template_name=flat');
     }
-    throw new Error(`Generation failed (interpreter: ${python}): ${msg}`);
-  } finally {
-    if (tempConfigFile) { try { fs.unlinkSync(tempConfigFile); } catch { /* ignore */ } }
-  }
 
-  const html = fs.readFileSync(outFile, 'utf-8');
-  try { fs.unlinkSync(outFile); } catch { /* ignore */ }
-  return html;
+    args.push(schemaPath, outFile);
+
+    try {
+      await run(python, args, getRenderTimeoutMs());
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (isToolingUnavailable(msg)) {
+        return renderFallbackHTML(schemaPath, forUri);
+      }
+      throw new Error(`Generation failed (interpreter: ${python}): ${msg}`);
+    }
+    return fs.readFileSync(outFile, 'utf-8');
+  });
 }
 
 /**
@@ -597,10 +611,10 @@ async function detectOutputFmt(forUri?: vscode.Uri): Promise<{ ext: string; isHt
 /** Wraps raw non-HTML output (e.g. Markdown) in a minimal HTML page for display. */
 function wrapAsHtml(content: string, ext: string): string {
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
-<style>
-  body{font-family:'Cascadia Code','Consolas',monospace;padding:32px;background:#1e1e1e;
-       color:#d4d4d4;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6;margin:0}
-  .fmt-label{font-family:sans-serif;font-size:11px;color:#6a9955;margin-bottom:16px;display:block}
+<style>${THEME_CSS}
+  body{font-family:var(--mono);padding:32px;background:var(--bg);
+       color:var(--text);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6;margin:0}
+  .fmt-label{font-family:var(--vscode-font-family,sans-serif);font-size:11px;color:var(--text2);margin-bottom:16px;display:block}
 </style>
 </head><body><span class="fmt-label">${sanitizeHtml(ext.toUpperCase())} — raw source (download to view rendered)</span>${sanitizeHtml(content)}</body></html>`;
 }
@@ -609,7 +623,7 @@ function buildInjection(x: number, y: number, ext: string, nonce: string): strin
   const label = `&#8595; Download ${ext.toUpperCase()}`;
   return `
 <div id="_jspreview_dl_wrap" style="position:fixed;bottom:20px;right:20px;z-index:9999;">
-  <button id="_jspreview_dl" style="background:#0078d4;color:#fff;border:none;border-radius:4px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);">${label}</button>
+  <button id="_jspreview_dl" style="background:var(--vscode-button-background,#0078d4);color:var(--vscode-button-foreground,#fff);border:none;border-radius:4px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);">${label}</button>
 </div>
 <script nonce="${nonce}">
   (function () {
@@ -682,30 +696,6 @@ function injectScript(html: string, script: string): string {
   return html + script;
 }
 
-/**
- * Inserts a CSP and stamps `nonce` onto every `<script>` element in the
- * generated document. json-schema-for-humans escapes schema-derived content
- * into HTML text/attributes, so the only scripts present are the template's
- * own — stamping them lets them run under a nonce-based policy while a script
- * injected through any other channel (which would not carry the nonce) is
- * blocked. `style-src` keeps `'unsafe-inline'` because templates rely on inline
- * style attributes (styles cannot carry a nonce and pose no code-execution risk);
- * CDN fonts/styles are still permitted so non-flat templates render.
- */
-function allowExternalResources(html: string, nonce: string): string {
-  const stamped = html.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
-  const csp = `<meta http-equiv="Content-Security-Policy" ` +
-    `content="default-src 'none'; script-src 'nonce-${nonce}'; ` +
-    `style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:;">`;
-  if (/<meta[^>]+Content-Security-Policy[^>]*>/i.test(stamped)) {
-    return stamped.replace(/<meta[^>]+Content-Security-Policy[^>]*>/i, csp);
-  }
-  if (/<head[^>]*>/i.test(stamped)) {
-    return stamped.replace(/<head[^>]*>/i, m => `${m}\n  ${csp}`);
-  }
-  return stamped;
-}
-
 function errorPage(message: string): string {
   let hint = '';
   if (/spawn.*ENOENT|python.*not found|No such file/i.test(message)) {
@@ -748,7 +738,7 @@ async function buildWebviewContent(
     rawOutputCache.set(forUri.fsPath, { content, ext: fmt.ext });
     const nonce = getNonce();
     const rendered = fmt.isHtml ? content : wrapAsHtml(content, fmt.ext);
-    const displayHtml = allowExternalResources(rendered, nonce);
+    const displayHtml = secureGeneratedHtml(rendered, nonce);
     return injectScript(displayHtml, buildInjection(pos.x, pos.y, fmt.ext, nonce));
   } catch (err) {
     return errorPage(String(err));

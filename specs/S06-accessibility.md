@@ -40,6 +40,11 @@ grows, because retrofitting it into webview markup later is expensive.
 - **S06-SR-06** Text the extension renders in its own pages (loading page,
   error page, fallback renderer) SHOULD meet WCAG 2.1 AA contrast (≥ 4.5:1 for
   body text) against its background in both light and dark themes.
+- **S06-SR-08** Every page the extension renders itself (loading and error
+  pages, fallback renderer, visual editor and configuration forms, reference
+  graph, and the wrapper around Markdown output) MUST take its colours from the
+  editor's theme through VS Code's `--vscode-*` CSS variables, with the dark
+  defaults only as fallbacks for a page read outside VS Code (CLI output).
 - **S06-SR-07** The extension MUST NOT rely on colour alone to convey state
   (e.g. validation errors); a text label or icon MUST accompany any colour cue.
 

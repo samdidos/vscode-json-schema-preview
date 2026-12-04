@@ -23,7 +23,10 @@ the deterministic engines that already exist here.
 - **S20-SR-01** Every AI-assisted capability MUST be gated behind a setting
   that defaults to **off**. Enabling it MUST be an explicit user action, and the
   setting's description MUST state that enabling it sends the artifacts named in
-  S20-SR-06 to the user's configured language model.
+  S20-SR-06 to the user's configured language model. Only the user's own
+  settings MAY enable it: the setting MUST be `application`-scoped and read
+  from the user value alone, so a repository's `.vscode/settings.json` cannot
+  opt its users in.
 - **S20-SR-02** A model request MUST only ever be made in direct response to a
   user action — a command, a code action, or an agent tool invocation. There
   MUST be no request on activation, open, save, type, focus change, or timer,
@@ -120,3 +123,5 @@ later, against every document anyone writes.
 ## History
 
 - **2026-09-02** — Initial specification, alongside F32.
+- **2026-12-04** — S20-SR-01: the opt-in is user-only. A workspace's settings
+  could enable AI assistance for everyone who opened the repository.

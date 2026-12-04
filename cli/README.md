@@ -13,6 +13,12 @@ CLI never forks the logic.
 
 ## Install
 
+The package has no dependencies to install: its libraries (Ajv, `yaml`,
+`smol-toml`, quicktype and others) are compiled into the one `dist/cli.js`
+file, which is why npm lists "0 dependencies". Their licences are in
+`dist/THIRD-PARTY-NOTICES.txt`. A security fix in one of them reaches you
+through a new release of this package, not through `npm audit`.
+
 ```sh
 npm install -g json-schema-toolkit   # then run:  jstk --help
 # or run without installing:

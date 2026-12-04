@@ -10,6 +10,25 @@ import { isYaml, stripJsoncComments } from './languages';
 
 /** Generic object type guard (excludes arrays and null), shared by F14/F15
  *  which otherwise each redefined it identically. */
+/**
+ * Whether a `$schema` value names an official JSON Schema meta-schema
+ * (`http(s)://json-schema.org/draft…`, every draft from 04 to 2020-12) — the
+ * one rule for "this document is a schema, not data bound to one" (F34-FR-11,
+ * F20-FR-02). The host is compared after URL parsing, so
+ * `json-schema.org.evil.com` does not pass.
+ */
+export function isMetaSchemaUri(value: unknown): boolean {
+  if (typeof value !== 'string') { return false; }
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'https:' || url.protocol === 'http:')
+      && url.hostname === 'json-schema.org'
+      && /^\/(draft[-/]|schema$)/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function isObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }

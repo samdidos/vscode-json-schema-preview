@@ -10,6 +10,10 @@ const {
   renameDefinition,
   unusedDefinitions,
   removeUnusedDefinitions,
+  isSchemaPath,
+  encodeRefSegment,
+  definitionAt,
+  definitionKeySpan,
 } = require('../../schemaRefactor');
 
 interface Edit { offset: number; length: number; newText: string }
@@ -481,5 +485,166 @@ suite('[F30-NFR-03] refactorings are total on arbitrary input', () => {
       }),
       { numRuns: 200 },
     );
+  });
+});
+
+suite('[F30-FR-04] extract — the subschema the cursor is in, written safely', () => {
+  const MAP = `{
+  "type": "object",
+  "properties": {
+    "a": { "type": "string" },
+
+    "b": { "type": "number", "default": { "k": 1 }, "examples": [{ "k": 2 }] }
+  }
+}`;
+
+  test('a name with a quote or space is a JSON string key and a URI-safe, escaped ref', () => {
+    const { value } = applied(MAP, extractDefinition(MAP, MAP.indexOf('"b"') + 1, 'My "B"/x'));
+    const root = value as { $defs: Record<string, unknown>; properties: { b: { $ref: string } } };
+    assert.deepStrictEqual(Object.keys(root.$defs), ['My "B"/x']);
+    assert.strictEqual(root.properties.b.$ref, '#/$defs/My%20%22B%22~1x');
+  });
+
+  test('on a property name, that property\'s schema is extracted, not the properties map', () => {
+    const { value } = applied(MAP, extractDefinition(MAP, MAP.indexOf('"a"') + 1, 'A'));
+    const root = value as { $defs: Record<string, unknown>; properties: Record<string, unknown> };
+    assert.deepStrictEqual(root.$defs.A, { type: 'string' });
+    assert.deepStrictEqual(root.properties.a, { $ref: '#/$defs/A' });
+  });
+
+  test('inside a properties map but on no property, the map is never extracted', () => {
+    const reason = refusal(extractDefinition(MAP, MAP.indexOf('\n\n') + 1, 'Props'));
+    assert.match(reason, /root schema/);
+  });
+
+  test('inside default or examples data, the schema owning that data is extracted', () => {
+    for (const at of [MAP.indexOf('"k": 1'), MAP.indexOf('"k": 2')]) {
+      const { value } = applied(MAP, extractDefinition(MAP, at, 'B'));
+      const root = value as { $defs: Record<string, { default: unknown }>; properties: Record<string, unknown> };
+      assert.deepStrictEqual(root.$defs.B.default, { k: 1 });
+      assert.deepStrictEqual(root.properties.b, { $ref: '#/$defs/B' });
+    }
+  });
+
+  test('a draft-07 document gets definitions; a document with both gets the draft\'s spelling', () => {
+    const d7 = '{\n  "$schema": "http://json-schema.org/draft-07/schema#",\n  "properties": { "x": { "type": "string" } }\n}';
+    const { value } = applied(d7, extractDefinition(d7, d7.indexOf('"type"'), 'X'));
+    assert.deepStrictEqual((value as { definitions: unknown }).definitions, { X: { type: 'string' } });
+    const both = '{\n  "$defs": { "A": {} },\n  "definitions": { "B": {} },\n  "properties": { "x": { "type": "string" } }\n}';
+    const out = applied(both, extractDefinition(both, both.indexOf('"type"'), 'X')).value as Record<string, object>;
+    assert.ok('X' in out.$defs);
+  });
+
+  test('isSchemaPath tells schemas from maps, lists and data', () => {
+    assert.ok(isSchemaPath([]));
+    assert.ok(isSchemaPath(['properties', 'a', 'items']));
+    assert.ok(isSchemaPath(['items', 0, 'allOf', 1, 'not']));
+    assert.ok(isSchemaPath(['items', 'properties', 'q']));
+    assert.ok(!isSchemaPath(['properties']));
+    assert.ok(!isSchemaPath(['allOf', 'x']));
+    assert.ok(!isSchemaPath(['default', 'a']));
+    assert.ok(!isSchemaPath(['properties', 'p', 'examples', 0]));
+  });
+});
+
+suite('[F30-FR-09][F30-FR-10] references through percent-encoding and the document\'s own $id', () => {
+  const ENCODED = `{
+  "$id": "https://example.com/s.json",
+  "$defs": { "My Type": { "type": "object", "properties": { "a": {} } } },
+  "properties": {
+    "x": { "$ref": "#/$defs/My%20Type/properties/a" },
+    "y": { "$ref": "#/$defs/My Type" },
+    "z": { "$ref": "s.json#/$defs/My%20Type" },
+    "w": { "$ref": "https://example.com/s.json#/$defs/My%20Type" },
+    "v": { "$ref": "other.json#/$defs/My%20Type" }
+  }
+}`;
+
+  test('finds encoded, plain and $id-qualified refs, not another file\'s', () => {
+    assert.strictEqual(findDefinitionReferences(ENCODED, 'My Type').length, 4);
+  });
+
+  test('rename keeps each ref\'s URI and tail, encoding the new name', () => {
+    const { value } = applied(ENCODED, renameDefinition(ENCODED, 'My Type', 'New Name'));
+    const props = (value as { properties: Record<string, { $ref: string }> }).properties;
+    assert.deepStrictEqual(Object.values(props).map(p => p.$ref), [
+      '#/$defs/New%20Name/properties/a',
+      '#/$defs/New%20Name',
+      's.json#/$defs/New%20Name',
+      'https://example.com/s.json#/$defs/New%20Name',
+      'other.json#/$defs/My%20Type',
+    ]);
+  });
+
+  test('encodeRefSegment escapes ~ and / and percent-encodes what a URI forbids, keeping Unicode', () => {
+    assert.strictEqual(encodeRefSegment('a~b/c d%"é'), 'a~0b~1c%20d%25%22é');
+  });
+});
+
+suite('[F30-FR-11][F30-FR-16] unused definitions — every way a definition is reached', () => {
+  test('a definitions-only library file reports nothing', () => {
+    const lib = '{\n  "$schema": "https://json-schema.org/draft/2020-12/schema",\n  "title": "Lib",\n  "$defs": { "Id": {}, "Name": {} }\n}';
+    assert.deepStrictEqual(unusedDefinitions(lib), []);
+    assert.match(refusal(removeUnusedDefinitions(lib)), /Every definition/);
+  });
+
+  test('$anchor, $dynamicAnchor, a definition\'s own $id and the root $id all count', () => {
+    const text = `{
+  "$id": "https://x/s.json",
+  "$defs": {
+    "A": { "$anchor": "a" },
+    "B": {},
+    "C": { "$dynamicAnchor": "node" },
+    "D": { "$id": "d.json" },
+    "E": {}
+  },
+  "properties": {
+    "p": { "$ref": "#a" },
+    "q": { "$ref": "s.json#/$defs/B" },
+    "r": { "$dynamicRef": "#node" },
+    "s": { "$ref": "d.json" }
+  }
+}`;
+    assert.deepStrictEqual(unusedDefinitions(text).map((u: { name: string }) => u.name), ['E']);
+  });
+
+  test('a slash in a definition name and a mutual cycle are handled', () => {
+    const text = '{\n  "$defs": { "A/B": {}, "U": { "$ref": "#/$defs/U2" }, "U2": { "$ref": "#/$defs/U" } },\n  "properties": { "p": { "$ref": "#/$defs/A~1B" } }\n}';
+    assert.deepStrictEqual(unusedDefinitions(text).map((u: { name: string }) => u.name).sort(), ['U', 'U2']);
+  });
+});
+
+suite('[F30-FR-15] $defs and definitions side by side', () => {
+  const BOTH = `{
+  "$defs": { "A": { "type": "string" }, "Spare": {} },
+  "definitions": { "B": { "type": "number" }, "Old": {} },
+  "properties": { "p": { "$ref": "#/definitions/B" }, "q": { "$ref": "#/$defs/A" } }
+}`;
+
+  test('rename and find references work in definitions too', () => {
+    assert.strictEqual(findDefinitionReferences(BOTH, 'B').length, 1);
+    const { value } = applied(BOTH, renameDefinition(BOTH, 'B', 'C'));
+    const root = value as { definitions: object; properties: { p: { $ref: string } } };
+    assert.ok('C' in root.definitions);
+    assert.strictEqual(root.properties.p.$ref, '#/definitions/C');
+    assert.match(refusal(renameDefinition(BOTH, 'Nope', 'X', 'definitions')), /not defined in definitions/);
+  });
+
+  test('unused analysis and removal cover both containers', () => {
+    const unused = unusedDefinitions(BOTH) as Array<{ name: string; container: string }>;
+    assert.deepStrictEqual(unused.map(u => `${u.container}/${u.name}`).sort(), ['$defs/Spare', 'definitions/Old']);
+    const { value } = applied(BOTH, removeUnusedDefinitions(BOTH));
+    assert.deepStrictEqual(value, {
+      $defs: { A: { type: 'string' } },
+      definitions: { B: { type: 'number' } },
+      properties: { p: { $ref: '#/definitions/B' }, q: { $ref: '#/$defs/A' } },
+    });
+  });
+
+  test('the definition under the cursor reports its container, from its key or a ref', () => {
+    assert.strictEqual(definitionAt(BOTH, BOTH.indexOf('"B"') + 1).container, 'definitions');
+    assert.strictEqual(definitionAt(BOTH, BOTH.indexOf('#/definitions/B')).container, 'definitions');
+    assert.deepStrictEqual(definitionKeySpan(BOTH, 'B', 'definitions'),
+      { start: BOTH.indexOf('"B"'), end: BOTH.indexOf('"B"') + 3 });
   });
 });

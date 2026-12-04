@@ -158,6 +158,11 @@ suite('[F21-FR-10] YAML quick fixes — one token, or only the lines involved', 
 suite('[F21-FR-11] TOML quick fixes — positioned by the scan, never restructuring', () => {
   const DOC = 'title = "x"\n\n[server]\n  port = "80"  # c\n  extra = 1\n\n[[job]]\nname = 1\n';
 
+  test('an added line uses the file\'s own CRLF line ending', () => {
+    assert.strictEqual(toml('[server]\r\nport = 1\r\n', add(['server', 'host'], 'h')), '[server]\r\nport = 1\r\nhost = "h"\r\n');
+    assert.strictEqual(toml('a = 1\r\n[t]\r\n', add(['b'], 2)).replace(/\r\n/g, '').includes('\n'), false);
+  });
+
   test('a value fix rewrites the literal and keeps the trailing comment', () => {
     assert.strictEqual(toml(DOC, set(['server', 'port'], 80)), DOC.replace('"80"', '80'));
     assert.strictEqual(toml(DOC, set(['job', 0, 'name'], '1')), DOC.replace('name = 1', 'name = "1"'));

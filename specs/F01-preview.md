@@ -40,7 +40,9 @@ in a VS Code webview panel beside the editor. Rendering is delegated to the
 - **F01-FR-04** The command `jsonschema.preview` MUST open the preview panel in
   `ViewColumn.Two`.
 - **F01-FR-05** If the preview for a given file is already open the command MUST
-  focus the existing panel rather than opening a duplicate.
+  focus the existing panel rather than opening a duplicate (without taking
+  focus from the editor), and re-render it in place. A re-render triggered by
+  saving (F01-FR-08) MUST NOT reveal or focus the panel.
 - **F01-FR-06** The panel title MUST be the basename of the schema file.
 - **F01-FR-07** While the Python tool is running the panel MUST display a
   loading message.
@@ -53,6 +55,34 @@ in a VS Code webview panel beside the editor. Rendering is delegated to the
   `enableFindWidget: true` so VS Code's native find widget (Ctrl+F/Cmd+F)
   searches the rendered preview content directly, without requiring a
   separate in-page search implementation.
+
+### Rendering safety and panel state
+
+- **F01-FR-30** The generated documentation MUST be shown under a single
+  Content-Security-Policy that the extension places at the start of `<head>`;
+  any policy already in the generated HTML MUST be removed. The policy's script
+  nonce MUST be given only to `<script src>` tags loading the templates' own
+  libraries over `https` from an allow-listed host (jQuery, Bootstrap and Font
+  Awesome CDNs), and any nonce already in the HTML MUST be stripped. A script
+  copied into the page from a schema (e.g. a description rendered with
+  `description_safe_mode` off) therefore never runs. The policy MUST also
+  forbid `<base>` and form submission. Scripts a custom template loads from
+  any other host do not run (a known limitation).
+- **F01-FR-31** Every file the preview writes for the tool (the rendered
+  output, the generated config, the live-update buffer — F02-FR-06) MUST be
+  written in a private directory created with an unpredictable name for that
+  run, and the directory MUST be removed after the run, whether it succeeds,
+  fails or times out.
+- **F01-FR-32** Whether a `$schema` value names a JSON Schema meta-schema MUST
+  be decided by one rule shared with workspace validation (F20): an `http`/
+  `https` URI whose host is exactly `json-schema.org` and whose path is a draft
+  path (`/draft-…`, `/draft/…`) or the unversioned `/schema`.
+- **F01-FR-33** A preview panel's message and dispose listeners MUST be
+  registered once, when the panel is created; re-rendering MUST NOT register
+  them again. Each panel MUST keep its own scroll position. A re-render MUST
+  keep the current content on screen until the new content is ready (no
+  loading page in between), and a render superseded by a newer one MUST NOT
+  overwrite it.
 
 ### Toolbar and Context Menu
 

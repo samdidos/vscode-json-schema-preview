@@ -46,7 +46,14 @@ span survive untouched — a reserialise-the-whole-document approach would not.
   move that subschema into the root `$defs` (creating `$defs` when absent, or
   reusing `definitions` when the document already uses that spelling) under a
   caller-supplied name, and replace the original span with
-  `{ "$ref": "#/$defs/<name>" }`.
+  `{ "$ref": "#/$defs/<name>" }`. The subschema is the one the cursor is in:
+  on a property name in a `properties` map, that property's schema; otherwise
+  the nearest enclosing object that is a schema — never a `properties` map
+  itself, nor data inside `default`, `examples`, `const` or `enum`. The name
+  MUST be written as a JSON string and as an RFC 6901-escaped, URI-safe
+  pointer segment (`My "B"` → key `"My \"B\""`, ref `#/$defs/My%20%22B%22`).
+  A document with no container gets `definitions` when its `$schema` declares
+  draft-04/06/07, `$defs` otherwise; one with both gets the draft's spelling.
 - **F30-FR-05** Extract MUST refuse when the target is the root schema itself,
   when it is already only a `$ref`, when it sits inside `$defs`/`definitions`
   at the top level (it is already a definition), or when the chosen name is
@@ -67,19 +74,26 @@ span survive untouched — a reserialise-the-whole-document approach would not.
 ### Rename & find references
 
 - **F30-FR-09** **Find references** MUST return the source span of the
-  definition's key and of every local `$ref` string pointing at it, including
-  refs nested at any depth. Pointer comparison MUST be RFC 6901-correct, so an
-  escaped name (`a~1b`) matches its unescaped definition key (`a/b`).
+  definition's key and of every `$ref` string into this document pointing at
+  it — local `#/…` refs and refs naming the document by its own root `$id`
+  (`https://x/s.json#/$defs/A`, `s.json#/$defs/A`) — including refs nested at
+  any depth. Pointer comparison MUST be RFC 6901-correct and percent-decoded,
+  so `a~1b` matches the key `a/b` and `My%20Type` the key `My Type`.
 - **F30-FR-10** **Rename** MUST rewrite the definition's key and every span
-  found by F30-FR-09, escaping the new name for use inside a pointer. Rename
-  MUST refuse when the new name is empty or already defined.
+  found by F30-FR-09, escaping the new name for use inside a pointer (as in
+  F30-FR-04) and keeping everything else in each ref as written — the URI
+  before `#` and the segments after the name, however the old name was
+  encoded. Rename MUST refuse when the new name is empty or already defined.
 
 ### Unused definitions
 
 - **F30-FR-11** **Unused definitions** MUST report every entry under
-  `$defs`/`definitions` that no local `$ref` in the document targets, treating a
+  `$defs`/`definitions` that nothing in the document reaches, treating a
   definition referenced only by another unused definition as itself unused
-  (transitive reachability from the root, not a plain reference count).
+  (transitive reachability from the root, not a plain reference count). A
+  definition is reached by any `$ref`, `$dynamicRef` or `$recursiveRef` that
+  names it: a pointer as in F30-FR-09, its `$anchor` or `$dynamicAnchor`
+  (`#name`), or its own `$id`.
 - **F30-FR-12** **Remove unused** MUST delete those entries together with their
   separators, leaving a document that still parses. Removing every entry MUST
   leave a valid empty `$defs` object rather than dangling punctuation.
@@ -92,7 +106,18 @@ span survive untouched — a reserialise-the-whole-document approach would not.
   find-references via a reference provider, so the standard editor gestures work.
 - **F30-FR-14** Unused definitions MUST additionally surface as `Hint`-severity
   diagnostics tagged `Unnecessary` on the definition key, so they dim in place
-  the way unused code does.
+  the way unused code does. The message MUST say the definition is not
+  referenced *in this file*, since other files may use it, and the hints MUST
+  be recomputed once typing pauses (300 ms), not on every keystroke.
+- **F30-FR-15** A document MAY carry both `$defs` and `definitions`. Every
+  operation MUST then work on the container that holds the definition in
+  question — rename, find references and unused analysis across both — rather
+  than only on the first spelling found.
+- **F30-FR-16** A document whose root holds nothing but definitions and
+  annotations (`$schema`, `$id`, `$comment`, `$vocabulary`, `$anchor`,
+  `title`, `description`, `examples`) is a library: its definitions are its
+  exports, referenced from other files, so none MUST be reported unused or
+  offered for removal.
 
 ## Non-Functional Requirements
 
@@ -141,5 +166,12 @@ span survive untouched — a reserialise-the-whole-document approach would not.
   F30-FR-11 turns that observation into an actionable edit.
 
 ## History
+
+- **2026-12-04** — Amended F30-FR-04/09/10/11/14, added F30-FR-15/16. Remove
+  unused offered to empty definitions-only library files and deleted
+  definitions reached by `$anchor` or the file's own `$id`; rename turned
+  `#/$defs/My%20Type` into `#/$defs/Addrpe`; extract wrote names unescaped
+  (invalid JSON for `"`) and could extract a `properties` map or `examples`
+  data; a file with both `$defs` and `definitions` only saw `$defs`.
 
 - **2026-09-02** — Initial specification.

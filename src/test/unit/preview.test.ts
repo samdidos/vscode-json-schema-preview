@@ -466,3 +466,47 @@ suite('[F28-FR-16] echo suppression between syncPreviewScroll() and syncEditorFr
     assert.strictEqual(editor.revealRange.callCount, 2);
   });
 });
+
+suite('[F01-FR-05][F01-FR-33] openJsonSchema reuses a panel without stacking listeners', () => {
+  const pythonModule = require('../../python');
+  const { openJsonSchema } = require('../../PreviewWebPanel');
+  let restore: sinon.SinonStub;
+
+  setup(() => {
+    vscode.resetAll();
+    Object.keys(openJsonSchemaFiles).forEach(k => delete openJsonSchemaFiles[k]);
+    restore = sinon.stub(pythonModule, 'getPythonInterpreter').rejects(new Error('no python here'));
+  });
+  teardown(() => {
+    restore.restore();
+    Object.keys(openJsonSchemaFiles).forEach(k => delete openJsonSchemaFiles[k]);
+  });
+
+  function fakePanel() {
+    return {
+      title: '',
+      reveal: sinon.stub(),
+      onDidDispose: sinon.stub(),
+      onDidChangeViewState: sinon.stub(),
+      webview: { html: '', onDidReceiveMessage: sinon.stub(), postMessage: sinon.stub().resolves(true) },
+    };
+  }
+
+  test('[F01-FR-33] a second open reveals and re-renders the same panel; listeners stay registered once', async () => {
+    const panel = fakePanel();
+    vscode.window.createWebviewPanel.returns(panel);
+    const uri = { fsPath: '/ws/listeners.schema.json', scheme: 'file', toString: () => 'file:///ws/listeners.schema.json' };
+    const ctx = { subscriptions: [] };
+
+    await openJsonSchema(ctx, uri);
+    await openJsonSchema(ctx, uri);
+    await openJsonSchema(ctx, uri, true);
+
+    assert.strictEqual(vscode.window.createWebviewPanel.callCount, 1);
+    assert.strictEqual(panel.webview.onDidReceiveMessage.callCount, 1);
+    assert.strictEqual(panel.onDidDispose.callCount, 1);
+    assert.strictEqual(panel.reveal.callCount, 1, 'a silent re-render (on save) does not steal focus');
+    assert.deepStrictEqual(panel.reveal.firstCall.args, [undefined, true]);
+    assert.match(panel.webview.html, /no python here/);
+  });
+});

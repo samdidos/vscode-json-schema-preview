@@ -30,7 +30,7 @@ When `true`, the preview panel opens automatically whenever a JSON Schema file b
 |------|---------|
 | `boolean` | `false` |
 
-When `true`, the preview refreshes as you type (debounced). The preview panel **must already be open** — live update does not auto-open the panel. Skipped in untrusted workspaces.
+When `true`, the preview refreshes as you type (debounced). The preview panel **must already be open** — live update does not auto-open the panel. Skipped in untrusted workspaces. Relative `$ref`s to sibling files resolve against the schema's own folder, as they do on save, and YAML schemas are converted before rendering.
 
 ```json
 {
@@ -324,11 +324,11 @@ For a fresh inline binding on a **YAML** file, the extension picks the notation 
 
 While VS Code's own language servers provide schema-driven editing help for JSON and YAML, TOML has no schema-aware language server — so this extension fills the gap itself. In any `.toml` file with an inline `"$schema"` binding you get:
 
-- **Key completions** from the schema's properties, scoped to the current `[table]` / `[[array-of-tables]]` header and dotted-key path. Keys already present in the table are omitted; schema-`required` keys sort first and are marked `(required)`.
-- **Value completions** after `=` for `enum`/`const` alternatives and booleans, serialised as valid TOML (quoted strings, bare numbers).
+- **Key completions** from the schema's properties, scoped to the current `[table]` / `[[array-of-tables]]` header and dotted-key path. Keys already present in the table are omitted (in an array of tables, the element you're in); schema-`required` keys sort first and are marked `(required)`. A key that isn't a bare TOML key is inserted quoted. Inline tables (`a = { b = … }`) work too, and keys matched by `patternProperties`/`additionalProperties` or offered by `oneOf`/`anyOf` branches are understood.
+- **Value completions** after `=` for `enum`/`const` alternatives and booleans, serialised as valid TOML (quoted strings, bare numbers). Accepting one replaces what you've typed, an opening quote included.
 - **Hover documentation** on keys showing the schema's title, type, description, enum values, and numeric bounds.
 
-Schema `$ref`s are followed (local pointers, files next to the schema, cached remote schemas). Everything works offline: a remote schema is read from the local cache — run **JSON Schema: Cache Schema Locally** once to populate it — and no request is ever made while you type. Removing the `$schema` line turns the assistance off.
+Schema `$ref`s are followed (local pointers, files next to the schema, cached remote schemas), and a `$ref` inside another file resolves in that file. An edited schema file is picked up as soon as it's saved. Everything works offline: a remote schema is read from the local cache — run **JSON Schema: Cache Schema Locally** once to populate it — and no request is ever made while you type. Removing the `$schema` line turns the assistance off.
 <!-- spec:F19 end -->
 
 <!-- spec:F03 start -->

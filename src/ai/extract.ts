@@ -13,17 +13,29 @@ export type ExtractResult =
  */
 export function extractJson(response: string): ExtractResult {
   const source = unwrapFence(response);
-  const span = firstBalancedSpan(source);
-  if (!span) {
-    return { ok: false, reason: 'The response contained no JSON object or array.' };
+  // Prose can hold brackets of its own ("the schema [draft 1]: {…}"), so each
+  // opener is tried in turn until one starts a value that parses.
+  let firstError: string | undefined;
+  let from = 0;
+  for (let tries = 0; tries < MAX_CANDIDATES; tries++) {
+    const start = firstOpener(source, from);
+    if (start === -1) { break; }
+    const span = balancedSpanFrom(source, start);
+    if (span) {
+      const text = source.slice(span.start, span.end);
+      try {
+        return { ok: true, value: JSON.parse(text), text };
+      } catch (e) {
+        firstError ??= `The response is not valid JSON: ${(e as Error).message}`;
+      }
+    }
+    from = start + 1;
   }
-  const text = source.slice(span.start, span.end);
-  try {
-    return { ok: true, value: JSON.parse(text), text };
-  } catch (e) {
-    return { ok: false, reason: `The response is not valid JSON: ${(e as Error).message}` };
-  }
+  return { ok: false, reason: firstError ?? 'The response contained no JSON object or array.' };
 }
+
+/** How many candidate openers are tried before giving up — bounded work on any input. */
+const MAX_CANDIDATES = 50;
 
 /**
  * Content of the first fenced code block, or the input unchanged when there is
@@ -47,14 +59,11 @@ export function unwrapFence(response: string): string {
 interface Span { start: number; end: number }
 
 /**
- * Span of the first balanced `{…}` or `[…]` in `text`, ignoring braces inside
- * string literals (and their escapes) so a JSON value containing `}` in a
- * description is not truncated mid-way.
+ * Span of the balanced `{…}` or `[…]` starting at `start`, ignoring braces
+ * inside string literals (and their escapes) so a JSON value containing `}` in
+ * a description is not truncated mid-way.
  */
-function firstBalancedSpan(text: string): Span | undefined {
-  const start = firstOpener(text);
-  if (start === -1) { return undefined; }
-
+function balancedSpanFrom(text: string, start: number): Span | undefined {
   const stack: string[] = [];
   let inString = false;
   let escaped = false;
@@ -79,9 +88,9 @@ function firstBalancedSpan(text: string): Span | undefined {
   return undefined;
 }
 
-function firstOpener(text: string): number {
-  const brace = text.indexOf('{');
-  const bracket = text.indexOf('[');
+function firstOpener(text: string, from = 0): number {
+  const brace = text.indexOf('{', from);
+  const bracket = text.indexOf('[', from);
   if (brace === -1) { return bracket; }
   if (bracket === -1) { return brace; }
   return Math.min(brace, bracket);

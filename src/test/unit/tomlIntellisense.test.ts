@@ -329,3 +329,95 @@ suite('[F19-FR-07] tomlIntellisense — key hover', () => {
     assert.strictEqual(hoverMarkdownAt(schema, [], noRefs), undefined);
   });
 });
+
+/** `fixture` with its single `|` cursor marker removed, and the marker's offset. */
+function withCursor(fixture: string): [string, number] {
+  const offset = fixture.indexOf('|');
+  assert.ok(offset !== -1 && fixture.indexOf('|', offset + 1) === -1, 'fixture needs exactly one | marker');
+  return [fixture.slice(0, offset) + fixture.slice(offset + 1), offset];
+}
+
+suite('[F19-FR-08] tomlPositionContext — multi-line strings and inline tables', () => {
+  const at = (s: string) => tomlPositionContext(...withCursor(s));
+
+  test('[F19-FR-08] a [header] inside a multi-line string is text, not a table', () => {
+    assert.deepStrictEqual(at('s = """\n[fake]\n"""\n|').tablePath, []);
+    assert.deepStrictEqual(at("s = '''\n[[fake]]\n'''\n[real]\n|").tablePath, ['real']);
+    assert.deepStrictEqual(at('s = """one-line"""\n[t]\n|').tablePath, ['t']);
+    assert.deepStrictEqual(at('s = """a \\""" b\n[fake]\n"""\n|').tablePath, [], 'an escaped delimiter does not close');
+    assert.deepStrictEqual(at('s = "x\\"y" # """\n[t]\n|').tablePath, ['t'], 'quotes in strings and comments do not open one');
+  });
+
+  test('[F19-FR-08] a cursor inside a multi-line string gets an empty value context', () => {
+    const ctx = at('s = """\nfoo|');
+    assert.strictEqual(ctx.mode, 'value');
+    assert.deepStrictEqual(ctx.valueKeyPath, []);
+  });
+
+  test('[F19-FR-08] inline tables continue the outer key path', () => {
+    assert.deepStrictEqual(at('a = { b = |').valueKeyPath, ['a', 'b']);
+    assert.deepStrictEqual(at('a = { b = { c = "x|').valueKeyPath, ['a', 'b', 'c']);
+    const key = at('a = { b = 1, "q.k" = 2, x.|');
+    assert.strictEqual(key.mode, 'key');
+    assert.deepStrictEqual(key.keyPath, ['a', 'x']);
+    assert.deepStrictEqual(key.existingKeys, ['b', 'q.k']);
+    assert.deepStrictEqual(at('a = [{ b = 1 }, { |').keyPath, ['a']);
+    assert.deepStrictEqual(at('a = [1, |').valueKeyPath, ['a']);
+  });
+
+  test('[F19-FR-08] a closed inline table is an ordinary value; a stray closer is ignored', () => {
+    assert.deepStrictEqual(at('a = { b = 1 } |').valueKeyPath, ['a']);
+    assert.deepStrictEqual(at('a = } |').valueKeyPath, ['a']);
+    assert.deepStrictEqual(at('a = { b = 1 } # { |').valueKeyPath, ['a']);
+  });
+
+  test('[F19-FR-04] valueStart points at the opening quote, or after the last separator', () => {
+    assert.strictEqual(at('mode = "fa|').valueStart, 7);
+    assert.strictEqual(at('n = 12|').valueStart, 4);
+    assert.strictEqual(at('n = "a\\"b|').valueStart, 4);
+    assert.strictEqual(at('a = { b = tr|').valueStart, 10);
+  });
+});
+
+suite('[F19-FR-03] tomlPositionContext — the array-of-tables element under the cursor', () => {
+  test('[F19-FR-03] existing keys come from the element the cursor is in', () => {
+    const text = '[[srv]]\nname = "a"\nport = 1\n[[srv]]\nname = "b"\n|\n[[srv]]\nport = 2\n';
+    const ctx = tomlPositionContext(...withCursor(text));
+    assert.deepStrictEqual(ctx.existingKeys, ['name']);
+  });
+
+  test('[F19-FR-03] a nested array restarts its count in each parent element', () => {
+    const text = '[[a]]\n[[a.b]]\nx = 1\n[[a.b]]\ny = 1\n[[a]]\n[[a.b]]\nz = 1\n|';
+    const ctx = tomlPositionContext(...withCursor(text));
+    assert.deepStrictEqual(ctx.tablePath, ['a', 'b']);
+    assert.deepStrictEqual(ctx.existingKeys, ['z']);
+  });
+});
+
+suite('[F19-FR-09] subschemaAt — combinators, patternProperties, additionalProperties', () => {
+  const none = () => undefined;
+  const schema = {
+    oneOf: [{ properties: { a: { type: 'string' } } }, { properties: { b: { type: 'number' } } }],
+    anyOf: [{ properties: { a: { type: 'boolean' } } }],
+    patternProperties: { '^x-': { description: 'extension' }, '^(?=(a+)+$)': {} },
+    properties: { env: { additionalProperties: { type: 'string', description: 'any var' } } },
+  };
+
+  test('[F19-FR-09] keys of oneOf/anyOf branches are offered; the first declaration wins', () => {
+    const keys = keyCompletionsAt(schema, { mode: 'key', tablePath: [], keyPath: [], valueKeyPath: [], existingKeys: [] }, none);
+    assert.deepStrictEqual(keys.map((k: { name: string }) => k.name).sort(), ['a', 'b', 'env']);
+    assert.strictEqual(keys.find((k: { name: string }) => k.name === 'a').typeLabel, 'string');
+  });
+
+  test('[F19-FR-09] patternProperties and additionalProperties give unnamed keys a schema', () => {
+    assert.deepStrictEqual(subschemaAt(schema, ['x-foo'], none), { description: 'extension' });
+    assert.deepStrictEqual(subschemaAt(schema, ['env', 'PATH'], none), { type: 'string', description: 'any var' });
+    assert.strictEqual(subschemaAt(schema, ['aaa'], none), undefined, 'a refused pattern never matches');
+    assert.strictEqual(subschemaAt(schema, ['other'], none), undefined);
+  });
+
+  test('[F19-FR-09] a pattern inside a branch is found too', () => {
+    const s = { allOf: [{ patternProperties: { '^n\\d+$': { type: 'integer' } } }] };
+    assert.deepStrictEqual(subschemaAt(s, ['n12'], none), { type: 'integer' });
+  });
+});

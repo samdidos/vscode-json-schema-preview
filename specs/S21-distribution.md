@@ -90,6 +90,18 @@ the identical, attested file, never a second build.
   already holds the version: `vsce publish` and `ovsx publish` MUST pass
   `--skip-duplicate`, so a job that failed after its publish step (release
   upload, docs dispatch) can simply be re-run.
+- **S21-SR-12** Every published artifact MUST carry the licence notices of the
+  third-party code bundled in it. webpack inlines all runtime dependencies
+  into `dist/extension.js` and `cli/dist/cli.js`, so the packages declare no
+  dependencies; their licences still require the notices to travel with each
+  copy. The build MUST write a `THIRD-PARTY-NOTICES.txt` next to each bundle,
+  generated from the packages webpack actually bundled (name, version,
+  declared licence, licence text) plus any script shipped by copy
+  (json-editor), never maintained by hand. The npm package MUST ship it
+  (`files`) together with the project's own licence (`cli/LICENSE.md`,
+  identical to the root `LICENSE.md`); the `.vsix` ships it with `dist/`. The
+  CLI's README MUST say that its dependencies are bundled, since npm shows
+  "0 dependencies".
 
 - **S21-SR-09** The README's header and the documentation site's home page
   MUST each link every place the project is distributed: the VS Code
@@ -125,6 +137,10 @@ the identical, attested file, never a second build.
 4. The README links both registries.
 
 ## History
+
+- **2026-12-04** — Added S21-SR-12: generated third-party notices in both
+  bundles. The npm package shipped four files and no licence text at all, its
+  own included.
 
 - **2026-12-04** — Added S21-SR-10 (the Marketplace job checks the CLI is live
   on npm first) and S21-SR-11 (`--skip-duplicate` on both publishes, so a

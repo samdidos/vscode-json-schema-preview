@@ -91,7 +91,8 @@ format validation supports; what differs is how an edit is written.
   `key = value` pair; a removal deletes the pair's whole statement, including a
   multi-line value and its line break; an addition writes a new `key = value`
   line at the end of the owning table's own pairs (for the root table with no
-  pairs: ahead of the first header), indented like its siblings. No edit MUST be
+  pairs: ahead of the first header), indented like its siblings and ended with
+  the file's own line ending (CRLF in a CRLF file). No edit MUST be
   produced where the change would restructure the document or cannot be
   expressed: the property is itself a `[table]`, a dotted-key table or an
   array of tables; the owning table is inline or exists only through dotted
