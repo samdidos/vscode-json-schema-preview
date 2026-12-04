@@ -12,7 +12,7 @@
 # testing).
 set -euo pipefail
 
-SRC_PATTERN='^(src/|scripts/|package(-lock)?\.json$|webpack\.config\.js$|tsconfig[^/]*\.json$|eslint\.config\.js$|knip\.json$|stryker\.config\.json$|commitlint\.config\.js$|playwright\.e2e\.config\.ts$|\.github/workflows/)'
+SRC_PATTERN='^(src/|scripts/|cli/|compat-gate/|package(-lock)?\.json$|webpack\.config\.js$|tsconfig[^/]*\.json$|eslint\.config\.js$|knip\.json$|stryker\.config\.json$|commitlint\.config\.js$|playwright\.e2e\.config\.ts$|\.github/workflows/)'
 DOCS_PATTERN='^docs/'
 DEPS_PATTERN='^(package(-lock)?\.json|stryker\.config\.json)$'
 

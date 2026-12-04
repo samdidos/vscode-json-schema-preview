@@ -60,7 +60,9 @@
   `src/test/mocks/` covers it). Requirements implemented only by excluded
   files are `manual` in the matrix, not `implemented`.
 - **Commits**: Conventional Commits, enforced by `.husky/commit-msg`
-  (commitlint) so release-please can derive the changelog.
+  (commitlint) so release-please can derive the changelog. Only `feat`/`fix`
+  reach the user-facing changelog — a docs-site or CI fix is `docs:`/`ci:`
+  (`CONTRIBUTING.md`, "Conventional commits").
 - **Guarantees live below the agent**: anything that must hold is enforced in
   CI or a git hook. Agent hooks (`.claude/hooks/`) are in-session convenience
   only and are never the sole enforcement of a rule.

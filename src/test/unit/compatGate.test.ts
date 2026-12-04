@@ -294,3 +294,39 @@ suite('[F26-FR-11] compat-gate action — wraps the CLI built from its own ref',
     assert.ok(ignore.includes('compat-gate/**'));
   });
 });
+
+suite('[F26-FR-12] compat-gate action — cached, self-tested in CI, watched by Dependabot', () => {
+  const YAML = require('yaml');
+  const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), 'utf-8');
+
+  test('caches ~/.npm under a key derived from the action\'s own lockfile, before the build', () => {
+    const steps: Array<{ id?: string; uses?: string; run?: string; with?: Record<string, string> }> = YAML.parse(read('compat-gate/action.yml')).runs.steps;
+    const key = steps.findIndex((s) => s.id === 'npm-cache');
+    const cache = steps.findIndex((s) => /^actions\/cache@[0-9a-f]{40}$/.test(s.uses ?? ''));
+    const build = steps.findIndex((s) => (s.run ?? '').includes('npm ci'));
+    assert.match(steps[key].run ?? '', /sha256sum "\$GITHUB_ACTION_PATH\/\.\.\/package-lock\.json"/);
+    assert.strictEqual(steps[cache].with?.path, '~/.npm');
+    assert.strictEqual(steps[cache].with?.key, '${{ steps.npm-cache.outputs.key }}');
+    assert.ok(key < cache && cache < build);
+  });
+
+  test('ci.yml runs the action from the checkout on a fixture and asserts a compatible verdict', () => {
+    const job = YAML.parse(read('.github/workflows/ci.yml')).jobs['compat-gate'];
+    assert.ok(job, 'ci.yml has a compat-gate job');
+    assert.strictEqual(job.if, "needs.changes.outputs.src == 'true'");
+    const gate = job.steps.find((s: { uses?: string }) => s.uses === './compat-gate');
+    assert.ok(gate, 'uses: ./compat-gate');
+    assert.strictEqual(gate.with.base, '${{ steps.fixture.outputs.base }}');
+    const last = job.steps[job.steps.length - 1];
+    assert.strictEqual(last.env.VERDICT, '${{ steps.gate.outputs.verdict }}');
+    assert.match(last.run, /test "\$VERDICT" = compatible/);
+  });
+
+  test('Dependabot watches the action\'s pinned actions, with both groups', () => {
+    const entry = YAML.parse(read('.github/dependabot.yml')).updates
+      .find((u: { 'package-ecosystem': string }) => u['package-ecosystem'] === 'github-actions');
+    assert.deepStrictEqual(entry.directories, ['/', '/compat-gate']);
+    const appliesTo = Object.values(entry.groups).map((g) => (g as { 'applies-to': string })['applies-to']).sort();
+    assert.deepStrictEqual(appliesTo, ['security-updates', 'version-updates']);
+  });
+});

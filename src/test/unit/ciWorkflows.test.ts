@@ -96,6 +96,20 @@ suite('S09 — a dependency change cannot break the mutation run unseen', () => 
   });
 });
 
+suite('[S09-SR-02] the source path set covers everything a release ships', () => {
+  test('cli/** and compat-gate/** trigger the source-gated jobs', () => {
+    const source = /SRC_PATTERN='([^']+)'/.exec(read('scripts/ci-detect-source-changes.sh'))?.[1];
+    assert.ok(source, 'the detection script defines SRC_PATTERN');
+    const pattern = new RegExp(source);
+    for (const hit of ['cli/package.json', 'cli/server.json', 'compat-gate/action.yml', 'compat-gate/gate.mjs', 'src/extension.ts']) {
+      assert.ok(pattern.test(hit), `${hit} runs the checks`);
+    }
+    for (const miss of ['docs/guide/cli.md', 'README.md', 'specs/F26-compat-gate.md']) {
+      assert.ok(!pattern.test(miss), `${miss} does not`);
+    }
+  });
+});
+
 suite('S09 — every pinned major version is watched for its upstream fix', () => {
   const watch = directivesOf(read('.github/workflows/dependency-pin-watch.yml'));
   const scripts = JSON.parse(read('package.json')).scripts;

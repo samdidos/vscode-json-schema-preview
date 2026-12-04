@@ -257,6 +257,43 @@ jobs:
         if: runner.os != 'Linux'
         run: npm run test:integration
 
+  compat-gate:
+    name: compat-gate Action self-test (F26-FR-12)
+    needs: changes
+    if: needs.changes.outputs.src == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A throwaway repository whose last commit makes a compatible change
+      # (a new optional property), so the gate must pass and say so.
+      - name: Make a fixture repository
+        id: fixture
+        run: |
+          dir="$RUNNER_TEMP/gate-fixture"
+          mkdir -p "$dir" && cd "$dir"
+          git init -q
+          git config user.name ci && git config user.email ci@example.com
+          echo '{"type":"object","properties":{"a":{"type":"string"}}}' > api.schema.json
+          git add . && git commit -qm base
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo '{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"integer"}}}' > api.schema.json
+          git commit -qam "add optional b"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Run the action from this checkout
+        id: gate
+        uses: ./compat-gate
+        with:
+          working-directory: ${{ steps.fixture.outputs.dir }}
+          base: ${{ steps.fixture.outputs.base }}
+          strict: true
+
+      - name: The verdict is compatible
+        env:
+          VERDICT: ${{ steps.gate.outputs.verdict }}
+        run: test "$VERDICT" = compatible || { echo "::error::expected compatible, got '$VERDICT'"; exit 1; }
+
   docs:
     name: Docs site build & audit
     needs: changes

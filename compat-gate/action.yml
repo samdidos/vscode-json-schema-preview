@@ -58,6 +58,19 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
 
+    # F26-FR-12 — npm's download cache, keyed on the action's own lockfile.
+    # hashFiles() only reads the caller's workspace, and the action lives
+    # outside it, so the key is computed here.
+    - name: Key the npm cache
+      id: npm-cache
+      shell: bash
+      run: echo "key=compat-gate-npm-${RUNNER_OS}-$(sha256sum "$GITHUB_ACTION_PATH/../package-lock.json" | cut -c1-64)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.npm
+        key: ${{ steps.npm-cache.outputs.key }}
+
     # The CLI at this action's ref, so pinning the action pins the classifier
     # (F26-FR-11). --ignore-scripts: no install script runs, and keytar's native
     # build (a transitive dev dependency) is skipped.

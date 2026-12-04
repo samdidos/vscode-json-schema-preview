@@ -362,6 +362,22 @@ suite('S21 — Open VSX publishing', () => {
     assert.doesNotMatch(gate, /always\(\)/);
   });
 
+  test('[S21-SR-10] the Marketplace job checks the CLI release is live on npm before publishing', () => {
+    const steps: Step[] = workflow.jobs.publish.steps;
+    const check = steps.findIndex((s) => /npm view "json-schema-toolkit@\$\{version\}"/.test(s.run ?? ''));
+    const publish = steps.findIndex((s) => (s.run ?? '').includes('vsce publish'));
+    assert.ok(check >= 0, 'an npm view check of the CLI version');
+    assert.ok(check < publish, 'the check runs before the Marketplace publish');
+    assert.match(steps[check].run ?? '', /version="\$\{TAG#v\}"/);
+    assert.match(steps[check].run ?? '', /::error::[^\n]*Approve the staged CLI/);
+  });
+
+  test('[S21-SR-11] both publishes skip a version the registry already holds', () => {
+    const marketplace = workflow.jobs.publish.steps.map((s: Step) => s.run ?? '').join('\n');
+    assert.match(marketplace, /vsce publish [^\n]*--skip-duplicate/);
+    assert.match(runs().join('\n'), /ovsx publish json-schema-preview\.vsix --skip-duplicate/);
+  });
+
   test('[S21-NFR-01] the job holds only read permissions and takes the token from a secret', () => {
     assert.deepStrictEqual(job.permissions, { contents: 'read', attestations: 'read' });
     const publish = job.steps.find((s) => (s.run ?? '').includes('ovsx@'));

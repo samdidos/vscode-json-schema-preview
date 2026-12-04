@@ -98,6 +98,15 @@ existing consumers).
   caller's later steps. A schema file of any size MUST be compared: the glue
   MUST NOT fail on child-process output limits, and a file it cannot compare
   MUST be reported as that file's error in the summary, not end the run.
+- **F26-FR-12** The action MUST cache npm's download cache between runs, keyed
+  on a hash of its own `package-lock.json`, so repeated gate runs do not
+  download the build's dependencies every time. `ci.yml` MUST run the action
+  from the checkout (`uses: ./compat-gate`) against a fixture repository whose
+  change is compatible and assert its `verdict` output, whenever S09-SR-02's
+  path set (which includes `cli/**` and `compat-gate/**`) changes — so the
+  composite steps, not only `gate.mjs`, are exercised before a release tag
+  ships them. Dependabot MUST watch the action's own pinned actions
+  (`directories` including `/compat-gate`).
 
 ## Non-Functional Requirements
 
@@ -157,3 +166,5 @@ existing consumers).
   action sets up stays on the caller's `PATH`; and the glue no longer crashes on a
   schema over Node's 1 MiB child-output limit, reporting a file it cannot read as
   that file's error instead.
+- **2026-12-04** — Added F26-FR-12: npm cache, a CI self-test of the
+  composite action, and Dependabot coverage of its pinned actions.
