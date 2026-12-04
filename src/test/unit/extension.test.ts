@@ -521,7 +521,7 @@ suite('extension — event listener branches', () => {
     const doc = {
       languageId: 'json',
       getText: () => JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#' }),
-      uri: { fsPath: '/ws/schema.json', scheme: 'file' },
+      uri: { fsPath: '/ws/find-widget.schema.json', scheme: 'file' },
     };
     vscode.window.activeTextEditor = { document: doc };
     ext.activate(context);

@@ -65,6 +65,14 @@ references, reference cycles, and every external dependency the schema carries.
   definition, the external source it came from — information bundling would
   otherwise erase.
 
+- **F24-FR-15** Running the command again for a schema whose graph panel is
+  open MUST reveal and re-render that panel instead of opening another.
+  Saving the schema MUST re-render its open graph from the saved text; if the
+  shown graph had resolved external references, the panel MUST say that the
+  refreshed graph is local-only until the command is run again. The panel MUST
+  NOT retain its webview context while hidden: the page is static and cheap to
+  rebuild.
+
 ### External Resolution (opt-in)
 
 By default the graph never touches the network (F24-NFR-03). A user MAY opt
@@ -74,8 +82,9 @@ command has always made.
 
 - **F24-FR-08** When the locally-built graph contains at least one external
   (`relative`/`remote`) node, the command MUST ask the user — before opening
-  the panel — whether to resolve those references over the network, stating
-  how many there are. Declining, dismissing the prompt, or an untrusted
+  the panel — whether to resolve those references, stating how many files and
+  how many URLs there are; the question MUST mention the network only when
+  there are URLs to fetch. Declining, dismissing the prompt, or an untrusted
   workspace (S02) MUST open the panel with the unchanged local-only graph
   (F24-FR-04–07); this MUST NOT be offered at all in an untrusted workspace,
   matching F14's refusal.

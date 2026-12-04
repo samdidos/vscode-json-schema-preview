@@ -323,24 +323,31 @@ export function renderGraphSvg(layout: GraphLayout): string {
     const y2 = b.y + NODE_H / 2;
     parts.push(
       `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="edge" ` +
-        `stroke="#888" stroke-width="1"><title>${sanitizeHtml(e.ref)}</title></line>`,
+        `style="stroke:var(--vscode-editorLineNumber-foreground,#888888)" stroke-width="1"><title>${sanitizeHtml(e.ref)}</title></line>`,
     );
   }
 
   for (const n of layout.nodes) {
     const shape = KIND_SHAPE[n.kind];
     const dashed = n.kind === 'unresolved' || n.kind === 'error' ? ' stroke-dasharray="4 3"' : '';
-    const fill = n.kind === 'root' ? '#2d3b52' : n.kind === 'unresolved' || n.kind === 'error' ? '#4a2d2d' : '#252526';
+    // Theme colours where the SVG is shown in VS Code (S06-SR-08), the dark
+    // palette as fallback in a standalone file. Kind is also carried by the
+    // label prefix and dashing, never by colour alone (S06-SR-07).
+    const fill = n.kind === 'root'
+      ? 'var(--vscode-editor-selectionBackground,#2d3b52)'
+      : n.kind === 'unresolved' || n.kind === 'error'
+        ? 'var(--vscode-inputValidation-errorBackground,#4a2d2d)'
+        : 'var(--vscode-editorWidget-background,#252526)';
     const prefix = shape === 'globe' ? '⌾ ' : shape === 'file' ? '▤ ' : shape === 'warn' ? '⚠ ' : '';
     const detail = detailSummary(n);
     parts.push(
       `<g>` +
         `<rect x="${n.x}" y="${n.y}" width="${NODE_W}" height="${NODE_H}" rx="4" ` +
-        `fill="${fill}" stroke="#6a6a6a"${dashed} />` +
-        `<text x="${n.x + 8}" y="${n.y + 18}" fill="#d4d4d4" font-size="12" ` +
+        `style="fill:${fill};stroke:var(--vscode-editorWidget-border,#6a6a6a)"${dashed} />` +
+        `<text x="${n.x + 8}" y="${n.y + 18}" style="fill:var(--vscode-editor-foreground,#d4d4d4)" font-size="12" ` +
         `font-family="sans-serif">${sanitizeHtml(prefix + truncate(n.label, 24))}</text>` +
         (detail
-          ? `<text x="${n.x + 8}" y="${n.y + 34}" fill="#9d9d9d" font-size="10" ` +
+          ? `<text x="${n.x + 8}" y="${n.y + 34}" style="fill:var(--vscode-descriptionForeground,#9d9d9d)" font-size="10" ` +
             `font-family="sans-serif">${sanitizeHtml(truncate(detail, 36))}</text>`
           : '') +
         `</g>`,
@@ -614,4 +621,25 @@ export async function expandRefGraph(local: RefGraph, resolve: DocResolver, opts
   }
 
   return { nodes: [...nodes.values()], edges, unresolved, errors };
+}
+
+/**
+ * The question asked before resolving a graph's external references
+ * (F24-FR-08), or undefined when there are none. Local files are only read;
+ * only remote URLs are fetched over the network, so the question says which
+ * is which instead of calling everything "network".
+ */
+export function externalRefsQuestion(graph: Pick<RefGraph, 'nodes'>): string | undefined {
+  const files = graph.nodes.filter(n => n.kind === 'relative').length;
+  const urls = graph.nodes.filter(n => n.kind === 'remote').length;
+  if (!files && !urls) { return undefined; }
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const parts = [
+    ...(files ? [plural(files, 'local file', 'local files')] : []),
+    ...(urls ? [plural(urls, 'remote URL', 'remote URLs')] : []),
+  ];
+  const how = urls
+    ? (files ? 'Read the files and fetch the URLs over the network' : 'Fetch them over the network')
+    : 'Read them';
+  return `This schema references ${parts.join(' and ')}. ${how} to include their contents in the graph?`;
 }

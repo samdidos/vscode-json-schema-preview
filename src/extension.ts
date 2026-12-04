@@ -120,7 +120,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     vscode.workspace.onDidSaveTextDocument(document => {
       if (openJsonSchemaFiles[document.uri.fsPath]) {
-        void openJsonSchema(context, document.uri);
+        void openJsonSchema(context, document.uri, true);
       }
       if (vscode.window.activeTextEditor?.document) {
         setJsonSchemaPreviewContext(vscode.window.activeTextEditor.document);

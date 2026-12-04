@@ -38,7 +38,11 @@ automatically after the user stops typing, without requiring a file save.
 - **F02-FR-07** For JSONC files the extension MUST strip comments before writing
   the temporary file, since `json-schema-for-humans` uses a standard JSON parser.
 - **F02-FR-08** The temporary file MUST be deleted after the tool finishes,
-  whether the run succeeds or fails.
+  whether the run succeeds or fails (F01-FR-31). Because the tool reads it from
+  a temporary directory, every relative `$ref` in the buffer MUST be made
+  absolute against the schema's own directory before it is written, so a
+  reference to a sibling file resolves as it does on save. YAML buffers MUST be
+  converted to JSON first.
 
 ### Race Condition Handling
 

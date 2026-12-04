@@ -8,6 +8,7 @@ const {
   renderGraphSvg,
   renderAdjacencyList,
   summarizeGraph,
+  externalRefsQuestion,
   expandRefGraph,
 } = require('../../refGraph');
 const { bundleSchema } = require('../../schemaBundler');
@@ -380,5 +381,24 @@ suite('[F24-NFR-04] expandRefGraph() — document cap', () => {
     assert.strictEqual(calls, 1, 'only one document is fetched once the cap is hit');
     const bNode = g.nodes.find((n: any) => n.id === './b.json');
     assert.strictEqual(bNode.kind, 'relative', 'the capped node is left exactly as the local graph had it');
+  });
+});
+
+suite('refGraph — externalRefsQuestion', () => {
+  const node = (kind: string) => ({ id: kind, label: kind, kind });
+
+  test('[F24-FR-08] nothing external, no question', () => {
+    assert.strictEqual(externalRefsQuestion({ nodes: [node('root')] }), undefined);
+  });
+
+  test('[F24-FR-08] files only: says it will read them, nothing about the network', () => {
+    const q = externalRefsQuestion({ nodes: [node('relative')] })!;
+    assert.strictEqual(q, 'This schema references 1 local file. Read them to include their contents in the graph?');
+  });
+
+  test('[F24-FR-08] URLs only, and both', () => {
+    assert.match(externalRefsQuestion({ nodes: [node('remote'), node('remote')] })!, /2 remote URLs\. Fetch them over the network/);
+    assert.match(externalRefsQuestion({ nodes: [node('relative'), node('relative'), node('remote')] })!,
+      /2 local files and 1 remote URL\. Read the files and fetch the URLs over the network/);
   });
 });

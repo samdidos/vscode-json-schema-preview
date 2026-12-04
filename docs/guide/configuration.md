@@ -30,7 +30,7 @@ When `true`, the preview panel opens automatically whenever a JSON Schema file b
 |------|---------|
 | `boolean` | `false` |
 
-When `true`, the preview refreshes as you type (debounced). The preview panel **must already be open** — live update does not auto-open the panel. Skipped in untrusted workspaces.
+When `true`, the preview refreshes as you type (debounced). The preview panel **must already be open** — live update does not auto-open the panel. Skipped in untrusted workspaces. Relative `$ref`s to sibling files resolve against the schema's own folder, as they do on save, and YAML schemas are converted before rendering.
 
 ```json
 {

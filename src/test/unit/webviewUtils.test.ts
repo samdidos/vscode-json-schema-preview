@@ -1,6 +1,8 @@
 import * as assert from 'assert';
 
-const { sanitizeHtml, loadingPage, errorPage, getNonce, embedJson } = require('../../webviewUtils');
+const { sanitizeHtml, loadingPage, errorPage, getNonce, embedJson, JE_PANEL_CSS } = require('../../webviewUtils');
+const { renderGraphSvg, layoutGraph, buildRefGraph } = require('../../refGraph');
+const { renderSchemaHtml } = require('../../fallbackRenderer');
 
 suite('[S01-SR-08] sanitizeHtml()', () => {
   test('escapes ampersands', () => {
@@ -83,9 +85,9 @@ suite('loadingPage()', () => {
     assert.ok(html.includes('</html>'));
   });
 
-  test('includes dark background style', () => {
+  test('[S06-SR-08] takes the editor theme background, with the dark default as fallback', () => {
     const html = loadingPage('test');
-    assert.ok(html.includes('#1e1e1e'));
+    assert.ok(html.includes('var(--vscode-editor-background,#1e1e1e)'));
   });
 
   test('message appears in body', () => {
@@ -112,5 +114,20 @@ suite('errorPage()', () => {
     const hint = '<div class="hint">do this</div>';
     const html = errorPage('Error', 'msg', hint);
     assert.ok(html.includes(hint));
+  });
+});
+
+suite('[S06-SR-08] webviews follow the editor theme', () => {
+  test('[S06-SR-08] error page and form CSS use the theme variables, not fixed colours', () => {
+    for (const css of [errorPage('Oops', 'bad'), JE_PANEL_CSS, renderSchemaHtml({ type: 'object' })]) {
+      assert.ok(css.includes('--vscode-editor-foreground'));
+      assert.ok(!/background:\s*#/.test(css), 'no hard-coded background');
+    }
+  });
+
+  test('[S06-SR-08] the reference graph SVG colours come from theme variables', () => {
+    const graph = buildRefGraph({ $defs: { a: { type: 'string' } }, properties: { x: { $ref: '#/$defs/a' } } });
+    const svg = renderGraphSvg(layoutGraph(graph));
+    assert.ok(svg.includes('var(--vscode-'));
   });
 });
