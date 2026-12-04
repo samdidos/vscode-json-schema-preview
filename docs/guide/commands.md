@@ -61,6 +61,8 @@ Prompts for a settings scope (User, Workspace, or Workspace Folder), then opens 
 
 Opens the `.json-schema-preview-config.json` configuration file directly in the editor. The file is discovered from the workspace folder that contains the active schema, with fallback to other workspace folders.
 
+If the file has no `$schema`, one is added as its first key and nothing else in the file changes, comments and formatting included. For completion and validation, a `json.schemas` association for the file is added to that folder's `.vscode/settings.json`, unless one already covers it; associations in your user settings are left where they are.
+
 | Toolbar | Command Palette |
 |---------|----------------|
 | — | ✅ |

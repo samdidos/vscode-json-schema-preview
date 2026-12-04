@@ -78,6 +78,17 @@ per-workspace through ordinary settings.
   at the workspace root before opening it.
 - **F09-FR-03** Opening an existing config file MUST show its current on-disk
   content unmodified — the command MUST NOT overwrite existing values.
+- **F09-FR-15** Opening the config file MUST make sure a `json.schemas`
+  association covers it, so VS Code's JSON language server completes and
+  validates it. When one already covers it at any settings level, nothing is
+  written. Otherwise the association MUST be added to the settings of the
+  workspace folder that holds the config file, extending only that folder's
+  own value: associations inherited from User settings MUST NOT be copied into
+  the workspace.
+- **F09-FR-16** When an existing config file has no `$schema` member, the
+  command MAY add one, as the object's first member; the rest of the file
+  (formatting, key order, comments) MUST be kept byte for byte, and a file that
+  is not a JSON(C) object MUST be left untouched.
 
 ### Config File Discovery (Multi-Root)
 

@@ -1036,7 +1036,6 @@
       "out/test/**",
       "out/python.js",
       "out/SchemaEditorPanel.js",
-      "out/ConfigWebPanel.js",
       "out/RefGraphPanel.js",
       "out/cli/bin.js"
     ],

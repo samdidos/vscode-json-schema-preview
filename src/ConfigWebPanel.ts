@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as jsonc from 'jsonc-parser';
 import { CONFIG_FILENAME, findConfigFile } from './PreviewWebPanel';
 import { pickInspectValue } from './SchemaBindingManager';
 
@@ -96,37 +97,58 @@ export async function configurePreview(): Promise<void> {
   );
 }
 
+interface SchemaAssociation { url?: string; fileMatch?: string[] }
+
 /**
- * Registers a json.schemas workspace binding so VS Code's built-in JSON
- * language server provides autocomplete and validation when the config file
- * is opened directly. Idempotent — skips the settings write if the binding
- * already exists.
+ * Registers a `json.schemas` binding so VS Code's built-in JSON language
+ * server provides autocomplete and validation when the config file is opened
+ * directly (F09-FR-15). The binding is written to the settings of the folder
+ * that holds the config file, and only that folder's own value is extended —
+ * bindings inherited from User settings stay where they are rather than being
+ * copied into the project. Skipped when a binding already covers the file at
+ * any level.
  */
-async function ensureConfigSchemaBinding(): Promise<void> {
-  const folder = vscode.workspace.workspaceFolders?.[0];
+export async function ensureConfigSchemaBinding(filePath: string): Promise<void> {
+  const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(filePath));
   if (!folder) {return;}
 
   const cfg = vscode.workspace.getConfiguration('json', folder.uri);
-  const schemas = cfg.get<any[]>('schemas') ?? [];
-  if (schemas.some(s => (s.fileMatch ?? []).includes(CONFIG_FILENAME))) {return;}
+  const effective = cfg.get<SchemaAssociation[]>('schemas') ?? [];
+  const covers = (s: SchemaAssociation) => Array.isArray(s?.fileMatch) && s.fileMatch.includes(CONFIG_FILENAME);
+  if (Array.isArray(effective) && effective.some(covers)) {return;}
 
-  schemas.push({ url: CONFIG_SCHEMA_URL, fileMatch: [CONFIG_FILENAME] });
-  await cfg.update('schemas', schemas, vscode.ConfigurationTarget.Workspace);
+  const own = cfg.inspect<SchemaAssociation[]>('schemas')?.workspaceFolderValue;
+  const next = [...(Array.isArray(own) ? own : []), { url: CONFIG_SCHEMA_URL, fileMatch: [CONFIG_FILENAME] }];
+  await cfg.update('schemas', next, vscode.ConfigurationTarget.WorkspaceFolder);
+}
+
+/**
+ * `text` with a `$schema` member added as the object's first key, or
+ * `undefined` when it already has one or is not a JSON(C) object (F09-FR-16).
+ * Only the inserted member is new text: the rest of the file — formatting,
+ * key order, comments — is kept byte for byte.
+ */
+export function withSchemaField(text: string): string | undefined {
+  const errors: jsonc.ParseError[] = [];
+  const root = jsonc.parseTree(text, errors, { allowTrailingComma: true });
+  if (!root || root.type !== 'object' || errors.length) {return undefined;}
+  if (jsonc.findNodeAtLocation(root, ['$schema'])) {return undefined;}
+  const indent = /\n([ \t]+)"/.exec(text)?.[1] ?? '  ';
+  const edits = jsonc.modify(text, ['$schema'], CONFIG_SCHEMA_URL, {
+    formattingOptions: { insertSpaces: !indent.includes('\t'), tabSize: indent.includes('\t') ? 1 : indent.length,
+      eol: text.includes('\r\n') ? '\r\n' : '\n' },
+    getInsertionIndex: () => 0,
+  });
+  return jsonc.applyEdits(text, edits);
 }
 
 /** Adds a `$schema` field to the config file if it doesn't already have one. */
 function injectSchemaField(filePath: string): void {
   try {
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const obj = JSON.parse(content) as Record<string, unknown>;
-    if (obj.$schema) {return;}
-    fs.writeFileSync(
-      filePath,
-      JSON.stringify({ $schema: CONFIG_SCHEMA_URL, ...obj }, null, 2) + '\n',
-      'utf-8'
-    );
+    const updated = withSchemaField(fs.readFileSync(filePath, 'utf-8'));
+    if (updated !== undefined) { fs.writeFileSync(filePath, updated, 'utf-8'); }
   } catch {
-    // unparseable — leave as is
+    // unreadable — leave as is
   }
 }
 
@@ -169,7 +191,7 @@ export async function openConfigFile(): Promise<void> {
     if ((err as NodeJS.ErrnoException).code !== 'EEXIST') { throw err; }
     injectSchemaField(filePath);
   }
-  ensureConfigSchemaBinding().catch(() => { /* non-fatal */ });
+  ensureConfigSchemaBinding(filePath).catch(() => { /* non-fatal */ });
   const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
   await vscode.window.showTextDocument(doc, { preview: false });
 }
