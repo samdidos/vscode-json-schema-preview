@@ -13,6 +13,7 @@ const {
   renderMarkdownReport,
   MAX_FILE_BYTES,
   DEFAULT_MAX_FILES,
+  isSchemaFileCandidate,
 } = require('../../workspaceValidation');
 
 const META: any = { truncated: false, maxFiles: DEFAULT_MAX_FILES, untrusted: false, skippedLarge: 0 };
@@ -265,5 +266,21 @@ suite('[F03-FR-19] workspaceValidation — validateInstances with external docum
     const issues = validateInstances([{ a: 'x' }], schema, '{"a":"x"}', 'json', compile);
     assert.strictEqual(issues.length, 1);
     assert.match(issues[0].message, /\/a: must be integer/);
+  });
+});
+
+suite('[F04-FR-01][F13-FR-15] isSchemaFileCandidate — which files are schemas to offer', () => {
+  test('a *.schema.json/yaml/yml file is a candidate whatever it declares', () => {
+    assert.ok(isSchemaFileCandidate('/w/a.schema.json', '{}'));
+    assert.ok(isSchemaFileCandidate('/w/b.SCHEMA.yml', 'type: object'));
+  });
+  test('a file declaring a meta-schema is a candidate, in JSON or YAML', () => {
+    assert.ok(isSchemaFileCandidate('/w/a.json', '{"$schema": "https://json-schema.org/draft/2020-12/schema"}'));
+    assert.ok(isSchemaFileCandidate('/w/a.yaml', '$schema: http://json-schema.org/draft-07/schema#\ntype: object'));
+  });
+  test('a data file whose $schema names its own schema is not', () => {
+    assert.ok(!isSchemaFileCandidate('/w/config.json', '{"$schema": "./config.schema.json", "port": 1}'));
+    assert.ok(!isSchemaFileCandidate('/w/ci.yaml', '$schema: https://json.schemastore.org/github-workflow.json\n'));
+    assert.ok(!isSchemaFileCandidate('/w/plain.json', '{"a": 1}'));
   });
 });

@@ -50,7 +50,7 @@ export function validateCurrentFile(
   return async () => {
     const doc = opts?.document ?? vscode.window.activeTextEditor?.document;
     if (!doc) {
-      notify(() => vscode.window.showInformationMessage('Open a JSON or YAML file to validate.'));
+      notify(() => vscode.window.showInformationMessage('Open a JSON, JSONL, YAML or TOML file to validate.'));
       return;
     }
 

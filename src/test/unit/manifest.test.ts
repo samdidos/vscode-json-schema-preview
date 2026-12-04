@@ -130,6 +130,16 @@ suite('[S02-SR-01] untrusted-workspace capability', () => {
   });
 });
 
+suite('[S02-SR-11] restricted configurations', () => {
+  test('workspace values of network- and preview-input settings wait for trust', () => {
+    const restricted: string[] = pkg.capabilities?.untrustedWorkspaces?.restrictedConfigurations ?? [];
+    assert.deepStrictEqual([...restricted].sort(), ['jsonschema.cache.autoRefresh', 'jsonschema.catalog.sources', 'jsonschema.config']);
+    const declared = new Set((Array.isArray(pkg.contributes.configuration) ? pkg.contributes.configuration : [pkg.contributes.configuration])
+      .flatMap((c: { properties: object }) => Object.keys(c.properties)));
+    for (const key of restricted) { assert.ok(declared.has(key), `${key} is a contributed setting`); }
+  });
+});
+
 suite('[S02-SR-02] virtual-workspace capability', () => {
   test('declares virtual workspaces unsupported', () => {
     assert.strictEqual(pkg.capabilities?.virtualWorkspaces?.supported, false);

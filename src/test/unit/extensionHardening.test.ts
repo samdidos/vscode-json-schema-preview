@@ -38,10 +38,10 @@ suite('extension — inferSchema produces the right schema', () => {
     });
   }
 
-  test('[F06-FR-03][F06-FR-08][F06-FR-09][F06-FR-10][F06-FR-11] JSON: injects the draft-07 $schema and opens as a json document', async () => {
+  test('[F06-FR-03][F06-FR-08][F06-FR-09][F06-FR-10][F06-FR-11] JSON: injects the 2020-12 $schema (like jstk infer) and opens as a json document', async () => {
     const { arg, schema } = await inferredSchemaFrom('json', '{"name":"Alice","age":30}');
     assert.strictEqual(arg.language, 'json');
-    assert.strictEqual(schema.$schema, 'http://json-schema.org/draft-07/schema#');
+    assert.strictEqual(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
     assert.strictEqual(schema.properties.name.type, 'string');
     assert.ok(['integer', 'number'].includes(schema.properties.age.type));
   });

@@ -34,7 +34,12 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Rendering a preview runs the json-schema-for-humans Python tool, optionally using a workspace-provided config file. The preview is disabled in untrusted workspaces; validation, schema binding, and inference remain available."
+      "description": "Rendering a preview runs the json-schema-for-humans Python tool, optionally using a workspace-provided config file. The preview is disabled in untrusted workspaces; validation, schema binding, and inference remain available. Workspace values of the catalog sources, preview config and cache auto-refresh settings are ignored until the workspace is trusted.",
+      "restrictedConfigurations": [
+        "jsonschema.catalog.sources",
+        "jsonschema.config",
+        "jsonschema.cache.autoRefresh"
+      ]
     },
     "virtualWorkspaces": {
       "supported": false,

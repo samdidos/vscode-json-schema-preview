@@ -41,8 +41,26 @@ represents an arbitrary code execution vector in untrusted workspaces.
 - **S02-SR-10** Auth **configuration** (credential storage) MUST work in
   untrusted workspaces.
 
+### Restricted Settings
+
+- **S02-SR-11** The manifest MUST list in
+  `capabilities.untrustedWorkspaces.restrictedConfigurations` every setting
+  through which a cloned repository alone could make the extension contact a
+  host of its choosing or feed the preview tool its own input:
+  `jsonschema.catalog.sources` (private catalog URLs, fetched in the
+  background), `jsonschema.cache.autoRefresh` (background revalidation of
+  cached schemas) and `jsonschema.config` (the json-schema-for-humans
+  configuration). VS Code then ignores the workspace's value of each until the
+  workspace is trusted; user-level values still apply.
+
 ## Acceptance Criteria
 
 1. Launching VS Code in Restricted Mode and running **JSON Schema: Preview** shows
    the workspace trust warning — not a Python error.
 2. **Validate This File** and **Bind Schema…** work normally in Restricted Mode.
+
+## History
+
+- **2026-12-04** — Added S02-SR-11: restricted configurations, so an untrusted
+  workspace's own settings cannot point the background catalog fetch at a host
+  of its choosing.

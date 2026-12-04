@@ -46,6 +46,7 @@ import { registerLanguageModelTools } from './LanguageModelTools';
 import { aiCommands } from './ai/commands';
 import { registerMcpServerDefinition } from './McpServerDefinition';
 import { enrichInferredSchema } from './inferenceEnrich';
+import { META_SCHEMA } from './draftMigration';
 import { confirm } from './notify';
 import { createSchema } from 'genson-js';
 
@@ -128,10 +129,10 @@ export function activate(context: vscode.ExtensionContext) {
     }),
 
     vscode.workspace.onDidChangeTextDocument(e => {
+      // Setting first: isJsonSchemaFile may parse the document, on every keystroke.
+      if (!vscode.workspace.getConfiguration('jsonschema.preview').get<boolean>('liveUpdate')) { return; }
       const doc = e.document;
       if (!isJsonSchemaFile(doc)) { return; }
-      const cfg = vscode.workspace.getConfiguration('jsonschema.preview');
-      if (!cfg.get<boolean>('liveUpdate')) { return; }
       scheduleLiveUpdate(context, doc);
     }),
 
@@ -369,7 +370,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('jsonschema.inferSchema', async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showInformationMessage('Open a JSON or YAML file to generate a schema from it.');
+        vscode.window.showInformationMessage('Open a JSON, JSONL, YAML or TOML file to generate a schema from it.');
         return;
       }
 
@@ -399,7 +400,7 @@ export function activate(context: vscode.ExtensionContext) {
 
       // F06-FR-13/14 — structure first, then what only the values reveal.
       const schema = enrichInferredSchema(createSchema(data as object), data) as Record<string, unknown>;
-      schema.$schema = 'http://json-schema.org/draft-07/schema#';
+      schema.$schema = META_SCHEMA['2020-12']; // F06-FR-09, same default as jstk infer
 
       const newDoc = await vscode.workspace.openTextDocument({
         content: JSON.stringify(schema, null, 2),

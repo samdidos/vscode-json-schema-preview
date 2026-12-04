@@ -47,7 +47,8 @@ export class SchemaAuthManager {
   static isGitHubUrl(url: string): boolean {
     try {
       const { hostname } = new URL(url);
-      return hostname === 'raw.githubusercontent.com'
+      return hostname === 'github.com'
+        || hostname === 'raw.githubusercontent.com'
         || hostname === 'api.github.com'
         || hostname.endsWith('.github.com')
         || hostname.endsWith('.githubusercontent.com');

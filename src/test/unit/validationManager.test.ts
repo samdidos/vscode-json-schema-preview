@@ -50,7 +50,7 @@ suite('[F03-FR-01] validateCurrentFile() — entry gating', () => {
   test('shows an info message when there is no active editor', async () => {
     vscode.window.activeTextEditor = undefined;
     await validateCurrentFile(fakeAuth(async () => '{}') as any)();
-    assert.ok(vscode.window.showInformationMessage.calledWith('Open a JSON or YAML file to validate.'));
+    assert.ok(vscode.window.showInformationMessage.calledWith('Open a JSON, JSONL, YAML or TOML file to validate.'));
   });
 
   test('[F03-FR-02][F11-FR-07] shows an info message for an unsupported language', async () => {

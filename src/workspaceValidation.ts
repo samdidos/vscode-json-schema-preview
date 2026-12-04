@@ -62,6 +62,21 @@ export function isMetaSchemaRef(ref: string): boolean {
   return /^https?:\/\/json-schema\.org\/(draft[-/])/i.test(ref);
 }
 
+const SCHEMA_VALUE = /"?\$schema"?\s*:\s*["']?([^"'\s,}]+)/;
+const SCHEMA_FILE_NAME = /\.schema\.(json|ya?ml)$/i;
+
+/**
+ * Whether a workspace file is a schema to offer — as a `$ref` target
+ * (F13-FR-15) or in the bind picker (F04-FR-01): named `*.schema.json|yaml|yml`, or declaring a JSON Schema
+ * meta-schema as its `$schema`. A data file whose `$schema` names the schema
+ * it conforms to is not one.
+ */
+export function isSchemaFileCandidate(fileName: string, text: string): boolean {
+  if (SCHEMA_FILE_NAME.test(fileName)) { return true; }
+  const declared = SCHEMA_VALUE.exec(text)?.[1];
+  return declared !== undefined && isMetaSchemaRef(declared);
+}
+
 // ── Data parsing & validation (the pure core of the F03 pipeline) ────────────
 
 /** Parse data text into the instance(s) to validate, by language (F03). A
