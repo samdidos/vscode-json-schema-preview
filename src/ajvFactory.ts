@@ -196,3 +196,62 @@ export function compileSchema(schema: unknown, ajvOpts: object, opts: CompileOpt
 function isObjectSchema(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+
+// ── Compiled-validator reuse (S03-SR-20) ─────────────────────────────────────
+
+/** How many compiled validators are kept; the least recently used goes first. */
+export const VALIDATOR_CACHE_SIZE = 32;
+
+const validators = new Map<string, ReturnType<AjvInstance['compile']>>();
+
+/**
+ * A key that differs whenever compilation could differ. Values JSON cannot
+ * represent faithfully — non-finite numbers, bigints, dates, `undefined` —
+ * are tagged (and an object that merely looks like a tag is wrapped) so
+ * that, say, a YAML `.inf` and a `null` never share a key;
+ * anything else unserialisable (a cycle) yields no key, and is not cached.
+ */
+function validatorKey(schema: unknown, ajvOpts: object, opts: CompileOptions): string | undefined {
+  const externals = [...(opts.externals ?? [])].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  try {
+    return JSON.stringify([ajvOpts, opts.baseUri ?? null, schema, externals], function (this: unknown, key: string, value: unknown) {
+      const raw: unknown = (this as Record<string, unknown>)[key];
+      if (raw instanceof Date) { return { '\u0000date': value }; }
+      if (typeof raw === 'bigint') { return { '\u0000bigint': raw.toString() }; }
+      if (typeof raw === 'number' && !Number.isFinite(raw)) { return { '\u0000number': String(raw) }; }
+      if (raw === undefined && key !== '') { return { '\u0000undefined': true }; }
+      if (typeof raw === 'function') { throw new Error('unkeyable'); }
+      // A real object whose keys could read as a tag is itself wrapped, so a
+      // tag and a look-alike object never produce the same key.
+      if (value && typeof value === 'object' && !Array.isArray(value)
+        && Object.keys(value).some(k => k.startsWith('\u0000'))) {
+        return { '\u0000object': Object.entries(value) };
+      }
+      return value;
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * {@link compileSchema}, reusing the validator compiled for identical input
+ * (S03-SR-20). A schema that does not compile throws every time; only
+ * successful compilations are kept, at most {@link VALIDATOR_CACHE_SIZE}.
+ */
+export function compileSchemaCached(schema: unknown, ajvOpts: object, opts: CompileOptions = {}): ReturnType<AjvInstance['compile']> {
+  const key = validatorKey(schema, ajvOpts, opts);
+  if (key === undefined) { return compileSchema(schema, ajvOpts, opts); }
+  const hit = validators.get(key);
+  if (hit) {
+    validators.delete(key);
+    validators.set(key, hit);
+    return hit;
+  }
+  const compiled = compileSchema(schema, ajvOpts, opts);
+  validators.set(key, compiled);
+  if (validators.size > VALIDATOR_CACHE_SIZE) {
+    validators.delete(validators.keys().next().value as string);
+  }
+  return compiled;
+}

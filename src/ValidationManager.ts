@@ -17,7 +17,7 @@ import { SchemaAuthManager, AuthRequiredError } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
 import { getRemoteFetchTimeoutMs } from './settings';
 import { classifyFetchFailure, shouldFallbackToCache } from './reliability';
-import { compileSchema } from './ajvFactory';
+import { compileSchemaCached, type compileSchema } from './ajvFactory';
 import { buildFixes, diagnosticCode } from './validationFix';
 import type { ValidationFixProvider } from './ValidationFixProvider';
 
@@ -133,7 +133,7 @@ export function validateCurrentFile(
     // newer-draft keywords are enforced, not silently ignored.
     let validate: ReturnType<typeof compileSchema>;
     try {
-      validate = compileSchema(schema, { allErrors: true, strict: false }, { baseUri, externals: externals.documents });
+      validate = compileSchemaCached(schema, { allErrors: true, strict: false }, { baseUri, externals: externals.documents });
     } catch (e) {
       notify(() => vscode.window.showErrorMessage(
         `Cannot compile schema: ${explainCompileError((e as Error).message, externals.failures)}`,

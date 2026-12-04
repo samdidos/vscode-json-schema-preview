@@ -4862,6 +4862,27 @@
       ],
       "note": "check-bundle-size.mjs writes bundle-size.json on every run; the weekly refresh workflow commits it (alongside the maturity score) when it changes; build-size gate: enforced by scripts/check-bundle-size.mjs in CI, not unit-taggable"
     },
+    "S03-SR-19": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaDocuments.ts",
+        "src/schemaDetection.ts"
+      ],
+      "note": "verdict cached per document in a WeakMap, keyed by version, language, path and detection setting; unit-tested",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "S03-SR-20": {
+      "status": "implemented",
+      "impl": [
+        "src/ajvFactory.ts",
+        "src/ValidationManager.ts",
+        "src/workspaceValidation.ts"
+      ],
+      "note": "compileSchemaCached: bounded LRU keyed by a tagged serialisation of options, base URI, schema and externals; failures not cached; unit-tested",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "S04-SR-01": {
       "status": "implemented",
       "impl": [

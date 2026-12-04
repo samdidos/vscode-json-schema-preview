@@ -71,6 +71,20 @@ F02-FR-04 (default 1500 ms, minimum 500 ms) and is not restated here.
   default; any valid value MUST be clamped to a minimum of 1000 ms so a
   mistyped tiny value cannot make every render fail instantly.
 
+### Repeated Work
+
+- **S03-SR-19** Deciding whether an editor document is a JSON Schema (F01-FR-02,
+  F34-FR-10..13) MUST parse the document at most once per document version and
+  detection setting, however many features ask. A changed version, language,
+  path or detection setting MUST be decided afresh; a document without a
+  numeric version MUST NOT be cached.
+- **S03-SR-20** Validation (F03, F20, F27) MUST reuse a compiled validator for a
+  schema it compiled before — same schema content, external documents, base
+  URI and Ajv options — instead of recompiling on every run. The reuse MUST be
+  invisible: a different schema, external document, base URI or option MUST
+  never reach an earlier validator, a schema that fails to compile MUST fail
+  again rather than be remembered, and the cache MUST be bounded.
+
 ### Build Size Budgets
 
 A large or steadily-growing bundle slows down every user's install and
@@ -124,6 +138,11 @@ the activation path.
 
 ## History
 
+- 2026-12-04 — Added S03-SR-19/20: schema detection ran a full parse once per
+  asking feature on every keystroke (the toolbar context key alone asks on
+  each one), and validate-on-save built a new Ajv instance and recompiled the
+  schema each time — the dominant cost of validating a file against a large
+  catalog schema.
 - 2026-07-19 — quicktype-core moved out of the activation bundle into a lazy
   webpack chunk; `dist/extension.js` dropped ~1.91 MB → ~0.40 MB, and the
   S03-SR-16 activation-bundle budget was tightened 3 MB → 1 MB to lock the

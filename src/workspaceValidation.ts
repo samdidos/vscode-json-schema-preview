@@ -5,7 +5,7 @@
 
 import * as YAML from 'yaml';
 import { isYaml, isToml, stripJsoncComments, parseJsonl, parseToml, jsonlRecordSpans } from './languages';
-import { compileSchema, type CompileOptions } from './ajvFactory';
+import { compileSchemaCached, type CompileOptions } from './ajvFactory';
 import { parseJsonPointer, locatePointerTarget, isMetaSchemaUri, type SourceSpan } from './schemaPointer';
 import { locateTomlPath } from './tomlLocator';
 
@@ -158,7 +158,7 @@ export function validateInstances(
   languageId = 'json',
   compile: CompileOptions = {},
 ): ValidationIssue[] {
-  const validate = compileSchema(schema, { allErrors: true, strict: false }, compile);
+  const validate = compileSchemaCached(schema, { allErrors: true, strict: false }, compile);
   const issues: ValidationIssue[] = [];
   const multi = isMultiDocument(items, languageId);
   for (const [index, item] of items.entries()) {
