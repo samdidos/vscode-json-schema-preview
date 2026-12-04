@@ -180,6 +180,13 @@ suite('[F03-FR-22] patterns run on a linear-time engine', () => {
     assert.strictEqual(linearRegExp('^(a)\\1$', 'u').test('aa'), true);
   });
 
+  test('a fallback pattern with nested quantifiers is refused, naming it', () => {
+    // Lookahead forces the native engine; the nested `(a+)+` would hang it.
+    const unsafe = ['^(?=(', 'a', '+)+$)'].join('');
+    assert.throws(() => linearRegExp(unsafe, 'u'), /needs lookaround or backreferences.*could make validation hang/);
+    assert.throws(() => compileSchema({ type: 'string', pattern: unsafe }, { strict: false }), /\^\(\?=\(a\+\)\+\$\)/);
+  });
+
   test('patternProperties and propertyNames use it too', () => {
     const validate = compileSchema({
       type: 'object', propertyNames: { pattern: '^[a-z]+$' }, patternProperties: { '^num': { type: 'number' } },

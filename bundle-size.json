@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-04",
   "version": "0.23.0",
   "measurements": {
-    "extensionBundleBytes": 721766,
+    "extensionBundleBytes": 736140,
     "extensionBundleBudgetBytes": 1048576,
-    "vsixBytes": 652486,
+    "vsixBytes": 656247,
     "vsixBudgetBytes": 1572864
   }
 }

@@ -121,8 +121,11 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   linear-time engine (RE2, via the pure-JS `re2js`), because a schema may be
   fetched from a remote URL and a crafted pattern must not be able to hang
   validation (ReDoS). A pattern RE2 cannot express — lookaround,
-  backreferences — MUST still compile, on the native ECMA-262 engine, so no
-  valid schema is rejected for its pattern syntax.
+  backreferences — MUST still compile on the native ECMA-262 engine, unless it
+  nests quantifiers (star height above 1, the shape of exponential
+  backtracking, as `safe-regex2` measures it): such a pattern MUST be refused,
+  failing the schema's compilation with a message that names the pattern, so
+  no pattern reaches a backtracking engine in a form known to hang it.
 
 ### Diagnostics
 
@@ -182,4 +185,5 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   authenticated schemas, which VS Code's own language servers leave open.
 - **2026-12-04** — Added F03-FR-22: patterns run on RE2 (linear time) with a
   native fallback for lookaround/backreferences, closing the ReDoS path a
-  remote schema opened (SonarQube S2631 on #319).
+  remote schema opened (SonarQube S2631 on #319). The same day: the fallback
+  refuses patterns with nested quantifiers, so it is not a way around RE2.

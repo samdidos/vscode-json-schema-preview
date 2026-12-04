@@ -1089,6 +1089,7 @@
     "jsonc-parser": "^3.3.1",
     "quicktype-core": "26.0.0",
     "re2js": "^2.10.0",
+    "safe-regex2": "^5.1.2",
     "smol-toml": "^1.9.1",
     "yaml": "^2.9.1"
   },

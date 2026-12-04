@@ -87,7 +87,10 @@ type RegExpEngine = NonNullable<NonNullable<import('ajv').Options['code']>['regE
  * matches in linear time. RE2 has no lookaround or backreferences, so a
  * pattern using them falls back to the native engine rather than failing to
  * compile — JSON Schema patterns are ECMA-262, and such patterns are common
- * (password rules).
+ * (password rules). The fallback runs only for a pattern without nested
+ * quantifiers (safe-regex2's star-height check), the shape behind exponential
+ * backtracking; any other is refused, which fails the schema's compilation
+ * with a message naming the pattern.
  */
 export const linearRegExp: RegExpEngine = Object.assign(
   (pattern: string, u: string): { test: (s: string) => boolean } => {
@@ -101,6 +104,10 @@ export const linearRegExp: RegExpEngine = Object.assign(
     if (compiled) {
       const re2 = compiled;
       return { test: (s: string) => re2.matcher(s).find() };
+    }
+    const isSafe = require('safe-regex2') as (re: string) => boolean;
+    if (!isSafe(pattern)) {
+      throw new Error(`pattern "${pattern}" needs lookaround or backreferences, which only the backtracking engine supports, and its nested quantifiers could make validation hang — rewrite it without nesting a repeated group`);
     }
     const native = new RegExp(pattern, u);
     return { test: (s: string) => native.test(s) };
