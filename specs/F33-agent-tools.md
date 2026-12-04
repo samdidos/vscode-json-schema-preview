@@ -44,8 +44,9 @@ consumes it.
   descriptors carrying each tool's name, human description, JSON Schema for its
   input, and its handler. Both surfaces MUST be generated from it.
 - **F33-FR-02** Every handler MUST delegate to the same module the corresponding
-  command and CLI subcommand use. A handler MUST NOT contain schema logic of its
-  own, so an agent and a user cannot get different answers.
+  command and CLI subcommand use — the headless toolkit operation of
+  F27-NFR-04. A handler MUST NOT contain schema logic of its own, so an agent
+  and a user cannot get different answers.
 - **F33-FR-03** The initial set MUST cover `validate`, `lint`, `diff` (including
   the compatibility verdict), `bundle`, `infer`, `sample`, `coverage` and `test`.
 - **F33-FR-04** Every handler MUST be total: invalid input, unparsable
@@ -57,6 +58,13 @@ consumes it.
   count), so an agent need not parse prose to branch on an outcome.
 - **F33-FR-06** File access MUST go through an injected reader, so the tool core
   performs no I/O itself and is unit-testable on in-memory documents.
+
+- **F33-FR-19** Tool input MUST reach its operation as typed values, never as
+  command-line text that is parsed again. A value is only ever a value: a file
+  argument that looks like an option (`--workspace`, `--strict`, `--schema=…`)
+  MUST be treated as a file name, and MUST NOT change which operation runs or
+  how. An input value outside what the operation accepts (an unknown `draft`)
+  MUST be reported as an input error naming the field (F33-FR-04).
 
 ### Language model tools (VS Code)
 
@@ -184,6 +192,12 @@ The first three are tracked in [#252](https://github.com/samdidos/vscode-json-sc
 - **S15 (cross-platform tooling)** — the server is Node-only, no shell.
 
 ## History
+
+- **2026-12-04** — Added F33-FR-19 and pointed F33-FR-02 at the toolkit layer
+  (F27-NFR-04). Each handler used to build the argv of its `jstk` subcommand
+  and run the CLI's parser on it, so model-supplied input was re-read as
+  command-line syntax: `dataFile: "--workspace"` turned `jsonschema_validate`
+  into a scan of the whole directory. Handlers now call the typed operation.
 
 - **2026-09-02** — Initial specification.
 

@@ -494,7 +494,7 @@
         "src/ValidationManager.ts",
         "src/WorkspaceValidateCommand.ts",
         "src/SchemaTestsCommand.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "loadExternalRefs collects $ref targets per reader rules; compileSchema registers them with Ajv",
       "specifiedAt": "2026-12-04",
@@ -827,7 +827,7 @@
       "impl": [
         "src/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -838,7 +838,7 @@
       "impl": [
         "src/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -849,7 +849,7 @@
       "impl": [
         "src/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -2774,7 +2774,7 @@
       "impl": [
         "src/draftMigration.ts",
         "src/DraftMigrationCommand.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "Preserve unsupported recursive/dynamic keywords and report migrated-output pointers at every schema position, including schema-valued dependencies; separate CLI JSON notes from rewrites and offer complete editor details behind a compact warning. Covered by migration, command and CLI tests."
     },
@@ -3235,98 +3235,114 @@
     "F27-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "validate: parseDataText + validateInstances (F03/F20); exit 0 valid / 1 finding."
     },
     "F27-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "lint: lintSchema (F17); exit 1 only on a warning-severity finding."
     },
     "F27-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "diff: diffSchemas (F15); --check adopts F26 verdict + exit codes; --strict."
     },
     "F27-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "bundle: bundleSchema/dereferenceSchema (F14) with a fs/http resolver."
     },
     "F27-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "migrate: migrateSchema (F22); schema to stdout, changes to stderr."
     },
     "F27-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts",
+        "src/toolkit/io.ts"
       ],
       "note": "Every subcommand honours --json (payload + exitCode)."
     },
     "F27-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/io.ts"
       ],
       "note": "Shared exit codes 0/1/2/64/65; data & usage errors go to stderr."
     },
     "F27-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "infer: genson-js createSchema + META_SCHEMA[--to] (F06/F22), default 2020-12; JSONL infers over records."
     },
     "F27-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "sample: generateAndValidate (F16) with a same-document $ref resolver; exit 65 on unsatisfiable."
     },
     "F27-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "types: bundleSchema (F14) then generateCode (F18); --lang selects a target, unknown → 64."
     },
     "F27-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "coverage: computeCoverage + renderCoverageReport (F23); accepts multiple data-file positionals, instances concatenated."
     },
     "F27-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts",
+        "src/toolkit/nodeFs.ts"
       ],
       "note": "validate --workspace: walk dir, validate inline-$schema data files (F10/F20), renderMarkdownReport; exit 1 on any error."
     },
     "F27-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "graph: buildRefGraph + renderAdjacencyList / renderGraphSvg (F24)."
     },
     "F27-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "jstk test",
       "specifiedAt": "2026-09-02",
@@ -3361,20 +3377,22 @@
       "implementedAt": "2026-12-04"
     },
     "F27-NFR-01": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/cli/cli.ts",
-        "src/cli/bin.ts"
+        "src/cli/bin.ts",
+        "src/toolkit/commands.ts"
       ],
-      "note": "No vscode import, direct or transitive; enforced by the CLI bundle build (a vscode import fails webpack resolution outside the extension host)."
+      "note": "No vscode import, direct or transitive: a unit test walks the import graph from src/cli/bin.ts, and the CLI bundle build fails on one too (vscode does not resolve outside the extension host)."
     },
     "F27-NFR-02": {
       "status": "implemented",
       "impl": [
         "src/cli/cli.ts",
-        "src/cli/bin.ts"
+        "src/cli/bin.ts",
+        "src/toolkit/commands.ts"
       ],
-      "note": "Pure, I/O-injected runCli(argv, io) fully unit-tested via in-memory IO; bin.ts is the sole thin, coverage/mutation-excluded entry."
+      "note": "Pure, I/O-injected runCli(argv, io) over the typed toolkit operations, fully unit-tested via in-memory IO; bin.ts is the sole thin, coverage/mutation-excluded entry."
     },
     "F27-NFR-03": {
       "status": "manual",
@@ -3383,6 +3401,20 @@
         "cli/package.json"
       ],
       "note": "Published bundle inlines the core (self-contained); verified by the webpack build — no runtime dependency on out/ or dist/extension.js."
+    },
+    "F27-NFR-04": {
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/commands.ts",
+        "src/toolkit/io.ts",
+        "src/toolkit/nodeFs.ts",
+        "src/cli/cli.ts",
+        "src/agentTools.ts",
+        "src/LanguageModelTools.ts"
+      ],
+      "note": "src/cli holds argv parsing, routing, the binary and the MCP protocol only; operations live in src/toolkit as typed requests. A unit test over the import graph fails on any import of src/cli from outside it, and on the toolkit reaching a front end.",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F28-FR-01": {
       "status": "implemented",
@@ -3674,7 +3706,7 @@
     "F29-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "jstk test; unit-tested through runCli",
       "specifiedAt": "2026-09-02",
@@ -3686,7 +3718,7 @@
         "src/pathSafety.ts",
         "src/SchemaTestsCommand.ts",
         "src/WorkspaceValidateCommand.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "document-supplied schema/fixture paths confined to the workspace; the same helper backs F33-FR-08",
       "specifiedAt": "2026-09-02",
@@ -3705,7 +3737,7 @@
       "status": "implemented",
       "impl": [
         "src/schemaTests.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "the runner never fetches; schema resolution happens in the caller",
       "specifiedAt": "2026-09-02",
@@ -4176,9 +4208,10 @@
     "F33-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/agentTools.ts",
+        "src/toolkit/commands.ts"
       ],
-      "note": "one descriptor table delegating to the CLI core; unit-tested",
+      "note": "one descriptor table delegating to the typed toolkit operations its jstk subcommand calls; parity with the CLI output is unit-tested per tool",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
@@ -4335,6 +4368,15 @@
       "note": "manual publish-mcp-registry.yml: validated version input, cli-v tag checkout, live-on-npm check, pinned cosign-verified official mcp-publisher, GitHub OIDC; publish-cli.yml's staging summary points to it; asserted by distribution.test.ts",
       "specifiedAt": "2026-11-25",
       "implementedAt": "2026-11-25"
+    },
+    "F33-FR-19": {
+      "status": "implemented",
+      "impl": [
+        "src/agentTools.ts"
+      ],
+      "note": "handlers build typed toolkit requests, never argv; unit- and property-tested with option-shaped input",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "F33-NFR-01": {
       "status": "implemented",

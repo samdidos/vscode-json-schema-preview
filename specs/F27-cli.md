@@ -139,8 +139,9 @@ re-implement the logic.
 
 - **F27-NFR-01** The CLI MUST NOT import the `vscode` module, directly or
   transitively — it depends only on the pure core (agnosticity: the CLI must
-  build and run with no editor present). Enforced by the bundle build (a
-  `vscode` import would fail to resolve outside the extension host).
+  build and run with no editor present). Enforced by a unit test that walks
+  the import graph from the executable entry point, and again by the bundle
+  build (a `vscode` import would fail to resolve outside the extension host).
 - **F27-NFR-02** The CLI's argument parsing, command routing, and report
   formatting MUST live in a pure, `vscode`-free, I/O-injected module
   (`runCli(argv, io)` returning `{ stdout, stderr, code }`) with ≥ 80 %
@@ -150,6 +151,17 @@ re-implement the logic.
 - **F27-NFR-03** The published CLI package MUST be self-contained: its bundle
   MUST inline the core modules it uses so the package has no runtime dependency
   on the extension's build output (`out/` or `dist/extension.js`).
+- **F27-NFR-04** The command line MUST be a front end and nothing more.
+  `src/cli/` holds only what is specific to it — argument parsing, usage text,
+  routing, the executable entry point and the MCP stdio protocol — and no
+  module outside `src/cli/` may import from it. Every operation a subcommand
+  performs MUST live in a headless toolkit layer (`src/toolkit/`) that takes a
+  **typed request** and injected I/O and returns `{ stdout, stderr, code }`,
+  knowing nothing of argv, usage text, the agent tool table, or `vscode`. Any
+  other front end (the editor's language-model tools, the MCP server — F33)
+  MUST call that layer directly rather than going through the command line, so
+  the dependency runs front end → toolkit → engines and never between front
+  ends. Enforced by a unit test over the source import graph.
 
 ## Acceptance Criteria
 
@@ -165,6 +177,13 @@ re-implement the logic.
    the change list on stderr.
 
 ## History
+
+- **2026-12-04** — Added F27-NFR-04 and tightened F27-NFR-01's enforcement.
+  The extension's language-model tools imported `src/cli/cli.ts` and drove it
+  with argv strings, so one front end depended on another and the editor
+  bundle carried the argument parser and usage text. The subcommand bodies
+  moved to `src/toolkit/` as typed operations; `src/cli/cli.ts` keeps parsing
+  and routing only.
 
 - **2026-12-04** — Added F27-FR-19/20; F27-FR-04 accepts a schema URL (`test`
   and `--workspace` already fetched remote schemas, `validate` did not).

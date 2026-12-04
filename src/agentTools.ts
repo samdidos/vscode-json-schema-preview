@@ -2,10 +2,17 @@
 // surfaces: the extension's `languageModelTools` contribution and the CLI's
 // `jstk mcp` server.
 //
-// Every tool delegates to the CLI core (F33-FR-02) by building the argv its
-// equivalent subcommand takes, so an agent and a human provably get the same
-// answer from the same code — there is no second implementation of any schema
-// logic here, only argument mapping.
+// Every tool delegates to the headless toolkit (F33-FR-02) — the same typed
+// operation its `jstk` subcommand calls — so an agent and a human get the same
+// answer from the same code. There is no second implementation of any schema
+// logic here, only input mapping; and because the input is mapped onto a typed
+// request rather than a command line, a value is only ever a value: a file
+// named `--workspace` cannot turn into an option (F33-FR-19).
+
+import * as toolkit from './toolkit/commands';
+import { TARGET_DRAFTS } from './toolkit/commands';
+import type { ToolkitIO, CommandResult } from './toolkit/io';
+import type { TargetDraft } from './draftMigration';
 
 export interface ToolDescriptor {
   /** Stable tool id, shared by both surfaces. */
@@ -14,8 +21,9 @@ export interface ToolDescriptor {
   description: string;
   /** JSON Schema for the tool's input. */
   inputSchema: Record<string, unknown>;
-  /** Map validated input onto the CLI argv this tool delegates to. */
-  toArgv(input: Record<string, unknown>): string[];
+  /** Map the input onto its toolkit operation and run it through `io`.
+   *  Throws {@link ToolInputError} when required input is missing. */
+  run(input: Record<string, unknown>, io: ToolkitIO): CommandResult | Promise<CommandResult>;
 }
 
 export interface ToolResult {
@@ -41,8 +49,8 @@ const flag = (input: Record<string, unknown>, key: string): boolean => input[key
 
 const file = (description: string) => ({ type: 'string', description });
 
-/** Thrown by a `toArgv` when required input is missing; surfaced as a tool error. */
-export class ToolInputError extends Error {}
+/** Thrown by a tool's `run` when its input is missing or invalid; surfaced as a tool error. */
+class ToolInputError extends Error {}
 
 function required(value: string | undefined, name: string, tool: string): string {
   if (value === undefined) { throw new ToolInputError(`${tool}: "${name}" is required.`); }
@@ -55,8 +63,9 @@ function requiredList(values: string[], name: string, tool: string): string[] {
 }
 
 /**
- * The tool set (F33-FR-03). Read-only by construction: every argv below is a
- * reporting subcommand, and none of them writes to disk (F33-NFR-03).
+ * The tool set (F33-FR-03). Read-only by construction: every operation below
+ * reports, `ToolkitIO` has no way to write, and none of them touches the disk
+ * otherwise (F33-NFR-03).
  */
 export const AGENT_TOOLS: ToolDescriptor[] = [
   {
@@ -72,13 +81,11 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['dataFile', 'schemaFile'],
       additionalProperties: false,
     },
-    toArgv: input => [
-      'validate',
-      required(str(input, 'dataFile'), 'dataFile', 'jsonschema_validate'),
-      '--schema',
-      required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_validate'),
-      '--json',
-    ],
+    run: (input, io) => toolkit.validate({
+      dataFile: required(str(input, 'dataFile'), 'dataFile', 'jsonschema_validate'),
+      schema: required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_validate'),
+      json: true,
+    }, io),
   },
   {
     name: 'jsonschema_lint',
@@ -90,11 +97,10 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['schemaFile'],
       additionalProperties: false,
     },
-    toArgv: input => [
-      'lint',
-      required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_lint'),
-      '--json',
-    ],
+    run: (input, io) => toolkit.lint({
+      schemaFile: required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_lint'),
+      json: true,
+    }, io),
   },
   {
     name: 'jsonschema_diff',
@@ -113,14 +119,13 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['oldSchemaFile', 'newSchemaFile'],
       additionalProperties: false,
     },
-    toArgv: input => [
-      'diff',
-      required(str(input, 'oldSchemaFile'), 'oldSchemaFile', 'jsonschema_diff'),
-      required(str(input, 'newSchemaFile'), 'newSchemaFile', 'jsonschema_diff'),
-      '--check',
-      ...(flag(input, 'strict') ? ['--strict'] : []),
-      '--json',
-    ],
+    run: (input, io) => toolkit.diff({
+      oldFile: required(str(input, 'oldSchemaFile'), 'oldSchemaFile', 'jsonschema_diff'),
+      newFile: required(str(input, 'newSchemaFile'), 'newSchemaFile', 'jsonschema_diff'),
+      check: true,
+      strict: flag(input, 'strict'),
+      json: true,
+    }, io),
   },
   {
     name: 'jsonschema_bundle',
@@ -138,11 +143,10 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['schemaFile'],
       additionalProperties: false,
     },
-    toArgv: input => [
-      'bundle',
-      required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_bundle'),
-      ...(flag(input, 'dereference') ? ['--dereference'] : []),
-    ],
+    run: (input, io) => toolkit.bundle({
+      schemaFile: required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_bundle'),
+      dereference: flag(input, 'dereference'),
+    }, io),
   },
   {
     name: 'jsonschema_infer',
@@ -161,13 +165,13 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['dataFile'],
       additionalProperties: false,
     },
-    toArgv: input => {
+    run: (input, io) => {
+      const dataFile = required(str(input, 'dataFile'), 'dataFile', 'jsonschema_infer');
       const draft = str(input, 'draft');
-      return [
-        'infer',
-        required(str(input, 'dataFile'), 'dataFile', 'jsonschema_infer'),
-        ...(draft ? ['--to', draft] : []),
-      ];
+      if (draft !== undefined && !TARGET_DRAFTS.includes(draft as TargetDraft)) {
+        throw new ToolInputError(`jsonschema_infer: "draft" must be one of ${TARGET_DRAFTS.join(', ')}.`);
+      }
+      return toolkit.infer({ dataFile, target: draft as TargetDraft | undefined }, io);
     },
   },
   {
@@ -180,7 +184,9 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['schemaFile'],
       additionalProperties: false,
     },
-    toArgv: input => ['sample', required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_sample')],
+    run: (input, io) => toolkit.sample({
+      schemaFile: required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_sample'),
+    }, io),
   },
   {
     name: 'jsonschema_coverage',
@@ -199,13 +205,11 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['dataFiles', 'schemaFile'],
       additionalProperties: false,
     },
-    toArgv: input => [
-      'coverage',
-      ...requiredList(strList(input, 'dataFiles'), 'dataFiles', 'jsonschema_coverage'),
-      '--schema',
-      required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_coverage'),
-      '--json',
-    ],
+    run: (input, io) => toolkit.coverage({
+      dataFiles: requiredList(strList(input, 'dataFiles'), 'dataFiles', 'jsonschema_coverage'),
+      schema: required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_coverage'),
+      json: true,
+    }, io),
   },
   {
     name: 'jsonschema_test',
@@ -223,11 +227,10 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       required: ['suiteFiles'],
       additionalProperties: false,
     },
-    toArgv: input => [
-      'test',
-      ...requiredList(strList(input, 'suiteFiles'), 'suiteFiles', 'jsonschema_test'),
-      '--json',
-    ],
+    run: (input, io) => toolkit.test({
+      suiteFiles: requiredList(strList(input, 'suiteFiles'), 'suiteFiles', 'jsonschema_test'),
+      json: true,
+    }, io),
   },
 ];
 
@@ -236,7 +239,7 @@ export function findTool(name: string): ToolDescriptor | undefined {
 }
 
 /**
- * Whether a CLI exit code represents a *failure* rather than an answer
+ * Whether an outcome code represents a *failure* rather than an answer
  * (F33-FR-12). `1` means the tool ran and found something — an invalid
  * document, a breaking change, a failing test — which is the answer the agent
  * asked for, not an error.
@@ -245,27 +248,25 @@ export function isFailureCode(code: number): boolean {
   return code !== 0 && code !== 1;
 }
 
-/** Run one tool through an injected CLI runner (F33-FR-02/04/06). Never throws. */
+/** An operation's outcome as a tool answer: its report, or failing that its diagnostics. */
+export function toToolResult(result: CommandResult): ToolResult {
+  return { text: result.stdout || result.stderr || '(no output)', isError: isFailureCode(result.code) };
+}
+
+/** Run one tool through the injected I/O (F33-FR-02/04/06). Never throws. */
 export async function invokeAgentTool(
   name: string,
   input: Record<string, unknown>,
-  run: (argv: string[]) => Promise<{ stdout: string; stderr: string; code: number }>,
+  io: ToolkitIO,
 ): Promise<ToolResult> {
   const tool = findTool(name);
   if (!tool) {
     return { text: `Unknown tool "${name}".`, isError: true };
   }
-  let argv: string[];
   try {
-    argv = tool.toArgv(input ?? {});
+    return toToolResult(await tool.run(input ?? {}, io));
   } catch (e) {
-    return { text: (e as Error).message, isError: true };
-  }
-  try {
-    const result = await run(argv);
-    const text = result.stdout || result.stderr || '(no output)';
-    return { text, isError: isFailureCode(result.code) };
-  } catch (e) {
+    if (e instanceof ToolInputError) { return { text: e.message, isError: true }; }
     return { text: `${name} failed: ${(e as Error).message}`, isError: true };
   }
 }

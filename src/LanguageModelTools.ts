@@ -2,16 +2,19 @@
 // descriptor from `agentTools` as a VS Code language model tool, so an agent in
 // the editor gets the project's deterministic answers instead of guessing.
 //
-// The handlers delegate to the CLI core through the same `invokeAgentTool` the
-// MCP server uses (F33-FR-02), with a workspace-scoped `CliIO` that refuses to
-// read outside the workspace and never touches the network (F33-FR-08/09).
+// The handlers run through the same `invokeAgentTool` the MCP server uses
+// (F33-FR-02), with a workspace-scoped `ToolkitIO` that refuses to read outside
+// the workspace and never touches the network (F33-FR-08/09). Like every other
+// front end, this one depends on the shared toolkit, never on the command line
+// (F27-NFR-04).
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { readFileSync, readdirSync } from 'fs';
+import { readFileSync } from 'fs';
 import { AGENT_TOOLS, invokeAgentTool } from './agentTools';
 import { isInsideRoot } from './pathSafety';
-import { runCli, type CliIO } from './cli/cli';
+import type { ToolkitIO } from './toolkit/io';
+import { walkFiles } from './toolkit/nodeFs';
 
 /** Root all tool file arguments resolve against. */
 function workspaceRoot(): string | undefined {
@@ -19,12 +22,12 @@ function workspaceRoot(): string | undefined {
 }
 
 /**
- * A `CliIO` scoped to the workspace: reads are confined to it, and fetching is
+ * A `ToolkitIO` scoped to the workspace: reads are confined to it, and fetching is
  * refused outright so a tool cannot make a network request of its own
  * (F33-FR-09). A remote `$ref` therefore reports as unresolved, which is the
  * honest answer rather than a silent fetch.
  */
-export function createWorkspaceIo(root: string, version: string): CliIO {
+export function createWorkspaceIo(root: string): ToolkitIO {
   return {
     readFile: (absPath: string) => {
       if (!isInsideRoot(root, absPath)) {
@@ -35,30 +38,8 @@ export function createWorkspaceIo(root: string, version: string): CliIO {
     fetchText: async () => {
       throw new Error('Agent tools do not fetch over the network; cache the schema locally first.');
     },
-    walk: (dir: string) => {
-      if (!isInsideRoot(root, dir) && dir !== root) { return []; }
-      const skip = new Set(['node_modules', '.git', 'dist', 'out', 'coverage']);
-      const files: string[] = [];
-      const visit = (d: string): void => {
-        let entries;
-        try {
-          entries = readdirSync(d, { withFileTypes: true });
-        } catch {
-          return;
-        }
-        for (const entry of entries) {
-          if (entry.isDirectory()) {
-            if (!skip.has(entry.name)) { visit(path.join(d, entry.name)); }
-          } else if (entry.isFile()) {
-            files.push(path.join(d, entry.name));
-          }
-        }
-      };
-      visit(dir);
-      return files;
-    },
+    walk: (dir: string) => (isInsideRoot(root, dir) || dir === root ? walkFiles(dir) : []),
     cwd: root,
-    version,
   };
 }
 
@@ -67,8 +48,6 @@ export function registerLanguageModelTools(context: vscode.ExtensionContext): vo
   // Older hosts have no tool API; the CLI's `jstk mcp` still serves the same
   // tools, so this is a soft capability rather than a requirement.
   if (!lm?.registerTool) { return; }
-
-  const version = context.extension?.packageJSON?.version ?? '0.0.0';
 
   for (const descriptor of AGENT_TOOLS) {
     context.subscriptions.push(
@@ -80,12 +59,7 @@ export function registerLanguageModelTools(context: vscode.ExtensionContext): vo
               new vscode.LanguageModelTextPart('No workspace folder is open, so there are no files to read.'),
             ]);
           }
-          const io = createWorkspaceIo(root, version);
-          const result = await invokeAgentTool(
-            descriptor.name,
-            options.input ?? {},
-            argv => runCli(argv, io),
-          );
+          const result = await invokeAgentTool(descriptor.name, options.input ?? {}, createWorkspaceIo(root));
           return new vscode.LanguageModelToolResult([
             new vscode.LanguageModelTextPart(result.text),
           ]);
