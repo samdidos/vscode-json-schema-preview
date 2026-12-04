@@ -161,7 +161,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: samdidos/vscode-json-schema-preview/compat-gate@main # pin a commit SHA
+      - uses: samdidos/vscode-json-schema-preview/compat-gate@v0.24.0 # or a commit SHA
         with:
           strict: true
           # node-version: '22'    # Node the action sets up (default 26); it stays on PATH for later steps
@@ -177,7 +177,10 @@ merge commit's first parent), so commits that landed on the base branch since
 the PR was opened aren't blamed on it. A renamed schema is compared with its
 old path, a new one is listed as new, and a deleted one counts as breaking. A
 schema that can't be compared at all fails the check (`verdict` = `breaking`). The action builds the CLI from its own commit,
-so pinning the action pins the classifier and nothing is downloaded from npm. It
+so pinning the action pins the classifier: the CLI itself is never fetched from
+npm (its build dependencies are, and are cached between runs). Any release tag
+from `v0.24.0` on works as the ref — the action ships with the extension's
+releases — and a commit SHA pins it immutably, as OpenSSF Scorecard prefers. It
 compares each file on its own: a breaking change made inside a file another
 schema `$ref`s is caught only when that file is itself one of the changed
 schemas ([#249](https://github.com/samdidos/vscode-json-schema-preview/issues/249)).

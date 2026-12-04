@@ -4700,7 +4700,7 @@
       "impl": [
         "src/SchemaAuthManager.ts"
       ],
-      "note": "negative requirement - all egress goes through user-configured schema URLs"
+      "note": "negative requirement - egress is schema, referenced-document and catalog downloads only (SchemaStore by default, private catalogs, opt-in cache revalidation); no request carries personal data"
     },
     "S05-SR-03": {
       "status": "implemented",
@@ -4718,6 +4718,15 @@
       "note": "the single opt-in carve-out to S05-SR-02; bounded by S20-SR-07 and asserted by tests",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "S05-SR-05": {
+      "status": "implemented",
+      "impl": [
+        "docs/guide/security.md"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
     },
     "S06-SR-01": {
       "status": "manual",

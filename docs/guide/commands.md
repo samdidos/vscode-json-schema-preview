@@ -99,7 +99,9 @@ Choosing the **Inline** scope writes the reference into the document itself, so 
 
 **ID:** `jsonschema.validateFile`
 
-Validates the active JSON, YAML, or TOML file against its bound schema (see [Bind Schema…](#json-schema-bind-schema)) using AJV. Errors appear in the **Problems** panel with precise line/column locations.
+Validates the active JSON, JSONC, JSONL, YAML, or TOML file against its bound schema (see [Bind Schema…](#json-schema-bind-schema)) using AJV. Errors appear in the **Problems** panel with precise line/column locations.
+
+The schema's draft decides the rules: `$schema` selects draft-04, draft-06, draft-07, 2019-09 or 2020-12 (without one, the keywords the schema uses decide). External `$ref`s — to a file beside the schema, or to another URL — are loaded first, so a multi-file schema validates as a whole; on an automatic run (on save) remote ones come from the cache only. `format`s such as `email`, `uri` and `date-time` are checked, not just annotated. A YAML file with several `---` documents is validated document by document, and each error names its document.
 
 ![Validating a data file and seeing errors in the Problems panel](/demo-validation.gif)
 
@@ -250,7 +252,7 @@ Remote refs resolve using stored credentials and prefer an existing local cache 
 
 **ID:** `jsonschema.diffSchema`
 
-Compares the active schema against a baseline — Git HEAD, another workspace file, or a remote URL — and classifies every change as **breaking**, **non-breaking**, **informational**, or **unclassified** for instance-document compatibility. Shows a one-line summary with a button to open the full grouped report (a read-only document listing each change's JSON Pointer path and old → new values).
+Compares the active schema against a baseline — Git HEAD, another workspace file, or a remote URL — and classifies every change as **breaking**, **non-breaking**, **informational**, or **unclassified** for instance-document compatibility. Local `$ref`s are followed, so editing a definition is judged where it is used; `const`, `type`, `enum`, `anyOf`/`oneOf` branches, `dependentRequired`/`dependentSchemas`/`dependencies`, `$defs` and `patternProperties` changes are all classified (removing a definition that is still referenced is breaking; an unused one is informational). Shows a one-line summary with a button to open the full grouped report (a read-only document listing each change's JSON Pointer path and old → new values).
 
 ![Diffing a schema against its last committed version and reading the breaking changes](/demo-schema-diff.gif)
 

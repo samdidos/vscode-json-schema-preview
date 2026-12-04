@@ -28,7 +28,7 @@ Areas most likely to have security impact in this extension:
 - **Webview XSS** — schema content rendered in the preview or editor panel
 - **Credential exposure** — schema auth tokens stored via VS Code Secret Storage
 - **Path traversal** — local schema cache file paths derived from remote URLs
-- **Remote code execution** — schema or data file processing (AJV, genson-js, js-yaml)
+- **Remote code execution** — schema or data file processing (AJV, genson-js, yaml, smol-toml)
 
 ## Response
 

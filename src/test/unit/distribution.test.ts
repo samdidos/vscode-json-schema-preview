@@ -494,3 +494,25 @@ suite('[S21-SR-09] the README header and the docs home link every distribution c
     assert.strictEqual(mcp.searchParams.get('q'), 'json-schema-toolkit');
   });
 });
+
+suite('[S05-SR-05] the privacy guide leads with the guarantee and lists every request', () => {
+  const guide = fs.readFileSync(path.join(CHECKOUT, 'docs', 'guide', 'security.md'), 'utf-8');
+  const section = guide.slice(guide.indexOf('## Privacy'), guide.indexOf('<!-- spec:S05 end -->'));
+
+  test('opens with "no personal data, analytics or telemetry"', () => {
+    const lead = section.split('\n\n')[1];
+    assert.match(lead, /no personal data, no analytics and no\s+telemetry/);
+  });
+
+  test('names the background and default-on requests and how to turn them off', () => {
+    assert.match(section, /SchemaStore catalog \| \*\*On by default\*\*, in the background/);
+    assert.match(section, /jsonschema\.catalog\.useSchemaStore/);
+    assert.match(section, /jsonschema\.cache\.autoRefresh/);
+    assert.match(section, /jsonschema\.catalog\.sources/);
+    assert.match(section, /language model request/i);
+  });
+
+  test('does not claim every request is user-triggered', () => {
+    assert.doesNotMatch(section, /only outbound requests it makes are ones you triggered/i);
+  });
+});

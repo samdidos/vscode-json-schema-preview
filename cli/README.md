@@ -23,19 +23,27 @@ npx json-schema-toolkit --help
 
 | Command | What it does |
 |---------|--------------|
-| `validate <data-file> --schema <schema>` | Validate a JSON/JSONC/JSONL/YAML/TOML data file against a schema (draft-aware Ajv). |
+| `validate <data-file> --schema <schema>` | Validate a JSON/JSONC/JSONL/YAML/TOML data file against a schema — a path or an `http(s)` URL. Draft-aware (draft-04 to 2020-12), follows external `$ref`s, checks `format`s, and validates each document of a multi-document YAML file. |
 | `validate <dir> --workspace` | Validate every data file under a directory that carries an inline `$schema` binding; prints a grouped report. |
 | `lint <schema-file>` | Report schema-quality findings (missing `description`/`$schema`, unknown keywords, duplicate enums, …). |
 | `diff <old-schema> <new-schema>` | Show the classified changes between two schemas. Add `--check` to gate on backward-compatibility, `--strict` to also fail on unclassified changes. |
 | `bundle <schema-file>` | Resolve external `$ref`s into one self-contained schema (`$defs`). `--dereference` inlines them instead. |
 | `migrate <schema-file> --to <draft>` | Convert a schema to `2020-12`, `2019-09`, or `draft-07`. |
-| `infer <data-file>` | Infer a draft-07 schema from a data file. |
+| `infer <data-file> [--to <draft>] [--plain]` | Infer a schema from a data file — 2020-12 by default, `--to` picks `2019-09` or `draft-07`; `--plain` skips the `format`/`enum` hints read from the values. |
 | `sample <schema-file>` | Generate a valid sample instance from a schema. |
 | `types <schema-file> [--lang <id>]` | Generate typed source (TypeScript, Python, Go, Rust, Java, C#, Kotlin, Swift, Dart, C++). |
-| `coverage <data-file> --schema <schema>` | Report which of a schema's declared properties the data exercises. |
+| `coverage <data-file...> --schema <schema>` | Report which of a schema's declared properties the data exercises — several data files are combined. |
 | `graph <schema-file> [--svg]` | Print the `$ref` dependency graph as an adjacency list, or an SVG with `--svg`. |
+| `test <suite-file...>` | Run `*.schema.test.json` suites: each case states whether an instance should be valid. |
+| `mcp` | Serve the same tools over the Model Context Protocol on stdio (see below). |
 
 Global options: `--json` (machine-readable output), `-h`/`--help`, `-v`/`--version`.
+`jstk <command> --help` prints the usage. Each command accepts only its own
+options: a misspelt one (`--shcema`) is a usage error (exit `64`) rather than
+silently ignored; put `--` before a file name that starts with `-`.
+
+Remote schemas and the schemas they reference are fetched with a 30-second
+timeout per request; set `JSTK_FETCH_TIMEOUT_MS` to change it.
 
 ## Exit codes
 
@@ -53,8 +61,9 @@ Stable exit codes make every command CI-friendly:
 # Fail the build on a breaking schema change
 jstk diff api.v1.json api.v2.json --check --strict
 
-# Validate every config against its schema
+# Validate every config against its schema (a path or a URL)
 jstk validate config.yaml --schema config.schema.json
+jstk validate package.json --schema https://json.schemastore.org/package.json
 ```
 
 ## Examples
@@ -70,7 +79,7 @@ jstk bundle api/root.schema.json > api.bundled.json
 jstk migrate legacy.schema.json --to 2020-12 > modern.schema.json
 
 # Infer a schema from a data file, then generate a sample instance from a schema
-jstk infer config.json > config.schema.json
+jstk infer config.json > config.schema.json          # 2020-12; --to draft-07 for older tools
 jstk sample config.schema.json
 
 # Generate types, or measure how much of a schema your data exercises

@@ -28,8 +28,14 @@ Validate a JSON / JSONC / JSONL / YAML / TOML data file against a schema, using
 the same draft-aware Ajv pipeline as the editor. Exits `0` when valid, `1` when
 there is at least one violation (each printed with its line when locatable).
 
+The schema may be a path or an `http(s)` URL. External `$ref`s — to a sibling
+file or to another URL — are loaded before validating, `format`s such as
+`email` and `date-time` are checked, and every document of a multi-document
+YAML file (`---`) is validated, each error naming its document.
+
 ```sh
 jstk validate config.yaml --schema config.schema.json
+jstk validate package.json --schema https://json.schemastore.org/package.json
 ```
 
 ### `lint <schema-file>`
@@ -148,7 +154,15 @@ jstk graph api.schema.json --svg > api-refs.svg
 ## Global options & exit codes
 
 `--json` switches any command to machine-readable output. `-h`/`--help` and
-`-v`/`--version` behave as usual.
+`-v`/`--version` behave as usual, and `jstk <command> --help` prints the usage.
+
+Each command accepts only its own options, so a misspelt one (`--shcema`) is a
+usage error (exit `64`) instead of being silently ignored. Put `--` before a
+file name that starts with `-`.
+
+Remote schemas, and the schemas they reference, are fetched with a 30-second
+timeout per request; set the `JSTK_FETCH_TIMEOUT_MS` environment variable to
+change it.
 
 | Code | Meaning |
 |------|---------|
