@@ -5,7 +5,8 @@ import * as path from 'path';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
-const { SchemaRefProvider, positionAt } = require('../../SchemaRefProvider');
+const { SchemaRefProvider } = require('../../SchemaRefProvider');
+const { positionAt } = require('../../textPositions');
 
 /** Build a document double with the offset/position plumbing the provider needs. */
 function makeDoc(text: string, languageId = 'json', fsPath = '/ws/schema.json', version = 1) {

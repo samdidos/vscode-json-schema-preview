@@ -26,15 +26,15 @@ import { lintSchema } from './schemaLinter';
 import { isJsonSchemaFile } from './schemaDocuments';
 import { parseTestSuite, runTestSuite, isSuitePath } from './schemaTests';
 import { resolveWithin, outsideRootMessage } from './pathSafety';
-import { positionAt } from './SchemaRefProvider';
+import { positionAt } from './textPositions';
 import { loadExternalRefs, fileUri, type DocumentLoader } from './externalRefs';
 import type { CompileOptions } from './ajvFactory';
-import { fileURLToPath } from 'url';
 import { parseSchemaText, locatePointerTarget, parseJsonPointer } from './schemaPointer';
 import { languageForSchemaSource, isSupported } from './languages';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
-import { getLintRuleSeverities, getRemoteFetchTimeoutMs, getWorkspaceValidationMaxFiles } from './settings';
+import { getLintRuleSeverities, getWorkspaceValidationMaxFiles } from './settings';
+import { createRefLoader, readCacheFirst } from './schemaSources';
 
 const SOURCE = 'json-schema-workspace';
 const CONCURRENCY = 4;
@@ -399,34 +399,18 @@ class WorkspaceRun {
   /** Reads an external `$ref` target: disk, then cache-first remote (F20-NFR-02),
    *  never the network in an untrusted workspace (F20-NFR-03). */
   private refLoader(): DocumentLoader {
-    return async (uri: string) => {
-      if (uri.startsWith('file:')) {
-        const file = fileURLToPath(uri);
-        return parseSchemaText(await fs.promises.readFile(file, 'utf-8'), languageForSchemaSource(file));
-      }
-      if (!SchemaAuthManager.isRemoteUrl(uri)) { throw new Error('unsupported reference scheme'); }
-      const cached = this.cache.readCached(uri);
-      if (cached !== undefined) { return parseSchemaText(cached, languageForSchemaSource(uri)); }
-      if (this.untrusted) { throw new Error('not cached, and the workspace is untrusted (no network access)'); }
-      return parseSchemaText(await this.auth.fetchText(uri, getRemoteFetchTimeoutMs()), languageForSchemaSource(uri));
-    };
+    return createRefLoader({
+      remote: readCacheFirst(this.auth, this.cache, this.untrusted),
+      readLocal: file => fs.promises.readFile(file, 'utf-8'),
+    });
   }
 
   private async loadResolved(resolved: string): Promise<LoadOutcome> {
     try {
-      let text: string;
-      if (SchemaAuthManager.isRemoteUrl(resolved)) {
-        const cached = this.cache.readCached(resolved);
-        if (cached !== undefined) {
-          text = cached;
-        } else if (this.untrusted) {
-          return { error: 'remote schema is not cached and the workspace is untrusted (no network access)' };
-        } else {
-          text = await this.auth.fetchText(resolved, getRemoteFetchTimeoutMs());
-        }
-      } else {
-        text = await fs.promises.readFile(resolved, 'utf-8');
-      }
+      const text = SchemaAuthManager.isRemoteUrl(resolved)
+        ? await readCacheFirst(this.auth, this.cache, this.untrusted,
+          'remote schema is not cached and the workspace is untrusted (no network access)')(resolved)
+        : await fs.promises.readFile(resolved, 'utf-8');
       const schema = parseSchemaText(text, languageForSchemaSource(resolved));
       if (schema === undefined) { return { error: 'schema does not parse' }; }
       // F03-FR-19 — external `$ref` targets, under the same cache-first rule

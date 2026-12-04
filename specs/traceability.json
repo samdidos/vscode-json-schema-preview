@@ -425,7 +425,8 @@
     "F03-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/ValidationManager.ts",
+        "src/schemaSources.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
@@ -446,7 +447,8 @@
     "F03-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/ValidationManager.ts",
+        "src/schemaSources.ts"
       ],
       "note": "loadSchema parses a schema document by its source format (parseSchema -> languageForSchemaSource + parseSchemaText); unit-tested for YAML-format schema load and a non-parsing schema, and exercised end-to-end by the S08 YAML settings-scope suite"
     },
@@ -472,7 +474,8 @@
       "impl": [
         "src/extension.ts",
         "src/ValidationManager.ts",
-        "package.json"
+        "package.json",
+        "src/schemaSources.ts"
       ],
       "note": "save-triggered silent validation; the silent option and the setting are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -496,7 +499,8 @@
         "src/ValidationManager.ts",
         "src/WorkspaceValidateCommand.ts",
         "src/SchemaTestsCommand.ts",
-        "src/toolkit/commands.ts"
+        "src/toolkit/commands.ts",
+        "src/schemaSources.ts"
       ],
       "note": "loadExternalRefs collects $ref targets per reader rules; compileSchema registers them with Ajv",
       "specifiedAt": "2026-12-04",
@@ -2557,14 +2561,16 @@
     "F20-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts"
+        "src/WorkspaceValidateCommand.ts",
+        "src/schemaSources.ts"
       ],
       "note": "schema loads memoized per resolved ref per run; remote schemas cache-first before any fetch"
     },
     "F20-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts"
+        "src/WorkspaceValidateCommand.ts",
+        "src/schemaSources.ts"
       ],
       "note": "untrusted: remote schemas cache-only (uncached fails the binding), notice in summary and report"
     },
@@ -3734,7 +3740,8 @@
         "src/pathSafety.ts",
         "src/SchemaTestsCommand.ts",
         "src/WorkspaceValidateCommand.ts",
-        "src/toolkit/commands.ts"
+        "src/toolkit/commands.ts",
+        "src/schemaSources.ts"
       ],
       "note": "document-supplied schema/fixture paths confined to the workspace; the same helper backs F33-FR-08",
       "specifiedAt": "2026-09-02",
@@ -4888,7 +4895,8 @@
       "impl": [
         "src/reliability.ts",
         "src/ValidationManager.ts",
-        "src/SchemaCache.ts"
+        "src/SchemaCache.ts",
+        "src/schemaSources.ts"
       ],
       "note": "classifyFetchFailure+shouldFallbackToCache unit-tested; wired into loadSchema fallback"
     },

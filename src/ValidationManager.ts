@@ -8,15 +8,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './bindingLookup';
 import type { NativeSchemaMatch } from './nativeSchema';
-import { isSupported, languageForSchemaSource } from './languages';
-import { parseSchemaText } from './schemaPointer';
+import { isSupported } from './languages';
 import { parseDataText, locateInstanceSpan, bindingFreeInstance, isMultiDocument } from './workspaceValidation';
 import { loadExternalRefs, fileUri, explainCompileError, type DocumentLoader } from './externalRefs';
-import { fileURLToPath } from 'url';
 import { SchemaAuthManager, AuthRequiredError } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
-import { getRemoteFetchTimeoutMs } from './settings';
-import { classifyFetchFailure, shouldFallbackToCache } from './reliability';
+import { createRefLoader, fetchWithStaleFallback, readCacheOnly, parseSchemaStrict } from './schemaSources';
 import { compileSchemaCached, type compileSchema } from './ajvFactory';
 import { buildFixes, diagnosticCode } from './validationFix';
 import type { ValidationFixProvider } from './ValidationFixProvider';
@@ -232,24 +229,12 @@ interface LoadedSchema { schema: unknown; stale: boolean; uri: string; }
  * on an automatic run (`cacheOnly`), from the cache alone.
  */
 function documentLoader(auth: SchemaAuthManager, cache: SchemaCache | undefined, cacheOnly: boolean): DocumentLoader {
-  return async (uri: string) => {
-    if (uri.startsWith('file:')) {
-      const file = fileURLToPath(uri);
-      return parseSchema(await fs.promises.readFile(file, 'utf-8'), file);
-    }
-    if (!SchemaAuthManager.isRemoteUrl(uri)) { throw new Error('unsupported reference scheme'); }
-    const cached = cache?.readCached(uri);
-    if (cacheOnly) {
-      if (cached === undefined) { throw new Error('not in the local cache'); }
-      return parseSchema(cached, uri);
-    }
-    try {
-      return parseSchema(await auth.fetchText(uri, getRemoteFetchTimeoutMs()), uri);
-    } catch (e) {
-      if (cached !== undefined && shouldFallbackToCache(classifyFetchFailure(e))) { return parseSchema(cached, uri); }
-      throw e;
-    }
-  };
+  const fetch = fetchWithStaleFallback(auth, cache);
+  return createRefLoader({
+    remote: cacheOnly ? readCacheOnly(cache) : async url => (await fetch(url)).text,
+    readLocal: file => fs.promises.readFile(file, 'utf-8'),
+    parse: parseSchemaStrict,
+  });
 }
 
 /** Load and parse a schema, fetching with auth headers when it is a remote URL. */
@@ -260,43 +245,16 @@ async function loadSchema(
   cache?: SchemaCache,
 ): Promise<LoadedSchema> {
   if (SchemaAuthManager.isRemoteUrl(schemaPath)) {
-    try {
-      return { schema: parseSchema(await auth.fetchText(schemaPath, getRemoteFetchTimeoutMs()), schemaPath), stale: false, uri: schemaPath };
-    } catch (e) {
-      // S04-SR-01/04: on a transient failure (5xx or network-level), fall back
-      // to the last cached copy if one exists. Auth (401/403) and other 4xx
-      // re-throw so the caller can prompt for auth / surface the error.
-      if (shouldFallbackToCache(classifyFetchFailure(e)) && cache) {
-        const cached = cache.readCached(schemaPath);
-        if (cached !== undefined) {
-          // F03-FR-14/F13-FR-06: parse the cached copy by the ORIGINAL URL's
-          // format — the cache file is always named .json regardless of source.
-          return { schema: parseSchema(cached, schemaPath), stale: true, uri: schemaPath };
-        }
-      }
-      throw e;
-    }
+    // F03-FR-14/F13-FR-06: a cached copy is parsed by the ORIGINAL URL's
+    // format — the cache file is always named .json regardless of source.
+    const { text, stale } = await fetchWithStaleFallback(auth, cache)(schemaPath);
+    return { schema: parseSchemaStrict(text, schemaPath), stale, uri: schemaPath };
   }
   // file:// URIs are written by redirectBindingToLocalCache (F13-FR-12).
   const resolved = resolveLocalSchemaPath(schemaPath, doc.uri);
   // A cached copy (`file://` redirect) resolves refs against its original URL.
   const original = cache?.getOriginalUrl(resolved);
-  return { schema: parseSchema(fs.readFileSync(resolved, 'utf-8'), resolved), stale: false, uri: original ?? fileUri(resolved) };
-}
-
-/**
- * Parses a schema document by its own source format (F03-FR-14): YAML when the
- * source path/URL ends in `.yaml`/`.yml`, otherwise JSON/JSONC. Throws a
- * descriptive error when the text does not parse, so `loadSchema`'s caller can
- * surface the cause (F03-FR-11) instead of receiving a silent `undefined`.
- */
-function parseSchema(text: string, source: string): unknown {
-  const languageId = languageForSchemaSource(source);
-  const parsed = parseSchemaText(text, languageId);
-  if (parsed === undefined) {
-    throw new Error(`schema is not valid ${languageId === 'yaml' ? 'YAML' : 'JSON'}`);
-  }
-  return parsed;
+  return { schema: parseSchemaStrict(fs.readFileSync(resolved, 'utf-8'), resolved), stale: false, uri: original ?? fileUri(resolved) };
 }
 
 /** Range of an Ajv instance path via the shared F03/F20 locator (AST-exact

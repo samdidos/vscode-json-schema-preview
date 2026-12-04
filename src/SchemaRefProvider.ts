@@ -24,6 +24,7 @@ import { SchemaCache } from './SchemaCache';
 import { languageForSchemaSource } from './languages';
 import { getSchemaDetection } from './settings';
 import { extractInlineSchemaReference, resolveLocalSchemaPath } from './bindingLookup';
+import { positionAt } from './textPositions';
 
 const SELECTOR: vscode.DocumentSelector = [
   { language: 'json' },
@@ -278,15 +279,3 @@ export class SchemaRefProvider implements vscode.DefinitionProvider, vscode.Hove
   }
 }
 
-// ── Pure offset→Position (no TextDocument needed, so target files that are not
-//    open in the editor can still be mapped) ──────────────────────────────────
-
-export function positionAt(text: string, offset: number): vscode.Position {
-  const clamped = Math.max(0, Math.min(offset, text.length));
-  let line = 0;
-  let lastNl = -1;
-  for (let i = 0; i < clamped; i++) {
-    if (text.charCodeAt(i) === 10 /* \n */) { line++; lastNl = i; }
-  }
-  return new vscode.Position(line, clamped - lastNl - 1);
-}

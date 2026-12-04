@@ -16,10 +16,10 @@ import { parseDataText, languageIdForPath } from './workspaceValidation';
 import { parseSchemaText, locatePointerTarget, parseJsonPointer } from './schemaPointer';
 import { languageForSchemaSource } from './languages';
 import { isJsonSchemaFile } from './schemaDocuments';
-import { resolveWithin, outsideRootMessage, isInsideRoot } from './pathSafety';
+import { resolveWithin, outsideRootMessage } from './pathSafety';
+import { createRefLoader, refuseRemote } from './schemaSources';
 import { loadExternalRefs, fileUri } from './externalRefs';
 import type { CompileOptions } from './ajvFactory';
-import { fileURLToPath } from 'url';
 
 export const RUN_TESTS_COMMAND = 'jsonschema.runSchemaTests';
 
@@ -79,12 +79,13 @@ async function loadSuite(uri: vscode.Uri): Promise<LoadedSuite | { error: string
     // F03-FR-19 — the schema's local `$ref` targets, inside the workspace
     // only; this command never reaches the network (remote schemas above).
     const baseUri = fileUri(schemaPath);
-    const externals = await loadExternalRefs(schema, baseUri, async target => {
-      if (!target.startsWith('file:')) { throw new Error('remote reference — cache it locally first'); }
-      const file = fileURLToPath(target);
-      if (!isInsideRoot(root, file)) { throw new Error(outsideRootMessage(file)); }
-      return parseSchemaText(await readText(vscode.Uri.file(file)), languageForSchemaSource(file));
-    });
+    const localOnly = 'remote reference — cache it locally first';
+    const externals = await loadExternalRefs(schema, baseUri, createRefLoader({
+      remote: refuseRemote(localOnly),
+      unsupportedMessage: localOnly,
+      readLocal: file => readText(vscode.Uri.file(file)),
+      confineTo: root,
+    }));
     return { uri, suite: parsed.suite, schema, compile: { baseUri, externals: externals.documents } };
   } catch (e) {
     return { error: `${path.basename(uri.fsPath)}: cannot load "${ref}" — ${(e as Error).message}` };
