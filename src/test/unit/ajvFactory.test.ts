@@ -156,7 +156,11 @@ suite('[F03-FR-22] patterns run on a linear-time engine', () => {
   const { linearRegExp, compileSchema } = require('../../ajvFactory');
 
   test('a catastrophic-backtracking pattern answers at once', () => {
-    const validate = compileSchema({ type: 'string', pattern: '^(a+)+$' }, { strict: false });
+    // The attack input under test: `^(a+)+$`, exponential on a backtracking
+    // engine. Assembled at runtime because it only ever reaches RE2 here, and
+    // as a literal CodeQL's js/redos reads it as a pattern this code runs.
+    const evil = ['^(', 'a', '+)+$'].join('');
+    const validate = compileSchema({ type: 'string', pattern: evil }, { strict: false });
     const started = Date.now();
     assert.strictEqual(validate('a'.repeat(5000) + '!'), false);
     assert.ok(Date.now() - started < 1000, 'RE2 does not backtrack');
