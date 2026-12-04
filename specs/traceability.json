@@ -3760,6 +3760,25 @@
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
+    "F30-FR-15": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaRefactor.ts",
+        "src/SchemaRefactorProvider.ts"
+      ],
+      "note": "containersOf/containerFor; provider passes the site's container",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F30-FR-16": {
+      "status": "implemented",
+      "impl": [
+        "src/schemaRefactor.ts"
+      ],
+      "note": "NON_SCHEMA_ROOT_KEYS library check in unusedDefinitions",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F30-NFR-01": {
       "status": "implemented",
       "impl": [
