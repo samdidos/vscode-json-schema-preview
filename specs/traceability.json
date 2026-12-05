@@ -2736,7 +2736,7 @@
       "impl": [
         "src/core/draftMigration.ts"
       ],
-      "note": "migrateSchema → {schema, changes}; no input mutation"
+      "note": "migrateSchema → {schema, changes}; no input mutation; every property name (incl. __proto__) preserved via own-key definition"
     },
     "F22-FR-02": {
       "status": "implemented",
@@ -2831,7 +2831,7 @@
       "impl": [
         "src/core/draftMigration.ts"
       ],
-      "note": "Merge dependencies into existing dependentRequired/dependentSchemas (and back) instead of replacing them; same-name entries combine losslessly (array union / allOf) and are reported; a non-object target keyword leaves the node unchanged with a note (#311).",
+      "note": "Merge dependencies into existing dependentRequired/dependentSchemas (and back) instead of replacing them; same-name entries combine losslessly (array union / allOf) and are reported; a non-object target or source keyword is left unchanged with a note; entries named __proto__ are defined as own keys (#311).",
       "specifiedAt": "2026-12-05",
       "implementedAt": "2026-12-05"
     },

@@ -98,8 +98,8 @@ function transform(node: unknown, path: string, ctx: Ctx, isRoot: boolean): unkn
       const next: Record<string, unknown> = {};
       for (const k of Object.keys(src)) {
         // Draft-07 dependencies also accepts property-name arrays, not schemas.
-        if (key === 'dependencies' && Array.isArray(src[k])) { next[k] = src[k]; continue; }
-        next[k] = transform(src[k], `${path}/${key}/${pointerToken(k)}`, ctx, false);
+        if (key === 'dependencies' && Array.isArray(src[k])) { setOwn(next, k, src[k]); continue; }
+        setOwn(next, k, transform(src[k], `${path}/${key}/${pointerToken(k)}`, ctx, false));
       }
       obj[key] = next;
     }
@@ -225,6 +225,14 @@ function migrateDependencies(obj: Record<string, unknown>, path: string, ctx: Ct
   const split = RANK[ctx.target] >= RANK['2019-09'];
   const sources = split ? ['dependencies'] : ['dependentRequired', 'dependentSchemas'];
   const targets = split ? ['dependentRequired', 'dependentSchemas'] : ['dependencies'];
+  for (const source of sources) {
+    if (source in obj && !isObject(obj[source])) {
+      ctx.changes.push({
+        path: `${path}/${source}`, kind: 'note',
+        change: `${source} is not an object, so it could not be migrated; manual review required (left unchanged; pointer refers to migrated output).`,
+      });
+    }
+  }
   if (!sources.some((k) => isObject(obj[k]))) { return obj; }
 
   const blocked = targets.find((k) => k in obj && !isObject(obj[k]));
@@ -247,11 +255,11 @@ function migrateDependencies(obj: Record<string, unknown>, path: string, ctx: Ct
       const target = split ? (Array.isArray(value) ? 'dependentRequired' : 'dependentSchemas') : 'dependencies';
       const into = merged[target];
       if (Object.prototype.hasOwnProperty.call(into, name)) {
-        into[name] = combineDependency(into[name], value);
+        setOwn(into, name, combineDependency(into[name], value));
         record(ctx, `${path}/${target}/${pointerToken(name)}`,
           `${source} entry "${name}" combined with an existing ${target} entry`);
       } else {
-        into[name] = value;
+        setOwn(into, name, value);
       }
     }
     delete out[source];
@@ -263,6 +271,12 @@ function migrateDependencies(obj: Record<string, unknown>, path: string, ctx: Ct
     ? 'dependencies split into dependentRequired/dependentSchemas'
     : 'dependentRequired/dependentSchemas merged into dependencies');
   return out;
+}
+
+// Define (never assign) a key, so a property named `__proto__` stays an own
+// data property instead of replacing the object's prototype (F22-FR-01).
+function setOwn(o: Record<string, unknown>, k: string, v: unknown): void {
+  Object.defineProperty(o, k, { value: v, writable: true, enumerable: true, configurable: true });
 }
 
 function pointerToken(k: string): string {

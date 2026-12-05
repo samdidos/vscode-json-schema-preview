@@ -269,6 +269,53 @@ suite('[F22-FR-14] migrateSchema() — dependency keywords that coexist', () => 
   });
 });
 
+suite('[F22-FR-14] migrateSchema() — malformed and unusual dependency keys', () => {
+  test('[F22-FR-14] a non-object source keyword is left with a note; the valid source still migrates', () => {
+    const r = migrateSchema({ dependentRequired: 'oops', dependentSchemas: { a: true } }, 'draft-07');
+    const out = r.schema as Record<string, unknown>;
+    assert.strictEqual(out.dependentRequired, 'oops');
+    assert.deepStrictEqual(out.dependencies, { a: true });
+    assert.ok(!('dependentSchemas' in out));
+    const notes = r.changes.filter((c) => c.kind === 'note');
+    assert.deepStrictEqual(notes.map((c) => c.path), ['/dependentRequired']);
+  });
+
+  test('[F22-FR-14] a lone non-object dependencies keyword is noted, not dropped', () => {
+    const r = migrateSchema({ dependencies: 'oops' }, '2020-12');
+    assert.strictEqual((r.schema as Record<string, unknown>).dependencies, 'oops');
+    assert.ok(r.changes.some((c) => c.kind === 'note' && c.path === '/dependencies'));
+  });
+
+  for (const [label, input, target, keyword] of [
+    ['downgrade', '{"dependentSchemas":{"__proto__":{"type":"string"}}}', 'draft-07', 'dependencies'],
+    ['upgrade', '{"dependencies":{"__proto__":["b"]},"dependentRequired":{"x":["y"]}}', '2020-12', 'dependentRequired'],
+  ] as const) {
+    test(`[F22-FR-14] ${label}: a dependency entry named __proto__ survives as an own key`, () => {
+      const out = to(JSON.parse(input), target);
+      assert.ok(Object.prototype.hasOwnProperty.call(out[keyword], '__proto__'));
+      assert.strictEqual(Object.getPrototypeOf(out[keyword]), Object.prototype);
+      assert.match(JSON.stringify(out[keyword]), /"__proto__"/);
+    });
+  }
+
+  test('[F22-FR-14] combining two __proto__ entries keeps both under allOf', () => {
+    const out = to(JSON.parse('{"dependencies":{"__proto__":{"minProperties":1}},"dependentSchemas":{"__proto__":true}}'), '2019-09');
+    assert.deepStrictEqual(Object.getOwnPropertyDescriptor(out.dependentSchemas, '__proto__')?.value,
+      { allOf: [true, { minProperties: 1 }] });
+  });
+});
+
+suite('[F22-FR-01] migrateSchema() — property names are preserved', () => {
+  test('[F22-FR-01] a property named __proto__ survives recursion into schema maps', () => {
+    const src = JSON.parse('{"properties":{"__proto__":{"id":"p"}},"$defs":{"__proto__":{"type":"string"}}}');
+    const out = to(src, '2020-12');
+    const prop = Object.getOwnPropertyDescriptor(out.properties, '__proto__')?.value;
+    assert.deepStrictEqual(prop, { $id: 'p' }, 'kept and still transformed');
+    assert.ok(Object.prototype.hasOwnProperty.call(out.$defs, '__proto__'));
+    assert.strictEqual(Object.getPrototypeOf(out.properties), Object.prototype);
+  });
+});
+
 suite('[F22-FR-08] migrateSchema() — recursion coverage', () => {
   test('transforms nested schemas under allOf/anyOf/oneOf and $defs', () => {
     const out = to({
