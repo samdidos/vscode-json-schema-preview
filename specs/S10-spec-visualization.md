@@ -219,20 +219,25 @@ top of the existing artifacts.
 
 - **S10-SR-25** The Specs section MUST include an **Upcoming releases** page
   built from the S11-SR-10 planning fields. It MUST show one section per
-  scheduled release, versions in ascending order and `later` last. Within a
-  release it MUST group the `planned` requirements by spec, each spec linking
-  to its page, and list for each requirement its ID, the opening sentence of
-  its definition in the spec file, and links to its `issues` on the
-  repository host. Each release section MUST also state its requirement count
-  and the distinct issues it closes. A release whose version is not newer than
-  the latest published release MUST be marked as overdue rather than shown as
-  upcoming. A planned requirement with no `plannedRelease` MUST be listed in a
-  separate "Not scheduled" section, so nothing planned is hidden. With nothing
-  scheduled, the page MUST say so instead of rendering empty sections.
+  release still to ship — every version newer than the one in `package.json`,
+  then `later` — in ascending order. Within a release it MUST group the
+  requirements whose `release` names it by spec, each spec linking to its
+  page, and list for each requirement its ID, its status, the opening
+  sentence of its definition in the spec file, and links to its `issues` on
+  the repository host. Each release section MUST state its requirement
+  count, how many of them are done (`implemented` or `manual`), and the
+  distinct issues it closes. A `planned` requirement whose release is not
+  newer than `package.json`'s version MUST be shown in that release's
+  section marked as overdue rather than hidden; finished requirements of a
+  published release are history and MUST NOT appear. A planned requirement
+  with no `release` MUST be listed in a separate "Not scheduled" section, so
+  nothing planned is hidden. With nothing scheduled, the page MUST say so
+  instead of rendering empty sections.
 - **S10-SR-26** Each spec page's traceability table (S10-SR-07) MUST show an
-  entry's `issues` as links to the repository host and its `plannedRelease`
-  beside its status, so a spec page and the Upcoming releases page always
-  agree.
+  entry's `issues` as links to the repository host and its `release` beside
+  its status — for a planned entry linking to that release's section of the
+  Upcoming releases page — so a spec page and the Upcoming releases page
+  always agree.
 
 ### Changes Over Time
 
@@ -325,7 +330,7 @@ top of the existing artifacts.
     commit on the repository host; a spec with no discoverable history shows
     "no history available" for both, sorting after every dated row in either
     direction.
-15. Setting `plannedRelease` on a planned requirement adds it to that
+15. Setting `release` on a requirement adds it to that
     release's section of the Upcoming releases page on the next build, with
     its definition's opening sentence and issue links, and the same issues
     appear in its spec page's traceability table — with no edit under
@@ -334,7 +339,7 @@ top of the existing artifacts.
 ## History
 
 - 2026-12-05 — Added S10-SR-25/26: an Upcoming releases page and issue /
-  planned-release columns on spec pages, both built from the matrix's new
+  release columns on spec pages, both built from the matrix's new
   planning fields (S11-SR-10), in place of a GitHub Projects board.
 - 2026-07-26 — Added S10-SR-24: Created and Updated columns on the matrix,
   showing the oldest and newest commit dates from each spec file's own git

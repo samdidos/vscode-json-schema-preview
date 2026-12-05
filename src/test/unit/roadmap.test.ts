@@ -26,7 +26,7 @@ const SPEC = [
   '## Non-Functional Requirements',
 ].join('\n');
 
-suite('[S10-SR-25] buildRoadmap — planned requirements by release, then by spec', () => {
+suite('[S10-SR-25] buildRoadmap — requirements by the release they ship in, then by spec', () => {
   const specs = [{ id: 'F99', title: 'Example', content: SPEC }];
 
   test('opening sentences skip abbreviations and inline code, and span wrapped lines', () => {
@@ -43,9 +43,9 @@ suite('[S10-SR-25] buildRoadmap — planned requirements by release, then by spe
       specs,
       currentVersion: '0.9.0',
       requirements: {
-        'F99-FR-01': { status: 'planned', issues: [7, 3], plannedRelease: 'later' },
-        'F99-FR-02': { status: 'planned', issues: [3], plannedRelease: '0.10.0' },
-        'F99-FR-10': { status: 'planned', plannedRelease: '0.9.0' },
+        'F99-FR-01': { status: 'planned', issues: [7, 3], release: 'later' },
+        'F99-FR-02': { status: 'planned', issues: [3], release: '0.10.0' },
+        'F99-FR-10': { status: 'planned', release: '0.9.0' },
       },
     });
     assert.deepStrictEqual(roadmap.releases.map((r: { version: string }) => r.version), ['0.9.0', '0.10.0', 'later']);
@@ -56,7 +56,38 @@ suite('[S10-SR-25] buildRoadmap — planned requirements by release, then by spe
     assert.strictEqual(later.specs[0].requirements[0].summary, 'The tool MUST do one thing (e.g. this).');
   });
 
-  test('only planned requirements appear, and planned ones without a release are listed as not scheduled', () => {
+  test('done requirements of an unpublished release appear with their status, and count as done', () => {
+    const roadmap = buildRoadmap({
+      specs,
+      currentVersion: '0.9.0',
+      requirements: {
+        'F99-FR-01': { status: 'implemented', issues: [1], release: '0.10.0' },
+        'F99-FR-02': { status: 'planned', issues: [2], release: '0.10.0' },
+        'F99-FR-10': { status: 'manual', release: '0.10.0' },
+      },
+    });
+    const [release] = roadmap.releases;
+    assert.strictEqual(release.count, 3);
+    assert.strictEqual(release.done, 2, 'implemented and manual are done');
+    assert.deepStrictEqual(release.specs[0].requirements.map((r: { status: string }) => r.status), ['implemented', 'planned', 'manual']);
+  });
+
+  test('a published release keeps only its overdue planned work; finished work there is history', () => {
+    const roadmap = buildRoadmap({
+      specs,
+      currentVersion: '0.10.0',
+      requirements: {
+        'F99-FR-01': { status: 'implemented', release: '0.10.0' },
+        'F99-FR-02': { status: 'planned', release: '0.10.0' },
+        'F99-FR-10': { status: 'implemented', release: '0.9.0' },
+      },
+    });
+    assert.deepStrictEqual(roadmap.releases.map((r: { version: string }) => r.version), ['0.10.0']);
+    assert.strictEqual(roadmap.releases[0].overdue, true);
+    assert.deepStrictEqual(roadmap.releases[0].specs[0].requirements.map((r: { id: string }) => r.id), ['F99-FR-02']);
+  });
+
+  test('untracked, deferred and unscheduled finished work never appear; planned work without a release is not scheduled', () => {
     const roadmap = buildRoadmap({
       specs,
       currentVersion: '1.0.0',
@@ -76,8 +107,8 @@ suite('[S10-SR-25] buildRoadmap — planned requirements by release, then by spe
       specs,
       currentVersion: '0.1.0',
       requirements: {
-        'F99-FR-10': { status: 'planned', plannedRelease: '1.0.0' },
-        'F99-FR-02': { status: 'planned', plannedRelease: '1.0.0' },
+        'F99-FR-10': { status: 'planned', release: '1.0.0' },
+        'F99-FR-02': { status: 'planned', release: '1.0.0' },
       },
     });
     assert.deepStrictEqual(
@@ -109,7 +140,7 @@ suite('[S10-SR-25] buildRoadmap — planned requirements by release, then by spe
     const page = read('docs/specs/roadmap.md');
     assert.match(page, /<UpcomingReleases \/>/);
     const view = read('docs/.vitepress/theme/UpcomingReleases.vue');
-    for (const needle of ['overdue', 'Not scheduled', 'Nothing is scheduled', 'IssueLinks', 'InlineCode']) {
+    for (const needle of ['overdue', 'Not scheduled', 'Nothing is scheduled', 'IssueLinks', 'InlineCode', 'SpecStatusBadge', 'release.done']) {
       assert.ok(view.includes(needle), `the view is missing ${needle}`);
     }
     assert.match(read('docs/.vitepress/theme/index.ts'), /app\.component\('UpcomingReleases'/);
@@ -122,11 +153,12 @@ suite('[S10-SR-26] spec pages show issues and the planned release', () => {
     const table = read('docs/.vitepress/theme/SpecTraceability.vue');
     assert.match(table, /<th>Issues<\/th>/);
     assert.match(table, /<IssueLinks :issues="req\.issues" \/>/);
-    assert.match(table, /req\.plannedRelease/);
+    assert.match(table, /req\.release && req\.status === 'planned'/, 'only a planned entry links to the roadmap');
+    assert.match(table, /in \{\{ req\.release \}\}/, 'a finished entry names the release that shipped it');
     assert.match(table, /\/specs\/roadmap#release-/, 'the release links to its section of the roadmap');
     const loader = read('docs/.vitepress/specs.data.ts');
     assert.match(loader, /issues: entry\.issues/);
-    assert.match(loader, /plannedRelease: entry\.plannedRelease/);
+    assert.match(loader, /release: entry\.release/);
   });
 });
 
@@ -151,52 +183,66 @@ suite('[S11-SR-10][S11-SR-11] planning fields in the matrix and the checker', ()
 
   teardown(() => { if (sandbox) { rmSync(sandbox, { recursive: true, force: true }); } });
 
-  test('the schema declares issues as unique positive integers and plannedRelease as a version or later', () => {
+  test('the schema declares issues as unique positive integers and release as a version or later', () => {
     const props = schema.$defs.requirement.properties;
     assert.deepStrictEqual(props.issues.items, { type: 'integer', minimum: 1 });
     assert.strictEqual(props.issues.uniqueItems, true);
-    const pattern = new RegExp(props.plannedRelease.pattern);
+    const pattern = new RegExp(props.release.pattern);
     assert.ok(pattern.test('0.25.0') && pattern.test('later'));
     assert.ok(!pattern.test('v0.25.0') && !pattern.test('0.25') && !pattern.test('next'));
   });
 
-  test('--init preserves issues and plannedRelease', () => {
-    setupSandbox({ status: 'planned', issues: [12], plannedRelease: '0.6.0' });
+  test('--init preserves issues and release', () => {
+    setupSandbox({ status: 'planned', issues: [12], release: '0.6.0' });
     assert.strictEqual(run('--init').status, 0);
     const entry = JSON.parse(readFileSync(join(sandbox, 'specs', 'traceability.json'), 'utf-8')).requirements['F99-FR-01'];
     assert.deepStrictEqual(entry.issues, [12]);
-    assert.strictEqual(entry.plannedRelease, '0.6.0');
+    assert.strictEqual(entry.release, '0.6.0');
   });
 
-  test('a schedule on a requirement that is not planned fails the check', () => {
-    setupSandbox({ status: 'deferred', issues: [12], plannedRelease: '0.6.0' });
-    const result = run();
-    assert.strictEqual(result.status, 1);
-    assert.match(result.stdout, /F99-FR-01 is "deferred" but still carries plannedRelease "0\.6\.0"/);
+  test('a release on deferred or untracked work fails the check', () => {
+    for (const status of ['deferred', 'untracked']) {
+      setupSandbox({ status, issues: [12], release: '0.6.0' });
+      const result = run();
+      assert.strictEqual(result.status, 1, status);
+      assert.match(result.stdout, new RegExp(`F99-FR-01 is "${status}" but carries release "0\\.6\\.0"`));
+      rmSync(sandbox, { recursive: true, force: true });
+    }
+  });
+
+  test('finished work keeps a version release, but not later', () => {
+    setupSandbox({ status: 'implemented', issues: [12], release: '0.4.0' });
+    const kept = run();
+    assert.strictEqual(kept.status, 0, kept.stdout);
+    assert.ok(!/reschedule/.test(kept.stdout), 'a published release on finished work is history, not overdue');
+    rmSync(sandbox, { recursive: true, force: true });
+    setupSandbox({ status: 'manual', release: 'later' });
+    const later = run();
+    assert.strictEqual(later.status, 1);
+    assert.match(later.stdout, /F99-FR-01 is "manual" but its release is "later"/);
   });
 
   test('a release that has already shipped warns, and the check still passes', () => {
-    setupSandbox({ status: 'planned', issues: [12], plannedRelease: '0.5.0' }, '0.5.0');
+    setupSandbox({ status: 'planned', issues: [12], release: '0.5.0' }, '0.5.0');
     const result = run();
     assert.strictEqual(result.status, 0, result.stdout);
     assert.match(result.stdout, /planned for 0\.5\.0, but 0\.5\.0 is already released/);
   });
 
   test('a future release, or later, passes without a warning', () => {
-    for (const plannedRelease of ['0.10.0', 'later']) {
-      setupSandbox({ status: 'planned', issues: [12], plannedRelease });
+    for (const release of ['0.10.0', 'later']) {
+      setupSandbox({ status: 'planned', issues: [12], release });
       const result = run();
       assert.strictEqual(result.status, 0, result.stdout);
-      assert.ok(!/reschedule/.test(result.stdout), `${plannedRelease}: ${result.stdout}`);
+      assert.ok(!/reschedule/.test(result.stdout), `${release}: ${result.stdout}`);
       rmSync(sandbox, { recursive: true, force: true });
     }
   });
 
-  test('every scheduled requirement in the real matrix is planned and tracked by an issue', () => {
+  test('every planned requirement scheduled in the real matrix is tracked by an issue', () => {
     const matrix = JSON.parse(read('specs/traceability.json'));
-    for (const [id, entry] of Object.entries<{ status: string; issues?: number[]; plannedRelease?: string }>(matrix.requirements)) {
-      if (!entry.plannedRelease) { continue; }
-      assert.strictEqual(entry.status, 'planned', id);
+    for (const [id, entry] of Object.entries<{ status: string; issues?: number[]; release?: string }>(matrix.requirements)) {
+      if (!entry.release || entry.status !== 'planned') { continue; }
       assert.ok(entry.issues?.length, `${id} is scheduled without an issue`);
     }
   });

@@ -75,22 +75,24 @@ code consumes, so neither can silently drift from it.
 
 - **S11-SR-10** A requirement entry MAY carry two optional planning fields:
   `issues`, the numbers of the GitHub issues in this repository that track
-  it (a non-empty array of unique positive integers), and `plannedRelease`,
-  the release it is scheduled for — a `MAJOR.MINOR.PATCH` version, or
-  `later` for work that is scheduled but not yet given a release. Both MUST
-  be declared in the schema and preserved by any rewrite of the matrix, like
-  the S11-SR-07 stamps. The matrix is the single place a schedule is
-  recorded: specs, docs and GitHub milestones MUST NOT be read as a second
-  source for it.
-- **S11-SR-11** `scripts/check-traceability.mjs` MUST fail on a
-  `plannedRelease` carried by an entry whose status is not `planned` — a
-  schedule describes work still to do, so promoting a requirement means
-  removing it, and `issues` stays as the record of where the work was
-  tracked. It MUST **warn**, never fail, when a `plannedRelease` version is
-  not newer than the version in `package.json`: release-please bumps that
-  version as the release merges, so the release has shipped without the
-  requirement and it needs rescheduling, which a merged release commit must
-  not be blocked on.
+  it (a non-empty array of unique positive integers), and `release`, the
+  release the requirement ships in — a `MAJOR.MINOR.PATCH` version, or, on a
+  `planned` entry only, `later` for work that is scheduled but not yet given
+  a release. On a `planned` entry `release` is the schedule; on an
+  `implemented` or `manual` entry it records the release that shipped (or
+  is about to ship) the requirement, so promoting a requirement keeps its
+  `release`. Both fields MUST be declared in the schema and preserved by any
+  rewrite of the matrix, like the S11-SR-07 stamps. The matrix is the single
+  place a schedule is recorded: specs, docs and GitHub milestones MUST NOT be
+  read as a second source for it.
+- **S11-SR-11** `scripts/check-traceability.mjs` MUST fail on a `release`
+  carried by an `untracked` or `deferred` entry (neither ships), and on a
+  `later` release carried by an entry that is not `planned` (finished work
+  shipped in a real version). It MUST **warn**, never fail, when a `planned`
+  entry's `release` is not newer than the version in `package.json`:
+  release-please bumps that version as the release merges, so the release
+  has shipped without the requirement and it needs rescheduling, which a
+  merged release commit must not be blocked on.
 
 ### Generated Types
 
@@ -147,16 +149,17 @@ code consumes, so neither can silently drift from it.
    still exits 0.
 8. Entries with no `specifiedAt` are reported as predating lifecycle tracking
    and are never assigned a date by any tool.
-9. An entry with `plannedRelease` and a status other than `planned` fails
-   `npm run check:traceability`; one whose `plannedRelease` is not newer than
+9. A `deferred` entry with a `release`, or an `implemented` one with release
+   `later`, fails `npm run check:traceability`; an `implemented` entry with a
+   version passes; a `planned` entry whose `release` is not newer than
    `package.json`'s version produces a warning and the check still exits 0.
-10. Running `--init` preserves every entry's `issues` and `plannedRelease`.
+10. Running `--init` preserves every entry's `issues` and `release`.
 
 ## History
 
-- 2026-12-05 — Added S11-SR-10/11: optional `issues` and `plannedRelease`
-  fields, so the matrix also records which issues track a requirement and
-  which release it is planned for. They feed the docs site's Upcoming
+- 2026-12-05 — Added S11-SR-10/11: optional `issues` and `release` fields,
+  so the matrix also records which issues track a requirement and which
+  release it is planned for or shipped in. They feed the docs site's Upcoming
   releases page (S10-SR-25), which replaced a GitHub Projects board: agents
   in this project can edit the repository but not a user-owned project, and
   a schedule kept next to the requirements cannot drift from them.

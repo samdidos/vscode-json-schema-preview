@@ -1,5 +1,5 @@
 // S10-SR-25 — the Upcoming releases view, as pure data. Groups the matrix's
-// planned requirements by their S11-SR-10 `plannedRelease`, then by spec, and
+// requirements by their S11-SR-10 `release`, then by spec, and
 // joins each requirement with the opening sentence of its definition in the
 // spec file. Plain Node with no imports, so the docs loader and the unit tests
 // share one implementation (as with spec-effort.mjs).
@@ -54,9 +54,16 @@ function byId(a, b) {
   return a.id.localeCompare(b.id, 'en', { numeric: true });
 }
 
+const DONE = new Set(['implemented', 'manual']);
+
 /**
+ * Releases still to ship (newer than `currentVersion`, then `later`), each
+ * with every requirement whose `release` names it, done or not. A published
+ * release appears only while it still holds planned work, marked overdue;
+ * its finished requirements are history and are left out.
+ *
  * @param {object} input
- * @param {Record<string, {status: string, issues?: number[], plannedRelease?: string}>} input.requirements
+ * @param {Record<string, {status: string, issues?: number[], release?: string}>} input.requirements
  *   the matrix's `requirements` map
  * @param {{id: string, title: string, content: string}[]} input.specs the spec files
  * @param {string} input.currentVersion the latest published version (package.json)
@@ -71,10 +78,13 @@ export function buildRoadmap({ requirements, specs, currentVersion }) {
   const releases = new Map();
   const unscheduled = [];
   for (const [id, entry] of Object.entries(requirements)) {
-    if (entry.status !== 'planned') continue;
-    const item = { id, summary: summaries.get(id) ?? '', issues: entry.issues ?? [] };
-    const release = entry.plannedRelease;
-    if (!release) {
+    const release = entry.release;
+    const done = DONE.has(entry.status);
+    if (!done && entry.status !== 'planned') continue;
+    const published = release !== undefined && release !== 'later' && compareReleases(release, currentVersion) <= 0;
+    if (done && (release === undefined || published)) continue;
+    const item = { id, status: entry.status, summary: summaries.get(id) ?? '', issues: entry.issues ?? [] };
+    if (release === undefined) {
       unscheduled.push(item);
       continue;
     }
@@ -103,6 +113,7 @@ export function buildRoadmap({ requirements, specs, currentVersion }) {
         version,
         overdue: version !== 'later' && compareReleases(version, currentVersion) <= 0,
         count: items.length,
+        done: items.filter((i) => DONE.has(i.status)).length,
         issues: issuesOf(items),
         specs: groupBySpec(items),
       };

@@ -227,7 +227,8 @@
       ],
       "note": "secureGeneratedHtml: one CSP, nonce only on allow-listed https template scripts",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F01-FR-31": {
       "status": "implemented",
@@ -237,7 +238,8 @@
       ],
       "note": "withTempDir: mkdtemp per run, removed in finally",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F01-FR-32": {
       "status": "implemented",
@@ -248,7 +250,8 @@
       ],
       "note": "isMetaSchemaUri shared by preview and workspace validation",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F01-FR-33": {
       "status": "implemented",
@@ -257,7 +260,8 @@
       ],
       "note": "listeners registered at creation; per-panel positions; renderGeneration guard",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F01-NFR-01": {
       "status": "manual",
@@ -505,7 +509,8 @@
       ],
       "note": "loadExternalRefs collects $ref targets per reader rules; compileSchema registers them with Ajv",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F03-FR-20": {
       "status": "implemented",
@@ -514,7 +519,8 @@
       ],
       "note": "createAjv adds ajv-formats unless validateFormats:false; logger off",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F03-FR-21": {
       "status": "implemented",
@@ -524,7 +530,8 @@
       ],
       "note": "parseDataText splits multi-document YAML; locateInstanceSpan locates within the document; no quick fixes",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F03-FR-22": {
       "status": "implemented",
@@ -533,7 +540,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F03-FR-23": {
       "status": "implemented",
@@ -543,7 +551,8 @@
       ],
       "note": "stripBom at the two shared parse entry points (parseDataText, parseSchemaText)",
       "specifiedAt": "2026-12-05",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "F03-FR-24": {
       "status": "planned",
@@ -553,7 +562,7 @@
       "issues": [
         331
       ],
-      "plannedRelease": "later"
+      "release": "0.26.0"
     },
     "F03-FR-25": {
       "status": "planned",
@@ -563,7 +572,7 @@
       "issues": [
         327
       ],
-      "plannedRelease": "later"
+      "release": "0.25.0"
     },
     "F04-FR-01": {
       "status": "implemented",
@@ -754,7 +763,8 @@
       ],
       "note": "splitForForm/restoreHeld; round trip through json-editor checked in headless Chromium during development",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F05-FR-11": {
       "status": "implemented",
@@ -764,7 +774,8 @@
       ],
       "note": "schemaChanges + applySchemaChanges (jsonc member insertion, YAML Document API); parseEditorSchema accepts JSONC",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F05-FR-12": {
       "status": "manual",
@@ -773,7 +784,8 @@
       ],
       "note": "Webview lifecycle in the c8-excluded panel; verified manually",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F06-FR-01": {
       "status": "implemented",
@@ -1299,7 +1311,8 @@
       ],
       "note": "ensureConfigSchemaBinding: folder of the config file, own workspaceFolderValue only",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F09-FR-16": {
       "status": "implemented",
@@ -1308,7 +1321,8 @@
       ],
       "note": "withSchemaField: jsonc modify at index 0, indentation/EOL detected",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F10-FR-01": {
       "status": "implemented",
@@ -1709,7 +1723,8 @@
       ],
       "note": "CatalogSuggestionProvider offers fileMatch-matched cached entries on unbound files; bindToCurrentFile(uri, presetRef) goes straight to the scope picker",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F12-FR-13": {
       "status": "implemented",
@@ -1718,7 +1733,8 @@
       ],
       "note": "first-line only; reads getCachedEntries, never fetches",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F12-NFR-01": {
       "status": "implemented",
@@ -1849,7 +1865,8 @@
       ],
       "note": "referenceTargets in refCompletion.ts; SchemaRefCompletionProvider offers them inside $ref values of schema files",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F13-FR-15": {
       "status": "implemented",
@@ -1859,7 +1876,8 @@
       ],
       "note": "refCandidates adds workspace schema files (F04 discovery rule) and the targets inside a chosen file; no candidates for remote values",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F13-FR-16": {
       "status": "implemented",
@@ -1869,7 +1887,8 @@
       ],
       "note": "items replace the whole string content; #, / and quotes are trigger characters",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F13-NFR-01": {
       "status": "manual",
@@ -1979,7 +1998,7 @@
       "issues": [
         325
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F14-FR-12": {
       "status": "planned",
@@ -1989,7 +2008,7 @@
       "issues": [
         325
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F14-FR-13": {
       "status": "planned",
@@ -1999,7 +2018,7 @@
       "issues": [
         246
       ],
-      "plannedRelease": "later"
+      "release": "0.26.0"
     },
     "F14-NFR-01": {
       "status": "implemented",
@@ -2103,7 +2122,8 @@
       ],
       "note": "compareThroughRefs + $ref case resolve local targets; $defs add/remove informational, dangling removal breaking",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F15-FR-13": {
       "status": "implemented",
@@ -2112,7 +2132,8 @@
       ],
       "note": "absent keyword = unconstrained for type/enum/const/anyOf/oneOf; dependent* rules; integer->number widening; patternProperties/oneOf branch unclassified",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F15-FR-14": {
       "status": "planned",
@@ -2122,7 +2143,7 @@
       "issues": [
         249
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F15-FR-15": {
       "status": "planned",
@@ -2132,7 +2153,7 @@
       "issues": [
         249
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F15-NFR-01": {
       "status": "implemented",
@@ -2234,7 +2255,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F16-FR-12": {
       "status": "planned",
@@ -2244,7 +2266,7 @@
       "issues": [
         326
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F16-FR-13": {
       "status": "planned",
@@ -2254,7 +2276,7 @@
       "issues": [
         326
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F16-FR-14": {
       "status": "planned",
@@ -2264,7 +2286,7 @@
       "issues": [
         244
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F16-FR-15": {
       "status": "planned",
@@ -2274,7 +2296,7 @@
       "issues": [
         244
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F16-FR-16": {
       "status": "planned",
@@ -2284,7 +2306,7 @@
       "issues": [
         244
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F16-NFR-01": {
       "status": "implemented",
@@ -2420,7 +2442,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F17-FR-17": {
       "status": "planned",
@@ -2430,7 +2453,7 @@
       "issues": [
         329
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F17-FR-18": {
       "status": "planned",
@@ -2440,7 +2463,7 @@
       "issues": [
         329
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F17-FR-19": {
       "status": "planned",
@@ -2450,7 +2473,7 @@
       "issues": [
         329
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F17-FR-20": {
       "status": "planned",
@@ -2460,7 +2483,7 @@
       "issues": [
         329
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F17-FR-21": {
       "status": "planned",
@@ -2470,7 +2493,7 @@
       "issues": [
         242
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F17-FR-22": {
       "status": "planned",
@@ -2480,7 +2503,7 @@
       "issues": [
         331
       ],
-      "plannedRelease": "later"
+      "release": "0.26.0"
     },
     "F17-NFR-01": {
       "status": "implemented",
@@ -2592,7 +2615,7 @@
       "issues": [
         248
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F18-FR-13": {
       "status": "planned",
@@ -2602,7 +2625,7 @@
       "issues": [
         248
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F18-NFR-01": {
       "status": "implemented",
@@ -2688,7 +2711,8 @@
       ],
       "note": "headersBefore tracks multi-line strings; inlineTableContext",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F19-FR-09": {
       "status": "implemented",
@@ -2697,7 +2721,8 @@
       ],
       "note": "propertyMap merges oneOf/anyOf; dynamicPropertySchema with linearRegExp",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F19-NFR-01": {
       "status": "implemented",
@@ -2795,7 +2820,7 @@
       "issues": [
         246
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F20-NFR-01": {
       "status": "implemented",
@@ -3053,7 +3078,8 @@
       ],
       "note": "Merge dependencies into existing dependentRequired/dependentSchemas (and back) instead of replacing them; same-name entries combine losslessly (array union / allOf) and are reported; a non-object target or source keyword is left unchanged with a note; entries named __proto__ are defined as own keys (#311).",
       "specifiedAt": "2026-12-05",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "F22-FR-15": {
       "status": "planned",
@@ -3063,7 +3089,7 @@
       "issues": [
         324
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F22-FR-16": {
       "status": "planned",
@@ -3073,7 +3099,7 @@
       "issues": [
         324
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F22-NFR-01": {
       "status": "implemented",
@@ -3176,7 +3202,7 @@
       "issues": [
         243
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F23-FR-12": {
       "status": "planned",
@@ -3186,7 +3212,7 @@
       "issues": [
         243
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F23-FR-13": {
       "status": "planned",
@@ -3196,7 +3222,7 @@
       "issues": [
         243
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F23-NFR-01": {
       "status": "implemented",
@@ -3322,7 +3348,8 @@
       ],
       "note": "graphPanels map, re-render on save; webview panel glue is coverage-excluded",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F24-FR-16": {
       "status": "planned",
@@ -3332,7 +3359,7 @@
       "issues": [
         328
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F24-FR-17": {
       "status": "planned",
@@ -3342,7 +3369,7 @@
       "issues": [
         328
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F24-FR-18": {
       "status": "planned",
@@ -3352,7 +3379,7 @@
       "issues": [
         247
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F24-FR-19": {
       "status": "planned",
@@ -3362,7 +3389,7 @@
       "issues": [
         247
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F24-FR-20": {
       "status": "planned",
@@ -3372,7 +3399,7 @@
       "issues": [
         247
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F24-NFR-01": {
       "status": "implemented",
@@ -3542,7 +3569,8 @@
       ],
       "note": "compat-gate composite action; gate.mjs selects changed schemas by glob from raw (-z) git paths so non-ASCII names match, follows renames, lists new files, counts deletions as breaking; base defaults to the PR merge commit's first parent (else event base SHA / push before), unreachable base fails with a message; runs from any directory in the checkout (working-directory input); tested end to end against a stub CLI",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F26-FR-10": {
       "status": "implemented",
@@ -3551,7 +3579,8 @@
       ],
       "note": "gate.mjs exit code / verdict output / job summary per F26-FR-03/04; error maps to verdict=breaking; file names escaped (\\, |, backtick fence) so the table keeps its columns",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F26-FR-11": {
       "status": "implemented",
@@ -3561,7 +3590,8 @@
       ],
       "note": "action builds cli/dist/cli.js from its own ref and runs diff --check; glue imports only node: built-ins",
       "specifiedAt": "2026-11-23",
-      "implementedAt": "2026-11-23"
+      "implementedAt": "2026-11-23",
+      "release": "0.24.0"
     },
     "F26-FR-12": {
       "status": "implemented",
@@ -3570,7 +3600,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F26-FR-13": {
       "status": "planned",
@@ -3580,7 +3611,7 @@
       "issues": [
         249
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.26.0"
     },
     "F26-NFR-01": {
       "status": "implemented",
@@ -3752,7 +3783,8 @@
       ],
       "note": "COMMAND_OPTIONS per subcommand; unknown options exit 64; -h/--help after a subcommand prints usage",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F27-FR-20": {
       "status": "manual",
@@ -3761,7 +3793,8 @@
       ],
       "note": "AbortSignal.timeout(FETCH_TIMEOUT_MS), JSTK_FETCH_TIMEOUT_MS override; src/cli/bin.ts is c8-excluded (process glue), verified by hand",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F27-FR-21": {
       "status": "planned",
@@ -3771,7 +3804,7 @@
       "issues": [
         330
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F27-FR-22": {
       "status": "planned",
@@ -3781,7 +3814,7 @@
       "issues": [
         330
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F27-FR-23": {
       "status": "planned",
@@ -3791,7 +3824,7 @@
       "issues": [
         330
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F27-FR-24": {
       "status": "planned",
@@ -3801,7 +3834,7 @@
       "issues": [
         328
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F27-NFR-01": {
       "status": "implemented",
@@ -3841,7 +3874,8 @@
       ],
       "note": "src/cli holds argv parsing, routing, the binary and the MCP protocol only; operations live in src/toolkit as typed requests. A unit test over the import graph fails on any import of src/cli from outside it, and on the toolkit reaching a front end.",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F27-NFR-05": {
       "status": "implemented",
@@ -3851,7 +3885,8 @@
       ],
       "note": "The layout itself is the implementation: modules live in src/core, src/webview, src/toolkit, src/cli and src/editor by what they import; the direction of every edge is checked by architecture.test.ts.",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "F28-FR-01": {
       "status": "implemented",
@@ -4170,7 +4205,7 @@
       "issues": [
         246
       ],
-      "plannedRelease": "later"
+      "release": "0.26.0"
     },
     "F29-FR-16": {
       "status": "planned",
@@ -4180,7 +4215,7 @@
       "issues": [
         242
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F29-NFR-01": {
       "status": "implemented",
@@ -4345,7 +4380,8 @@
       ],
       "note": "containersOf/containerFor; provider passes the site's container",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F30-FR-16": {
       "status": "implemented",
@@ -4354,7 +4390,8 @@
       ],
       "note": "NON_SCHEMA_ROOT_KEYS library check in unusedDefinitions",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F30-FR-17": {
       "status": "planned",
@@ -4364,7 +4401,7 @@
       "issues": [
         242
       ],
-      "plannedRelease": "later"
+      "release": "later"
     },
     "F30-NFR-01": {
       "status": "implemented",
@@ -4482,7 +4519,7 @@
       "issues": [
         239
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F31-FR-11": {
       "status": "planned",
@@ -4492,7 +4529,7 @@
       "issues": [
         239
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F31-NFR-01": {
       "status": "implemented",
@@ -4864,7 +4901,8 @@
       ],
       "note": "handlers build typed toolkit requests, never argv; unit- and property-tested with option-shaped input",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "F33-FR-20": {
       "status": "planned",
@@ -4874,7 +4912,7 @@
       "issues": [
         323
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F33-FR-21": {
       "status": "planned",
@@ -4884,7 +4922,7 @@
       "issues": [
         323
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F33-FR-22": {
       "status": "planned",
@@ -4894,7 +4932,7 @@
       "issues": [
         323
       ],
-      "plannedRelease": "0.25.0"
+      "release": "0.25.0"
     },
     "F33-NFR-01": {
       "status": "implemented",
@@ -5058,7 +5096,7 @@
       "issues": [
         331
       ],
-      "plannedRelease": "later"
+      "release": "0.26.0"
     },
     "F34-NFR-01": {
       "status": "implemented",
@@ -5241,7 +5279,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S03-SR-01": {
       "status": "manual",
@@ -5382,7 +5421,8 @@
       ],
       "note": "verdict cached per document in a WeakMap, keyed by version, language, path and detection setting; unit-tested",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S03-SR-20": {
       "status": "implemented",
@@ -5393,7 +5433,8 @@
       ],
       "note": "compileSchemaCached: bounded LRU keyed by a tagged serialisation of options, base URI, schema and externals; failures not cached; unit-tested",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S04-SR-01": {
       "status": "implemented",
@@ -5471,7 +5512,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S06-SR-01": {
       "status": "manual",
@@ -5537,7 +5579,8 @@
       ],
       "note": "THEME_CSS maps page colours to --vscode-* variables",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S07-NFR-01": {
       "status": "manual",
@@ -5984,7 +6027,8 @@
       ],
       "note": "npm ci --ignore-scripts everywhere; npm rebuild only @vscode/vsce-sign and esbuild; no bare npx; pip hash-locked, wheels only",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S09-SR-14": {
       "status": "implemented",
@@ -5994,7 +6038,8 @@
       ],
       "note": "inputs/event values reach run scripts only through env:",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S10-NFR-01": {
       "status": "manual",
@@ -6221,9 +6266,10 @@
         "docs/.vitepress/theme/UpcomingReleases.vue",
         "docs/specs/roadmap.md"
       ],
-      "note": "buildRoadmap() groups planned requirements by plannedRelease then spec; overdue against package.json; unit-tested in roadmap.test.ts",
+      "note": "buildRoadmap() groups requirements by release then spec — releases newer than package.json's version and later, done and planned alike; a published release keeps only its overdue planned work; unit-tested in roadmap.test.ts",
       "specifiedAt": "2026-12-05",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "S10-SR-26": {
       "status": "implemented",
@@ -6232,9 +6278,10 @@
         "docs/.vitepress/theme/IssueLinks.vue",
         "docs/.vitepress/specs.data.ts"
       ],
-      "note": "Issues column and planned-release link beside the status badge",
+      "note": "Issues column; beside the status badge a planned entry links to its release on the roadmap, a finished one names the release that shipped it",
       "specifiedAt": "2026-12-05",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "S11-NFR-01": {
       "status": "implemented",
@@ -6334,18 +6381,20 @@
         "specs/traceability.schema.json",
         "scripts/check-traceability.mjs"
       ],
-      "note": "issues (unique positive integers) and plannedRelease (X.Y.Z or later), preserved by --init",
+      "note": "issues (unique positive integers) and release (X.Y.Z, or later while planned), preserved by --init",
       "specifiedAt": "2026-12-05",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "S11-SR-11": {
       "status": "implemented",
       "impl": [
         "scripts/check-traceability.mjs"
       ],
-      "note": "error on plannedRelease when not planned; warning when not newer than package.json version; run for real in a sandbox by roadmap.test.ts",
+      "note": "error on a release on untracked/deferred work or later on finished work; warning when a planned release is not newer than package.json's version; run for real in a sandbox by roadmap.test.ts",
       "specifiedAt": "2026-12-05",
-      "implementedAt": "2026-12-05"
+      "implementedAt": "2026-12-05",
+      "release": "0.24.0"
     },
     "S12-NFR-01": {
       "status": "implemented",
@@ -7201,7 +7250,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S21-SR-11": {
       "status": "implemented",
@@ -7210,7 +7260,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S21-SR-12": {
       "status": "implemented",
@@ -7220,7 +7271,8 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
-      "implementedAt": "2026-12-04"
+      "implementedAt": "2026-12-04",
+      "release": "0.24.0"
     },
     "S22-NFR-01": {
       "status": "implemented",
@@ -7229,7 +7281,8 @@
       ],
       "note": "no SONAR_TOKEN or other Sonar secret in any workflow",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-NFR-02": {
       "status": "implemented",
@@ -7238,7 +7291,8 @@
       ],
       "note": "not referenced by scripts/verify.mjs, scripts/bootstrap.mjs or package.json scripts",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-SR-01": {
       "status": "implemented",
@@ -7247,7 +7301,8 @@
       ],
       "note": "Automatic Analysis by the GitHub App; no scanner workflow, no sonar-project.properties",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-SR-02": {
       "status": "implemented",
@@ -7256,7 +7311,8 @@
       ],
       "note": "no coverage report paths; nothing uploaded to code scanning",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-SR-03": {
       "status": "implemented",
@@ -7265,7 +7321,8 @@
       ],
       "note": "sources src, scripts, .github; tests src/test",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-SR-04": {
       "status": "manual",
@@ -7274,7 +7331,8 @@
       ],
       "note": "keeping the SonarQube Cloud check out of required status checks is a branch-protection setting",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-SR-05": {
       "status": "implemented",
@@ -7283,7 +7341,8 @@
       ],
       "note": "quality-gate badge in the Engineering quality gates section",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     },
     "S22-SR-06": {
       "status": "manual",
@@ -7292,7 +7351,8 @@
       ],
       "note": "fix in code where a fix exists; false positives triaged as Safe/False positive in SonarQube Cloud with a reason; no NOSONAR",
       "specifiedAt": "2026-12-03",
-      "implementedAt": "2026-12-03"
+      "implementedAt": "2026-12-03",
+      "release": "0.24.0"
     }
   }
 }

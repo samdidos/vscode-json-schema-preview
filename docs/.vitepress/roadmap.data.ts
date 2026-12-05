@@ -15,6 +15,8 @@ import type { TraceabilityMatrix } from './traceability.types'
 
 export interface RoadmapRequirement {
   id: string
+  /** `planned`, or `implemented` / `manual` once done. */
+  status: string
   /** Opening sentence of the requirement's definition in its spec file. */
   summary: string
   issues: number[]
@@ -32,6 +34,8 @@ export interface RoadmapRelease {
   /** Not newer than the latest published release: it shipped without these. */
   overdue: boolean
   count: number
+  /** Requirements already `implemented` or `manual`. */
+  done: number
   issues: number[]
   specs: RoadmapSpec[]
 }

@@ -47,11 +47,12 @@ const spec = computed(() => data.specs.find((s) => s.id === params.value?.id))
             <td>
               <SpecStatusBadge :status="req.status" />
               <a
-                v-if="req.plannedRelease"
+                v-if="req.release && req.status === 'planned'"
                 class="spec-traceability-release"
-                :href="withBase(`/specs/roadmap#release-${req.plannedRelease.replace(/\./g, '-')}`)"
-                >{{ req.plannedRelease === 'later' ? 'later' : `for ${req.plannedRelease}` }}</a
+                :href="withBase(`/specs/roadmap#release-${req.release.replace(/\./g, '-')}`)"
+                >{{ req.release === 'later' ? 'later' : `for ${req.release}` }}</a
               >
+              <span v-else-if="req.release" class="spec-traceability-release">in {{ req.release }}</span>
             </td>
             <td>
               <template v-for="(file, i) in req.impl" :key="file">
@@ -91,6 +92,9 @@ const spec = computed(() => data.specs.find((s) => s.id === params.value?.id))
   margin-top: 2px;
   font-size: 12px;
   white-space: nowrap;
+}
+span.spec-traceability-release {
+  color: var(--vp-c-text-2);
 }
 .spec-traceability-note {
   font-size: 13px;

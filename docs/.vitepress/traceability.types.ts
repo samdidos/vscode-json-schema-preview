@@ -50,13 +50,14 @@ export interface Requirement {
    */
   note?: string;
   /**
-   * Release this requirement is scheduled for: a MAJOR.MINOR.PATCH version, or "later" for
-   * scheduled work with no release yet (S11-SR-10). Only valid while the status is planned
-   * (S11-SR-11).
+   * Release this requirement ships in (S11-SR-10): a MAJOR.MINOR.PATCH version — the schedule
+   * while planned, the shipping release once implemented or manual — or "later", only while
+   * planned, for scheduled work with no release yet. Not valid on untracked or deferred
+   * entries (S11-SR-11).
    *
    * Unrepresented in the generated type: pattern: "^(?:\\d+\\.\\d+\\.\\d+|later)$".
    */
-  plannedRelease?: string;
+  release?: string;
   /**
    * Day this requirement entered the matrix (S11-SR-07), stamped by check-traceability.mjs
    * --init. Absent means the requirement predates lifecycle stamping and MUST NOT be assigned
