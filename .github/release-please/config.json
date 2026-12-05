@@ -20,6 +20,10 @@
         {
           "type": "generic",
           "path": "src/editor/McpServerDefinition.ts"
+        },
+        {
+          "type": "generic",
+          "path": ".pre-commit-hooks.yaml"
         }
       ]
     }

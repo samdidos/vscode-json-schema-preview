@@ -462,12 +462,36 @@ suite('S21 — CLI staged publishing', () => {
       { type: 'json', path: 'cli/package.json', jsonpath: '$.version' },
       { type: 'json', path: 'cli/server.json', jsonpath: '$..version' },
       { type: 'generic', path: 'src/editor/McpServerDefinition.ts' },
+      { type: 'generic', path: '.pre-commit-hooks.yaml' },
     ]);
     const source = fs.readFileSync(path.join(CHECKOUT, 'src', 'editor', 'McpServerDefinition.ts'), 'utf-8');
     const marked = source.split('\n').filter((l) => l.includes('x-release-please-version'));
     assert.deepStrictEqual(marked, [`export const MCP_PACKAGE_VERSION = '${cliPkg.version}'; // x-release-please-version`],
       'the generic updater rewrites every version on a marked line, so only the pin may carry the marker');
     assert.strictEqual(cliPkg.version, manifest['.'], 'the CLI shares the extension version');
+  });
+});
+
+suite('[F27-FR-23] the repository publishes pre-commit hooks', () => {
+  const YAML = require('yaml') as typeof import('yaml');
+  const file = path.join(CHECKOUT, '.pre-commit-hooks.yaml');
+
+  test('jstk-validate and jstk-lint run the published CLI, at the release version, on the staged files', () => {
+    const hooks = YAML.parse(fs.readFileSync(file, 'utf-8')) as Array<Record<string, unknown>>;
+    assert.deepStrictEqual(hooks.map((h) => h.id), ['jstk-validate', 'jstk-lint']);
+    for (const hook of hooks) {
+      const command = (hook.id as string).replace('jstk-', '');
+      assert.strictEqual(hook.entry, `npx --yes ${cliPkg.name}@${cliPkg.version} ${command}`, `${hook.id} pins the CLI release`);
+      assert.notStrictEqual(hook.pass_filenames, false, 'the staged files are the arguments');
+      assert.ok(typeof hook.files === 'string' && new RegExp(hook.files as string).test(hook.id === 'jstk-lint' ? 'a/b.schema.json' : 'a/b.json'));
+      assert.ok(typeof hook.name === 'string' && typeof hook.language === 'string');
+    }
+  });
+
+  test('release-please rewrites only the CLI pins in it', () => {
+    const marked = fs.readFileSync(file, 'utf-8').split('\n').filter((l) => l.includes('x-release-please-version'));
+    assert.strictEqual(marked.length, 2);
+    assert.ok(marked.every((l) => l.includes(`${cliPkg.name}@${cliPkg.version} `)));
   });
 });
 

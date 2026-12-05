@@ -3,9 +3,27 @@
 // breadcrumbs, Go-to-Symbol and sticky scroll from one contribution.
 
 import * as vscode from 'vscode';
-import { buildOutline, type OutlineKind, type OutlineNode } from '../core/schemaOutline';
+import * as path from 'path';
+import { readFileSync } from 'fs';
+import { buildOutline, type OutlineFile, type OutlineKind, type OutlineNode } from '../core/schemaOutline';
 import { isJsonSchemaFile } from './schemaDocuments';
-import { ALL_LANGS } from '../core/languages';
+import { ALL_LANGS, languageForSchemaSource } from '../core/languages';
+import { getOutlineExpandRefs } from './settings';
+
+/**
+ * F31-FR-11 — read a relative-file `$ref` target named in `fromId` (or in the
+ * outlined document), synchronously and in-process: the builder stops asking
+ * once its budget is spent. Only `file:` documents have a directory to
+ * resolve against.
+ */
+function fileLoader(document: vscode.TextDocument): (ref: string, fromId: string | undefined) => OutlineFile | undefined {
+  return (ref, fromId) => {
+    if (fromId === undefined && document.uri.scheme !== 'file') { return undefined; }
+    const base = fromId ?? document.uri.fsPath;
+    const id = path.resolve(path.dirname(base), decodeURIComponent(ref));
+    return { id, text: readFileSync(id, 'utf-8'), languageId: languageForSchemaSource(id) };
+  };
+}
 
 /** F31-FR-08 — schema types onto the editor's symbol icons. */
 const KIND_MAP: Record<OutlineKind, vscode.SymbolKind> = {
@@ -26,8 +44,11 @@ export class SchemaOutlineProvider implements vscode.DocumentSymbolProvider {
     // F31-FR-09 — data files keep the editor's own JSON outline.
     if (!isJsonSchemaFile(document)) { return []; }
     const fallback = document.uri.path.split('/').pop() || 'schema';
-    return buildOutline(document.getText(), document.languageId, fallback)
-      .map(node => toSymbol(node, document));
+    const expandRefs = getOutlineExpandRefs();
+    return buildOutline(document.getText(), document.languageId, fallback, {
+      expandRefs,
+      loadFile: expandRefs ? fileLoader(document) : undefined,
+    }).map(node => toSymbol(node, document));
   }
 }
 

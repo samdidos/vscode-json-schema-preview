@@ -29,9 +29,9 @@ npx json-schema-toolkit --help
 
 | Command | What it does |
 |---------|--------------|
-| `validate <data-file> --schema <schema>` | Validate a JSON/JSONC/JSONL/YAML/TOML data file against a schema — a path or an `http(s)` URL. Draft-aware (draft-04 to 2020-12), follows external `$ref`s, checks `format`s, and validates each document of a multi-document YAML file. |
+| `validate <data-file...> --schema <schema>` | Validate JSON/JSONC/JSONL/YAML/TOML data files (or quoted globs such as `'config/**/*.json'`) against a schema — a path or an `http(s)` URL. Draft-aware (draft-04 to 2020-12), follows external `$ref`s, checks `format`s, and validates each document of a multi-document YAML file. |
 | `validate <dir> --workspace` | Validate every data file under a directory that carries an inline `$schema` binding; prints a grouped report. |
-| `lint <schema-file>` | Report schema-quality findings (missing `description`/`$schema`, unknown keywords, duplicate enums, …). |
+| `lint <schema-file...>` | Report schema-quality findings for files or quoted globs (missing `description`/`$schema`, unknown keywords, duplicate enums, …). |
 | `diff <old-schema> <new-schema>` | Show the classified changes between two schemas. Add `--check` to gate on backward-compatibility, `--strict` to also fail on unclassified changes. |
 | `bundle <schema-file>` | Resolve external `$ref`s into one self-contained schema (`$defs`). `--dereference` inlines them instead. |
 | `migrate <schema-file> --to <draft>` | Convert a schema to `2020-12`, `2019-09`, or `draft-07`. |
@@ -44,6 +44,11 @@ npx json-schema-toolkit --help
 | `mcp` | Serve the same tools over the Model Context Protocol on stdio (see below). |
 
 Global options: `--json` (machine-readable output), `-h`/`--help`, `-v`/`--version`.
+`validate`, `lint`, `diff --check` and `test` also take `--format <text|json|github|sarif|junit>`
+for CI: GitHub workflow annotations, a SARIF 2.1.0 log, or a JUnit XML report. Globs
+(`*`, `**`, `?`, `{a,b}`) are expanded by `jstk` itself, the same on every platform;
+a pattern matching nothing is a usage error. The repository also publishes
+`jstk-validate` and `jstk-lint` hooks for [pre-commit](https://pre-commit.com).
 `jstk <command> --help` prints the usage. Each command accepts only its own
 options: a misspelt one (`--shcema`) is a usage error (exit `64`) rather than
 silently ignored; put `--` before a file name that starts with `-`.
@@ -111,6 +116,10 @@ on stdio, for any agent that speaks it:
 ```jsonc
 { "mcpServers": { "json-schema": { "command": "npx", "args": ["-y", "json-schema-toolkit", "mcp"] } } }
 ```
+
+Tools read only files inside the server's roots — its working directory, or each
+`--root <dir>` — compared as real paths, and fetch nothing unless the server was
+started with `--allow-network`.
 
 The package carries a `server.json` for the open
 [MCP Registry](https://registry.modelcontextprotocol.io), where each release is

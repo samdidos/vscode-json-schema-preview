@@ -9,6 +9,7 @@ import { TARGET_DRAFTS } from '../toolkit/commands';
 import { EXIT, out, err, type ToolkitIO, type CommandResult } from '../toolkit/io';
 import { TARGET_LANGUAGES } from '../core/typeGenerator';
 import type { TargetDraft } from '../core/draftMigration';
+import { REPORT_FORMATS, isReportFormat, type ReportFormat } from '../toolkit/reportFormats';
 
 export { EXIT };
 export type CliResult = CommandResult;
@@ -25,9 +26,9 @@ const USAGE = [
   'Usage: jstk <command> [options]',
   '',
   'Commands:',
-  '  validate <data-file> --schema <schema>   Validate a data file against a schema (path or URL)',
+  '  validate <data-file...> --schema <schema> Validate data files or globs against a schema (path or URL)',
   '  validate <dir> --workspace               Validate every inline-$schema file under a dir',
-  '  lint <schema-file>                        Report schema-quality findings',
+  '  lint <schema-file...>                     Report schema-quality findings for files or globs',
   '  diff <old-schema> <new-schema>            Show changes between two schemas',
   '      [--check] [--strict]                  …and gate on backward-compatibility',
   '  bundle <schema-file> [--dereference]      Produce one self-contained schema',
@@ -42,6 +43,8 @@ const USAGE = [
   '',
   'Global options:',
   '  --json        Machine-readable output',
+  '  --format <f>  validate, lint, diff --check, test: text | json | github | sarif | junit',
+  '  Globs (*, **, ?, {a,b}) are expanded by jstk itself: quote them.',
   '  -h, --help    Show this help',
   '  -v, --version Show version',
   '',
@@ -61,7 +64,7 @@ interface ParsedArgs {
 }
 
 /** Flags that take a value (`--schema x` or `--schema=x`); all others boolean. */
-const VALUE_FLAGS = new Set(['schema', 'to', 'lang']);
+const VALUE_FLAGS = new Set(['schema', 'to', 'lang', 'format']);
 
 function parseArgs(argv: string[], accepted: readonly string[]): ParsedArgs {
   const positionals: string[] = [];
@@ -105,6 +108,21 @@ function usageError(message: string): CommandResult {
   return err(`${message}\n\n${USAGE}\n`, EXIT.usage);
 }
 
+/**
+ * F27-FR-22 — the report format: `--format`, with `--json` its alias for
+ * `json`. An unknown format, or `--json` beside another format, is a usage error.
+ */
+function reportFormat(args: ParsedArgs, command: string): ReportFormat | CommandResult {
+  const value = args.values.format;
+  const json = args.flags.has('json');
+  if (value === undefined) { return json ? 'json' : 'text'; }
+  if (!isReportFormat(value)) {
+    return usageError(`${command}'s --format must be one of <${REPORT_FORMATS.join(' | ')}>.`);
+  }
+  if (json && value !== 'json') { return usageError(`--json and --format ${value} disagree: use one.`); }
+  return value;
+}
+
 const isTargetDraft = (value: string | undefined): value is TargetDraft =>
   TARGET_DRAFTS.includes(value as TargetDraft);
 
@@ -115,33 +133,39 @@ const isTargetDraft = (value: string | undefined): value is TargetDraft =>
  */
 const SUBCOMMANDS: Record<string, Subcommand> = {
   validate: {
-    options: ['schema', 'workspace'],
+    options: ['schema', 'workspace', 'format'],
     run: (args, io) => {
-      const json = args.flags.has('json');
-      const [target] = args.positionals;
-      if (args.flags.has('workspace')) { return toolkit.validateWorkspace({ dir: target, json }, io); }
+      const format = reportFormat(args, 'validate');
+      if (typeof format !== 'string') { return format; }
+      const dataFiles = args.positionals;
+      if (args.flags.has('workspace')) { return toolkit.validateWorkspace({ dir: dataFiles[0], format }, io); }
       const schema = args.values.schema;
-      if (!target || !schema) { return usageError('validate requires a data file and --schema <schema>.'); }
-      return toolkit.validate({ dataFile: target, schema, json }, io);
+      if (!dataFiles.length || !schema) { return usageError('validate requires one or more data files and --schema <schema>.'); }
+      return toolkit.validateFiles({ dataFiles, schema, format }, io);
     },
   },
   lint: {
-    options: [],
+    options: ['format'],
     run: (args, io) => {
-      const [schemaFile] = args.positionals;
-      if (!schemaFile) { return usageError('lint requires a schema file.'); }
-      return toolkit.lint({ schemaFile, json: args.flags.has('json') }, io);
+      const format = reportFormat(args, 'lint');
+      if (typeof format !== 'string') { return format; }
+      const schemaFiles = args.positionals;
+      if (!schemaFiles.length) { return usageError('lint requires one or more schema files.'); }
+      return toolkit.lintFiles({ schemaFiles, format }, io);
     },
   },
   diff: {
-    options: ['check', 'strict'],
+    options: ['check', 'strict', 'format'],
     run: (args, io) => {
+      const format = reportFormat(args, 'diff');
+      if (typeof format !== 'string') { return format; }
       const [oldFile, newFile] = args.positionals;
       if (!oldFile || !newFile) { return usageError('diff requires two schema files.'); }
-      return toolkit.diff({
-        oldFile, newFile,
-        check: args.flags.has('check'), strict: args.flags.has('strict'), json: args.flags.has('json'),
-      }, io);
+      const check = args.flags.has('check');
+      if (!check && format !== 'text' && format !== 'json') {
+        return usageError(`diff --format ${format} requires --check: only a compatibility check has findings.`);
+      }
+      return toolkit.diff({ oldFile, newFile, check, strict: args.flags.has('strict'), format }, io);
     },
   },
   bundle: {
@@ -212,11 +236,13 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
     },
   },
   test: {
-    options: [],
+    options: ['format'],
     run: (args, io) => {
+      const format = reportFormat(args, 'test');
+      if (typeof format !== 'string') { return format; }
       const suiteFiles = args.positionals;
       if (!suiteFiles.length) { return usageError('test requires one or more suite files.'); }
-      return toolkit.test({ suiteFiles, json: args.flags.has('json') }, io);
+      return toolkit.test({ suiteFiles, format }, io);
     },
   },
 };

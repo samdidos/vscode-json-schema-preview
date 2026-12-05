@@ -171,25 +171,68 @@ export function resetPatternBudget(): void {
   budgetExhaustedAt = -Infinity;
 }
 
+/** ECMA-262's white space and line terminators (`\s`), written for RE2. */
+const ECMA_SPACE = '\\t\\n\\x{0B}\\f\\r \\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}';
+/** ECMA-262's line terminators, which `.` does not match. */
+const ECMA_LINE_TERMINATORS = '\\n\\r\\x{2028}\\x{2029}';
+
 /**
- * `pattern` with ECMA-262's `\uXXXX` and `\u{X…}` escapes written the way RE2
- * spells a code point, `\x{X…}`. They mean the same thing, and without the
- * rewrite such a pattern would leave the linear engine for no reason. A `\u` that is itself escaped
- * (`\\u0041`, a literal backslash then `u0041`) is left alone, and so is a
- * surrogate half.
+ * `pattern` rewritten for RE2 so it means what ECMA-262 says (F03-FR-22,
+ * F03-FR-25). `\uXXXX` and `\u{X…}` escapes are written the way RE2 spells
+ * a code point, `\x{X…}`: they mean the same thing, and without the rewrite
+ * such a pattern would leave the linear engine for no reason (a surrogate half
+ * is left as written, so RE2 rejects it and the pattern runs natively, where
+ * the pair is one code point). `\s`, `\S` and `.` are given their ECMA-262
+ * sets: RE2's `\s` is ASCII white space only, and its `.` matches `\r`, so
+ * left alone a value would match differently on the two engines. Inside a
+ * character class `.` is a literal; a `\S` there cannot be spelled as a set
+ * RE2 accepts, so the pattern is left unrewritable and runs natively. An
+ * escaped backslash (`\\u0041`) is one escape, never the start of another.
  */
 function toRe2Syntax(pattern: string): string {
-  return pattern.replace(
-    /\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\s\S]))/g,
-    (whole, braced: string | undefined, four: string | undefined) => {
-      const hex = braced ?? four;
-      if (hex === undefined) { return whole; }
-      // Half of a surrogate pair is not a code point: left as written, RE2
-      // rejects it and the pattern runs natively, where the pair is one.
-      const code = parseInt(hex, 16);
-      return code >= 0xd800 && code <= 0xdfff ? whole : `\\x{${hex}}`;
-    },
-  );
+  let out = '';
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === '\\') {
+      const rest = pattern.slice(i + 1);
+      const unicode = /^(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4}))/.exec(rest);
+      if (unicode) {
+        const hex = unicode[1] ?? unicode[2];
+        const code = parseInt(hex, 16);
+        out += code >= 0xd800 && code <= 0xdfff ? `\\${unicode[0]}` : `\\x{${hex}}`;
+        i += unicode[0].length;
+        continue;
+      }
+      const next = pattern[i + 1] ?? '';
+      if (next === 's') {
+        out += inClass ? ECMA_SPACE : `[${ECMA_SPACE}]`;
+      } else if (next === 'S') {
+        if (inClass) { throw new Error('\\S inside a character class has no RE2 spelling'); }
+        out += `[^${ECMA_SPACE}]`;
+      } else {
+        out += c + next;
+      }
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (c === ']') { inClass = false; }
+      out += c;
+      continue;
+    }
+    if (c === '[') {
+      // ECMA-262's `[]` matches nothing and `[^]` anything, while RE2 reads
+      // a `]` right after the bracket as a literal: no shared spelling, so
+      // such a pattern runs natively.
+      if (/^\^?\]/.test(pattern.slice(i + 1))) { throw new Error('an empty class has no RE2 spelling'); }
+      inClass = true;
+      out += c;
+      continue;
+    }
+    out += c === '.' ? `[^${ECMA_LINE_TERMINATORS}]` : c;
+  }
+  return out;
 }
 
 const DRAFT_06_META = 'http://json-schema.org/draft-06/schema';

@@ -78,8 +78,9 @@ additional UI cost.
   an empty outline, and recursion MUST be depth-capped so a self-referential or
   pathologically nested schema cannot hang the extension host (S03).
 - **F31-NFR-03** Building the outline for a schema MUST stay well inside VS
-  Code's symbol-provider budget; it MUST NOT resolve refs, read other files, or
-  touch the network.
+  Code's symbol-provider budget; it MUST NOT touch the network, and MUST NOT
+  resolve refs or read other files except as the opt-in expansion of
+  F31-FR-10/11 does, within a fixed time budget.
 
 ## Out of Scope
 
@@ -109,6 +110,8 @@ additional UI cost.
 
 ## History
 
+- **2026-12-05** — Implemented F31-FR-10/11; F31-NFR-03 now allows the
+  opt-in expansion's bounded reads, which it previously forbade outright.
 - **2026-12-05** — Added F31-FR-10/11 (planned, #239): an opt-in outline that
   expands same-document and relative-file `$ref` targets, bounded and
   cycle-safe; the flat outline stays the default.

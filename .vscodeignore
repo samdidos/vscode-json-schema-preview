@@ -8,6 +8,7 @@
 .specify/**
 .husky/**
 .mcp.json
+.pre-commit-hooks.yaml
 out/**
 src/**
 docs/**

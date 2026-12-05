@@ -43,8 +43,10 @@ explicitly in a prompt by its short name (`#schemadiff`, `#schemavalidate`, …)
 
 Two guarantees apply to every invocation:
 
-- **Workspace-confined.** File arguments resolve against the workspace folder,
-  and a read outside it is refused.
+- **Workspace-confined.** A file in any workspace folder may be named; a
+  relative argument resolves against the first folder, and a read outside the
+  workspace is refused — paths are compared with symlinks resolved, so a link
+  inside a folder that points elsewhere is refused too.
 - **No network.** A tool never fetches. A remote `$ref` resolves through the
   local schema cache ([authentication](/guide/authentication)) or is reported as
   unresolved — which is the honest answer rather than a silent request.
@@ -73,6 +75,12 @@ Register it with any MCP-speaking client — Claude Code, an IDE, a CI bot:
   }
 }
 ```
+
+The server gives its tools the same confinement: file arguments resolve against
+its working directory, or each directory named by a repeatable `--root <dir>`,
+and a path outside every root — compared with symlinks resolved — is a tool
+error. It fetches nothing unless started with `--allow-network`; without it a
+schema URL is a tool error and a remote `$ref` reports as unresolved.
 
 The server implements `initialize`, `tools/list` and `tools/call`. A tool that
 fails comes back as a result marked `isError`, not as a protocol error, so the

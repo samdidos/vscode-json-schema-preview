@@ -17,14 +17,17 @@ property, its effective type, and whether it is required — not a chain of
   appear under the array's own symbol.
 - Properties declared inside `allOf`/`anyOf`/`oneOf` branches appear at the
   object they effectively belong to.
-- A `$ref` property shows its target as detail and is **not** expanded — follow
-  it with <kbd>Ctrl</kbd>+click instead. That is also what keeps a recursive
-  schema's outline finite.
+- A `$ref` property shows its target as detail and, by default, is **not**
+  expanded — follow it with <kbd>Ctrl</kbd>+click instead. Turn on
+  [`jsonschema.outline.expandRefs`](/guide/configuration#jsonschema-outline-expandrefs)
+  to see a same-document or relative-file target's properties under the `$ref`
+  itself, three levels deep at most; a recursive reference stays a plain `$ref`,
+  so the outline stays finite.
 - `$defs` (or `definitions`) appears as one section, so a definition-heavy schema
   is navigable without hunting for them.
 
-Nothing to configure: it is a document-symbol provider, active on any file
-recognised as a schema.
+It is a document-symbol provider, active on any file recognised as a schema;
+the only setting is the opt-in reference expansion above.
 
 ![Reading a schema through the Outline view, and jumping to a property](/demo-outline.gif)
 

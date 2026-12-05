@@ -565,10 +565,13 @@
       "release": "0.26.0"
     },
     "F03-FR-25": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/ajvFactory.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         327
       ],
@@ -1991,20 +1994,27 @@
       "note": "withOriginComment() appends 'Bundled from <id>' to each embedded $defs entry's $comment."
     },
     "F14-FR-11": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaBundler.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         325
       ],
       "release": "0.25.0"
     },
     "F14-FR-12": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaBundler.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         325
       ],
@@ -2259,20 +2269,26 @@
       "release": "0.24.0"
     },
     "F16-FR-12": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/sampleDataGenerator.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         326
       ],
       "release": "0.25.0"
     },
     "F16-FR-13": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/sampleDataGenerator.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         326
       ],
@@ -3797,30 +3813,43 @@
       "release": "0.24.0"
     },
     "F27-FR-21": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/glob.ts",
+        "src/toolkit/commands.ts",
+        "src/cli/cli.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         330
       ],
       "release": "0.25.0"
     },
     "F27-FR-22": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/reportFormats.ts",
+        "src/toolkit/commands.ts",
+        "src/cli/cli.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         330
       ],
       "release": "0.25.0"
     },
     "F27-FR-23": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        ".pre-commit-hooks.yaml"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         330
       ],
@@ -4512,20 +4541,29 @@
       "implementedAt": "2026-09-02"
     },
     "F31-FR-10": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaOutline.ts",
+        "src/editor/SchemaOutlineProvider.ts",
+        "src/editor/settings.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         239
       ],
       "release": "0.25.0"
     },
     "F31-FR-11": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaOutline.ts",
+        "src/editor/SchemaOutlineProvider.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         239
       ],
@@ -4905,30 +4943,43 @@
       "release": "0.24.0"
     },
     "F33-FR-20": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/confinement.ts",
+        "src/toolkit/agentTools.ts",
+        "src/cli/mcp.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         323
       ],
       "release": "0.25.0"
     },
     "F33-FR-21": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/confinement.ts",
+        "src/cli/mcp.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         323
       ],
       "release": "0.25.0"
     },
     "F33-FR-22": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/confinement.ts",
+        "src/editor/LanguageModelTools.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         323
       ],

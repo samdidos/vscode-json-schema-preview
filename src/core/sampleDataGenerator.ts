@@ -24,18 +24,26 @@ export interface GenerateOptions {
 }
 
 const DEFAULT_MAX_DEPTH = 5;
+/**
+ * How far past the depth cap minimal values may still nest (F16-FR-12). A
+ * required property can only recurse so often before the schema has no finite
+ * instance at all; past this, the bare terminating value ends generation.
+ */
+const MINIMAL_EXTRA_DEPTH = 32;
 
 interface Ctx {
   resolveRef: (ref: string) => Json | undefined;
   maxDepth: number;
   variant: number;
+  /** Past the depth cap: generate minimal values only (F16-FR-12). */
+  minimal?: boolean;
 }
 
 function asSchema(v: Json): Schema | undefined {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Schema) : undefined;
 }
 
-/** Minimal terminating value for a schema, used past the depth cap (F16-FR-07). */
+/** Bare terminating value for a schema, used once even minimal values must stop (F16-FR-07). */
 function minimalValue(schema: Schema | undefined): Json {
   const t = firstType(schema);
   switch (t) {
@@ -88,11 +96,18 @@ function gen(node: Json, ctx: Ctx, depth: number): Json {
     return schema.enum[ctx.variant % schema.enum.length];
   }
 
-  // $ref (F16-FR-06). Past the depth cap, terminate rather than recurse.
+  // Past the depth cap (F16-FR-07/12) generation goes on in minimal mode —
+  // arrays stop growing, objects keep only their required properties — so a
+  // required recursive property still ends in a valid instance. Should even
+  // that keep recursing — only a `$ref` can recurse — the bare terminating
+  // value of its target ends it.
+  if (depth >= ctx.maxDepth && !ctx.minimal) { ctx = { ...ctx, minimal: true }; }
+
+  // $ref (F16-FR-06).
   if (typeof schema.$ref === 'string') {
     const target = ctx.resolveRef(schema.$ref);
     if (target === undefined) { return null; }
-    if (depth >= ctx.maxDepth) { return minimalValue(asSchema(target)); }
+    if (depth >= ctx.maxDepth + MINIMAL_EXTRA_DEPTH) { return minimalValue(asSchema(target)); }
     return gen(target, ctx, depth + 1);
   }
 
@@ -109,10 +124,10 @@ function gen(node: Json, ctx: Ctx, depth: number): Json {
   }
   const branches = (schema.oneOf ?? schema.anyOf) as Json[] | undefined;
   if (Array.isArray(branches) && branches.length) {
-    return gen(branches[ctx.variant % branches.length], ctx, depth);
+    // Minimal mode (F16-FR-12) prefers a branch that does not recurse.
+    const terminating = ctx.minimal ? branches.find(b => !(asSchema(b) && typeof asSchema(b)!.$ref === 'string')) : undefined;
+    return gen(terminating ?? branches[ctx.variant % branches.length], ctx, depth);
   }
-
-  if (depth >= ctx.maxDepth) { return minimalValue(schema); }
 
   const type = firstType(schema);
   switch (type) {
@@ -181,7 +196,8 @@ function genObject(schema: Schema, ctx: Ctx, depth: number): Json {
   // Required properties always; optional ones only to satisfy minProperties (F16-FR-04).
   const ordered = [...names.filter(n => required.has(n)), ...names.filter(n => !required.has(n))];
   for (const name of ordered) {
-    if (!required.has(name) && Object.keys(out).length >= minProps) { break; }
+    // Minimal mode (F16-FR-12): the required properties, nothing more.
+    if (!required.has(name) && (ctx.minimal || Object.keys(out).length >= minProps)) { break; }
     out[name] = gen(props[name], ctx, depth + 1);
   }
   // A required name the schema does not declare still has to be present.
@@ -190,7 +206,7 @@ function genObject(schema: Schema, ctx: Ctx, depth: number): Json {
   }
   // F16-FR-11 — still short of minProperties: add undeclared properties when
   // the schema allows them, named to satisfy `propertyNames`' pattern.
-  if (Object.keys(out).length < minProps && schema.additionalProperties !== false) {
+  if (!ctx.minimal && Object.keys(out).length < minProps && schema.additionalProperties !== false) {
     const namePattern = typeof asSchema(schema.propertyNames)?.pattern === 'string'
       ? asSchema(schema.propertyNames)!.pattern as string : undefined;
     for (let i = 1; Object.keys(out).length < minProps && i <= minProps + names.length; i++) {
@@ -221,26 +237,39 @@ function genArray(schema: Schema, ctx: Ctx, depth: number): Json {
   const min = typeof schema.minItems === 'number' ? schema.minItems : 0;
   const max = typeof schema.maxItems === 'number' ? schema.maxItems : Infinity;
 
-  // Tuple items: one value per positional subschema (draft-07 `items` array,
-  // or 2020-12 `prefixItems`).
+  // Tuple items: positional subschemas (2020-12 `prefixItems`, or draft-07's
+  // `items` array, whose rest is `additionalItems`).
   const tuple = Array.isArray(schema.prefixItems) ? schema.prefixItems : Array.isArray(schema.items) ? schema.items : undefined;
-  if (tuple) {
-    return tuple.map(s => gen(s, ctx, depth + 1));
-  }
-  // F16-FR-11 — `contains` needs that many matching items (`minContains`,
-  // default 1); they come first and count towards `minItems`.
-  const contains = schema.contains !== undefined ? schema.contains : undefined;
-  const containsCount = contains === undefined ? 0
-    : typeof schema.minContains === 'number' ? schema.minContains : 1;
-  const count = Math.min(Math.max(min, containsCount, 1), max);
-  const itemSchema = schema.items ?? true;
+  const rest = Array.isArray(schema.prefixItems) ? schema.items ?? true
+    : Array.isArray(schema.items) ? schema.additionalItems ?? true : schema.items ?? true;
+  // F16-FR-11/13 — `contains` needs at least `minContains` (default 1) and at
+  // most `maxContains` matching items, placed after the tuple positions.
+  const contains = schema.contains;
+  const minContains = typeof schema.minContains === 'number' ? schema.minContains : 1;
+  const maxContains = typeof schema.maxContains === 'number' ? schema.maxContains : Infinity;
+  const containsCount = contains === undefined ? 0 : Math.min(minContains, maxContains);
+  // Every tuple position precedes the `contains` items; past the depth cap
+  // (F16-FR-12) a tuple without them is cut to `minItems`, and a plain array
+  // stops growing at `minItems` instead of producing one item.
+  const tupleLength = tuple === undefined ? 0
+    : containsCount > 0 ? tuple.length
+      : Math.min(tuple.length, ctx.minimal ? min : tuple.length);
+  const floor = ctx.minimal || tuple !== undefined ? min : Math.max(min, 1);
+  const count = Math.min(Math.max(floor, tupleLength + containsCount), max);
   // F16-FR-11 — `uniqueItems`: each item takes its own variant, which rotates
   // enum/branch choices and shifts scalars, so the items differ.
   const unique = schema.uniqueItems === true;
   const out: Json[] = [];
   for (let i = 0; i < count; i++) {
     const itemCtx = unique ? { ...ctx, variant: ctx.variant * count + i } : ctx;
-    const source = i < containsCount ? (asSchema(itemSchema) ? mergeSchemas([itemSchema, contains]) : contains) : itemSchema;
+    let source: Json;
+    if (tuple !== undefined && i < tuple.length) {
+      source = tuple[i];
+    } else if (i - tupleLength < containsCount) {
+      source = asSchema(rest) ? mergeSchemas([rest, contains]) : contains;
+    } else {
+      source = rest;
+    }
     out.push(gen(source, itemCtx, depth + 1));
   }
   return out;

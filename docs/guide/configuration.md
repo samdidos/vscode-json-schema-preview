@@ -214,6 +214,24 @@ When an **unbound** data file's name matches a cached catalog entry (say, a fres
 
 ---
 
+<!-- spec:F31 start -->
+## `jsonschema.outline.expandRefs`
+
+| Type | Default |
+|------|---------|
+| `boolean` | `false` |
+
+Shows the contents of a `$ref` target under the symbol that holds it — in the Outline view, breadcrumbs, Go to Symbol and sticky scroll — as if the target were written inline. Same-document targets (`#/$defs/Address`) and relative files (`./address.schema.json`) are expanded, at most three levels deep; a target already being expanded higher on the same path stays a plain `$ref`, so a recursive schema still has a finite outline. Relative files are read in-process under a small time budget; a file that cannot be read in time, and every remote reference, stays a plain `$ref` — nothing is fetched.
+
+```json
+{
+  "jsonschema.outline.expandRefs": true
+}
+```
+<!-- spec:F31 end -->
+
+---
+
 <!-- spec:F17 start -->
 ## `jsonschema.lint.enabled`
 

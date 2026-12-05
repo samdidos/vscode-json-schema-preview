@@ -245,6 +245,31 @@ suite('[F03-FR-22] patterns run on a linear-time engine', () => {
     assert.strictEqual(linearRegExp('^\\uD83D\\uDE00$', 'u').test('\u{1F600}'), true, 'a surrogate pair still matches, natively');
   });
 
+  test('[F03-FR-25] \\s, \\S and . mean what ECMA-262 says on RE2', () => {
+    resetPatternBudget();
+    const values = ['a b', 'a\u00a0b', 'a\u2028b', 'a\ufeffb', 'a\rb', 'a\nb', 'a\vb', 'ab', 'a\u200ab', 'a\u200bb'];
+    const patterns = ['^a\\sb$', '^a\\Sb$', '^a.b$', '^a[\\s]b$', '^a[^\\s]b$', '^a[.]b$', '^a\\.b$', '^a\\\\.$'];
+    for (const p of patterns) {
+      const native = new RegExp(p, 'u');
+      for (const v of values.concat(['a.b', 'a\\x'])) {
+        assert.strictEqual(linearRegExp(p, 'u').test(v), native.test(v), `${p} on ${JSON.stringify(v)}`);
+      }
+    }
+    // Still linear: a nested quantifier over \\s answers at once.
+    const nested = ['^(\\s', '+.)+$'].join('');
+    const started = Date.now();
+    assert.strictEqual(linearRegExp(nested, 'u').test(' x'.repeat(3000) + '\n'), false);
+    assert.ok(Date.now() - started < PATTERN_BUDGET_MS, 'RE2 does not backtrack');
+  });
+
+  test('[F03-FR-25] what RE2 cannot spell the ECMA-262 way runs natively', () => {
+    resetPatternBudget();
+    assert.strictEqual(linearRegExp('^[a\\S]$', 'u').test('\u00a0'), false, '\\S in a class');
+    assert.strictEqual(linearRegExp('^[a\\S]$', 'u').test('x'), true);
+    assert.strictEqual(linearRegExp('^[^]$', 'u').test('\n'), true, '[^] is any character');
+    assert.strictEqual(linearRegExp('[]', 'u').test('x'), false, '[] is nothing');
+  });
+
   test('patternProperties and propertyNames use it too', () => {
     const validate = compileSchema({
       type: 'object', propertyNames: { pattern: '^[a-z]+$' }, patternProperties: { '^num': { type: 'number' } },
