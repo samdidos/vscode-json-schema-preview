@@ -99,6 +99,21 @@ untouched (the same conservative stance as F15's `unclassified`).
   FR-13 notes, surface the "no changes" case, and MUST surface an unparsable source as an error rather than
   producing partial output.
 
+### Anchors and unsupported keywords
+
+- **F22-FR-15** For a 2019-09 or 2020-12 target, an `$id` (or draft-04 `id`)
+  made only of a plain-name fragment (`#name`) MUST become
+  `"$anchor": "name"`. For a draft-07 target, `$anchor` MUST become
+  `"$id": "#name"` when the node has no other `$id`, and otherwise be left
+  unchanged with a manual-review note. Each rewrite MUST be recorded as a
+  change.
+- **F22-FR-16** Every keyword the target draft does not define that remains in
+  the output — `unevaluatedProperties`, `unevaluatedItems`, `minContains` or
+  `maxContains` on a draft-07 target, among others — MUST be reported as a
+  manual-review note, as F22-FR-13 does for dynamic references, because a
+  validator for the target ignores it and the migrated schema accepts more
+  than the original.
+
 ## Non-Functional Requirements
 
 - **F22-NFR-01** The transform MUST run in-process with no network or filesystem
@@ -142,3 +157,9 @@ untouched (the same conservative stance as F15's `unclassified`).
   schemas; migration *produces* the changed schema for a new draft.
 - **S03**: in-process, no I/O; conservative like **F15-FR-08** (never silently
   transforms what it cannot represent).
+
+## History
+
+- **2026-12-05** — Added F22-FR-15/16 (planned, #324): anchor conversion in
+  both directions, and notes for keywords the target draft lacks. Found in the
+  0.24.0 pre-release review.

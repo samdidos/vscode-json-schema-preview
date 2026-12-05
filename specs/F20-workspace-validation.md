@@ -74,6 +74,14 @@ file.
   files, schema quality **and** schema contracts.
 
 
+### Schema changes
+
+- **F20-FR-10** A setting `jsonschema.validation.onSchemaChange` (default off)
+  MUST, when a schema file — or a document it references — is saved,
+  re-validate every workspace data file bound to it, unopened files included,
+  using the F20-FR-02 discovery. The run MUST be debounced, MUST stay off the
+  typing path, and MUST replace only those files' diagnostics.
+
 ## Non-Functional Requirements
 
 - **F20-NFR-01** The orchestration (discovery filtering, result aggregation,
@@ -92,8 +100,6 @@ file.
 - A CLI / headless mode for CI pipelines (would be a separate spec; the
   Markdown report is the interim CI story).
 - Auto-fixing findings in bulk (F17 quick fixes stay per-file).
-- Watching the workspace and re-validating continuously — tracked in
-  [#246](https://github.com/samdidos/vscode-json-schema-preview/issues/246).
 
 ## Acceptance Criteria
 
@@ -117,6 +123,9 @@ file.
 
 ## History
 
+- **2026-12-05** — Added F20-FR-10 (planned, #246): re-validating a schema's
+  data files when the schema changes — the first slice of the watch modes,
+  scheduled ahead of the others.
 - **2026-09-02** — Added F20-FR-09: the sweep now discovers and runs schema test
   suites ([F29](F29-schema-tests.md)) alongside data files and schema lint, so
   one command answers "is my repo green?" for contracts too. Suite counts join

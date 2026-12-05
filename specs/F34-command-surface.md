@@ -118,6 +118,12 @@ and a grouped menu so the title bar stays legible as the command set grows.
   stacking them trains users to dismiss the ones that matter. Messages carrying
   an action button, warnings and errors are unaffected.
 
+### Custom dialects
+
+- **F34-FR-14** A document whose `$schema` resolves to a meta-schema — a
+  document whose own `$schema` is a standard draft — MUST be classified as a
+  schema, so preview, lint, outline and refactorings apply to it.
+
 ## Non-Functional Requirements
 
 - **F34-NFR-01** The detection predicate MUST remain pure and unit-tested, and
@@ -161,6 +167,8 @@ and a grouped menu so the title bar stays legible as the command set grows.
 
 ## History
 
+- **2026-12-05** — Added F34-FR-14 (planned, #331): documents declaring a
+  custom meta-schema are schemas.
 - **2026-09-02** — Initial specification.
 
 - **2026-09-02** — Added F34-FR-12: action-less success confirmations move from
