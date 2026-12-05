@@ -8,26 +8,39 @@ suite('previewHtml — secureGeneratedHtml', () => {
   const page = (body: string, head = '') =>
     `<html><head>${head}<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script></head><body>${body}</body></html>`;
 
-  test('[F01-FR-30] the template library script gets the nonce', () => {
+  const HOSTS = 'https://code.jquery.com https://stackpath.bootstrapcdn.com https://use.fontawesome.com';
+
+  test('[F01-FR-30] the template hosts are allowed by the policy, not by a nonce on the tag', () => {
     const out = secureGeneratedHtml(page(''), 'N1');
-    assert.match(out, /<script nonce="N1" src="https:\/\/code\.jquery\.com/);
+    assert.ok(out.includes(`script-src 'nonce-N1' ${HOSTS};`));
+    assert.ok(out.includes('<script src="https://code.jquery.com/jquery-3.4.1.min.js">'));
+    assert.strictEqual((out.match(/nonce="N1"/g) ?? []).length, 0);
   });
 
-  test('[F01-FR-30] a script in a description gets no nonce, inline or from another host', () => {
-    const out = secureGeneratedHtml(page('<script>alert(1)</script><script src="https://cdn.jsdelivr.net/x.js"></script>'), 'N1');
-    assert.ok(out.includes('<script>alert(1)</script>'));
-    assert.ok(out.includes('<script src="https://cdn.jsdelivr.net/x.js">'));
-    assert.strictEqual((out.match(/nonce="N1"/g) ?? []).length, 1);
+  test('[F01-FR-30] no script in the generated page gets the nonce, however its attributes read', () => {
+    const tricks = [
+      '<script>alert(1)</script>',
+      '<script src="https://cdn.jsdelivr.net/x.js"></script>',
+      // Written so a pattern looking for `src="<trusted>"` finds one.
+      '<script data-src="https://code.jquery.com/x.js" src="https://evil.example/x.js"></script>',
+      '<script src=https://evil.example/y.js data-src="https://code.jquery.com/x.js"></script>',
+    ];
+    const out = secureGeneratedHtml(page(tricks.join('')), 'N1');
+    for (const tag of tricks) { assert.ok(out.includes(tag), tag); }
+    assert.ok(!/<script[^>]*nonce/i.test(out));
+    assert.ok(!out.includes('evil.example;') && !/script-src[^;]*evil/.test(out));
   });
 
   test('[F01-FR-30] a nonce already present is stripped, so a guessed one does not survive', () => {
-    const out = secureGeneratedHtml(page('<script nonce="N1">alert(1)</script>'), 'N1');
+    const out = secureGeneratedHtml(page('<script nonce="N1">alert(1)</script><script nonce=N1 nonce=\'N1\' src="https://evil.example/x.js"></script>'), 'N1');
     assert.ok(out.includes('<script>alert(1)</script>'));
+    assert.ok(out.includes('<script src="https://evil.example/x.js">'));
+    assert.ok(!/<script[^>]*nonce/i.test(out));
   });
 
-  test('[F01-FR-30] an http (not https) template host gets no nonce', () => {
+  test('[F01-FR-30] only https template hosts are allowed', () => {
     const out = secureGeneratedHtml('<head><script src="http://code.jquery.com/j.js"></script></head>', 'N1');
-    assert.ok(!out.includes('<script nonce'));
+    assert.ok(!/script-src[^;]*http:/.test(out));
   });
 
   test('[F01-FR-30] every other CSP is removed and ours is placed first in <head>', () => {
@@ -35,18 +48,13 @@ suite('previewHtml — secureGeneratedHtml', () => {
     const out = secureGeneratedHtml(page(planted, planted), 'N1');
     const metas = out.match(/Content-Security-Policy/g) ?? [];
     assert.strictEqual(metas.length, 1);
-    assert.match(out, /<head>\n {2}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-N1';/);
+    assert.match(out, /<head>\n {2}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-N1' https:\/\/code\.jquery\.com /);
     assert.ok(out.includes("base-uri 'none'; form-action 'none'"));
   });
 
   test('[F01-FR-30] a page without <head> still gets the policy', () => {
     const out = secureGeneratedHtml('<p>hi</p>', 'N1');
     assert.ok(out.startsWith('<head><meta http-equiv="Content-Security-Policy"'));
-  });
-
-  test('[F01-FR-30] a malformed src is not trusted', () => {
-    const out = secureGeneratedHtml('<head><script src="https://"></script></head>', 'N1');
-    assert.ok(!out.includes('<script nonce'));
   });
 });
 

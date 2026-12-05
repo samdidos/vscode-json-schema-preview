@@ -12,21 +12,10 @@ import { isObject } from '../core/schemaPointer';
  * author could write. Anything else — including a CDN that serves arbitrary
  * npm packages — is not trusted.
  */
-const TEMPLATE_SCRIPT_HOSTS = new Set(['code.jquery.com', 'stackpath.bootstrapcdn.com', 'use.fontawesome.com']);
+const TEMPLATE_SCRIPT_HOSTS = ['code.jquery.com', 'stackpath.bootstrapcdn.com', 'use.fontawesome.com'];
 
 const CSP_META = /<meta\b[^>]*http-equiv\s*=\s*["']?Content-Security-Policy["']?[^>]*>/gi;
-const SCRIPT_OPEN = /<script\b[^>]*>/gi;
-
-function isTemplateScript(tag: string): boolean {
-  const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
-  if (!src) { return false; }
-  try {
-    const url = new URL(src);
-    return url.protocol === 'https:' && TEMPLATE_SCRIPT_HOSTS.has(url.hostname);
-  } catch {
-    return false;
-  }
-}
+const NONCE_ATTRIBUTE = /(<[a-z][^>]*?)[\s/]nonce\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi;
 
 /**
  * The generated documentation, locked down for the webview (F01-FR-30):
@@ -34,21 +23,28 @@ function isTemplateScript(tag: string): boolean {
  * - one Content-Security-Policy, ours, at the start of `<head>`; any other is
  *   removed — a policy planted in `<body>` is ignored by the browser and could
  *   otherwise leave the page with none;
- * - the nonce goes only on `<script src>` tags loading the templates' own
- *   libraries. With `description_safe_mode` off, a schema description is
- *   copied into the page as raw HTML; a `<script>` in it gets no nonce, so the
- *   policy blocks it, as it blocks inline event handlers, forms, frames and
- *   `<base>`.
+ * - the policy itself names the hosts the templates' libraries load from, and
+ *   the browser enforces it against the `src` it actually fetches. No tag in
+ *   the generated HTML is given the nonce — deciding which tags deserve one
+ *   means reading attributes out of HTML with a pattern, and a tag written to
+ *   be misread (`data-src` naming a trusted host, `src` another) would collect
+ *   it. With `description_safe_mode` off, a schema description is copied into
+ *   the page as raw HTML; a `<script>` in it is inline or from another host,
+ *   so the policy blocks it, as it blocks inline event handlers, forms, frames
+ *   and `<base>`.
+ *
+ * `nonce` is for the script the extension appends itself, afterwards.
  */
 export function secureGeneratedHtml(html: string, nonce: string): string {
-  const stamped = html
-    .replace(CSP_META, '')
-    .replace(SCRIPT_OPEN, tag => {
-      const bare = tag.replace(/\snonce\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-      return isTemplateScript(bare) ? bare.replace(/^<script/i, `<script nonce="${nonce}"`) : bare;
-    });
+  let stamped = html.replace(CSP_META, '');
+  // Repeated: one pass removes one nonce per tag, and a tag may carry several.
+  for (let previous = ''; previous !== stamped;) {
+    previous = stamped;
+    stamped = stamped.replace(NONCE_ATTRIBUTE, '$1');
+  }
+  const hosts = TEMPLATE_SCRIPT_HOSTS.map(host => `https://${host}`).join(' ');
   const csp = `<meta http-equiv="Content-Security-Policy" ` +
-    `content="default-src 'none'; script-src 'nonce-${nonce}'; ` +
+    `content="default-src 'none'; script-src 'nonce-${nonce}' ${hosts}; ` +
     `style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; ` +
     `base-uri 'none'; form-action 'none';">`;
   if (/<head\b[^>]*>/i.test(stamped)) {
