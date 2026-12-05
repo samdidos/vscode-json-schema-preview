@@ -88,34 +88,109 @@ type RegExpEngine = NonNullable<NonNullable<import('ajv').Options['code']>['regE
  * matches in linear time. RE2 has no lookaround or backreferences, so a
  * pattern using them falls back to the native engine rather than failing to
  * compile — JSON Schema patterns are ECMA-262, and such patterns are common
- * (password rules). The fallback runs only for a pattern without nested
- * quantifiers (safe-regex2's star-height check), the shape behind exponential
- * backtracking; any other is refused, which fails the schema's compilation
- * with a message naming the pattern.
+ * (password rules). ECMA-262's `\uXXXX` escapes are first respelled for RE2
+ * ({@link toRe2Syntax}), so they alone never force the fallback.
+ *
+ * A fallback pattern without nested quantifiers (safe-regex2's star-height
+ * check) cannot backtrack exponentially and runs directly. One that nests
+ * them is not refused — the check is a heuristic, and it flags patterns real
+ * schemas rely on (SchemaStore's `pyproject` and Expo schemas among them) —
+ * but runs under {@link budgeted}, which stops a match that takes too long.
  */
 export const linearRegExp: RegExpEngine = Object.assign(
-  (pattern: string, u: string): { test: (s: string) => boolean } => {
+  (pattern: string, u: string): { test: (s: string) => boolean; toString: () => string } => {
+    // Ajv keeps one compiled pattern per distinct `toString()` and hands that
+    // one to every keyword whose pattern stringifies the same, so each tester
+    // must stringify to its own pattern, as a native RegExp does. Without it
+    // every pattern in a schema shares "[object Object]" and is tested with
+    // whichever was compiled first.
+    const toString = (): string => `/${pattern}/${u}`;
     let compiled: { matcher: (s: string) => { find: () => boolean } } | undefined;
     try {
       const { RE2JS } = require('re2js') as typeof import('re2js');
-      compiled = RE2JS.compile(pattern);
+      compiled = RE2JS.compile(toRe2Syntax(pattern));
     } catch {
       compiled = undefined;
     }
     if (compiled) {
       const re2 = compiled;
-      return { test: (s: string) => re2.matcher(s).find() };
-    }
-    const isSafe = require('safe-regex2') as (re: string) => boolean;
-    if (!isSafe(pattern)) {
-      throw new Error(`pattern "${pattern}" needs lookaround or backreferences, which only the backtracking engine supports, and its nested quantifiers could make validation hang — rewrite it without nesting a repeated group`);
+      return { test: (s: string) => re2.matcher(s).find(), toString };
     }
     const native = new RegExp(pattern, u);
-    return { test: (s: string) => native.test(s) };
+    const isSafe = require('safe-regex2') as (re: string) => boolean;
+    return { test: isSafe(pattern) ? (s: string) => native.test(s) : budgeted(native), toString };
   },
   // Only read by Ajv's standalone code generation, which this project does not use.
   { code: 'require("re2js").RE2JS' },
 );
+
+/** How long one match on the backtracking engine may run (F03-FR-22). */
+export const PATTERN_BUDGET_MS = 100;
+/** After a match is stopped, how long budgeted patterns answer without running. */
+const PATTERN_COOLDOWN_MS = 2000;
+
+let budgetExhaustedAt = -Infinity;
+let budgetContext: { script: import('vm').Script; sandbox: { re?: RegExp; s?: string } } | undefined;
+
+/**
+ * A tester that runs `native` for at most {@link PATTERN_BUDGET_MS} per value
+ * (F03-FR-22). The match runs inside a `vm` context because that is the one
+ * way Node can interrupt a regular expression in mid-backtrack. A match that
+ * is stopped counts as no match — catastrophic backtracking is what a
+ * non-matching value triggers — and for {@link PATTERN_COOLDOWN_MS} afterwards
+ * every budgeted pattern answers "no match" without running, so a schema full
+ * of such patterns, or a document full of such values, costs one budget per
+ * cooldown rather than one per value.
+ */
+function budgeted(native: RegExp): (s: string) => boolean {
+  return (s: string): boolean => {
+    if (Date.now() - budgetExhaustedAt < PATTERN_COOLDOWN_MS) { return false; }
+    const vm = require('vm') as typeof import('vm');
+    if (!budgetContext) {
+      const sandbox: { re?: RegExp; s?: string } = Object.create(null);
+      vm.createContext(sandbox);
+      budgetContext = { script: new vm.Script('re.test(s)'), sandbox };
+    }
+    const { script, sandbox } = budgetContext;
+    sandbox.re = native;
+    sandbox.s = s;
+    try {
+      return script.runInContext(sandbox, { timeout: PATTERN_BUDGET_MS }) === true;
+    } catch {
+      budgetExhaustedAt = Date.now();
+      return false;
+    } finally {
+      sandbox.re = undefined;
+      sandbox.s = undefined;
+    }
+  };
+}
+
+/** Forget an exhausted budget — for tests, which would otherwise wait it out. */
+export function resetPatternBudget(): void {
+  budgetExhaustedAt = -Infinity;
+}
+
+/**
+ * `pattern` with ECMA-262's `\uXXXX` and `\u{X…}` escapes written the way RE2
+ * spells a code point, `\x{X…}`. They mean the same thing, and without the
+ * rewrite such a pattern would leave the linear engine for no reason. A `\u` that is itself escaped
+ * (`\\u0041`, a literal backslash then `u0041`) is left alone, and so is a
+ * surrogate half.
+ */
+function toRe2Syntax(pattern: string): string {
+  return pattern.replace(
+    /\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|([\s\S]))/g,
+    (whole, braced: string | undefined, four: string | undefined) => {
+      const hex = braced ?? four;
+      if (hex === undefined) { return whole; }
+      // Half of a surrogate pair is not a code point: left as written, RE2
+      // rejects it and the pattern runs natively, where the pair is one.
+      const code = parseInt(hex, 16);
+      return code >= 0xd800 && code <= 0xdfff ? whole : `\\x{${hex}}`;
+    },
+  );
+}
 
 const DRAFT_06_META = 'http://json-schema.org/draft-06/schema';
 const DRAFT_07_META = 'http://json-schema.org/draft-07/schema';

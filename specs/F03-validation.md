@@ -120,12 +120,27 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   (`pattern`, `patternProperties`, `propertyNames` patterns) with a
   linear-time engine (RE2, via the pure-JS `re2js`), because a schema may be
   fetched from a remote URL and a crafted pattern must not be able to hang
-  validation (ReDoS). A pattern RE2 cannot express — lookaround,
-  backreferences — MUST still compile on the native ECMA-262 engine, unless it
-  nests quantifiers (star height above 1, the shape of exponential
-  backtracking, as `safe-regex2` measures it): such a pattern MUST be refused,
-  failing the schema's compilation with a message that names the pattern, so
-  no pattern reaches a backtracking engine in a form known to hang it.
+  validation (ReDoS). ECMA-262 `\uXXXX` / `\u{X…}` escapes MUST be respelled
+  for RE2 (`\x{X…}`) rather than treated as inexpressible, and each compiled
+  pattern MUST be distinguishable to Ajv (which shares one compiled pattern
+  between keywords whose testers stringify alike), so a schema with several
+  patterns tests each value against its own. A pattern RE2 cannot express —
+  lookaround, backreferences — MUST still compile on the native ECMA-262
+  engine. When such a pattern nests quantifiers (star height above 1, the
+  shape of exponential backtracking, as `safe-regex2` measures it) each match
+  MUST run under a time budget and be stopped when it exceeds it; a stopped
+  match counts as no match, and for a cooldown afterwards every budgeted
+  pattern MUST answer "no match" without running, so neither a schema full of
+  such patterns nor a document full of such values can hang validation. Such
+  a pattern MUST NOT fail the schema's compilation: the star-height check is
+  a heuristic, and real schemas (SchemaStore's `pyproject`, Expo, Bukkit)
+  nest a quantifier behind a lookahead without being exponential.
+- **F03-FR-23** Parsing a data file or a schema MUST ignore a leading
+  byte-order mark. A file read from disk — by the CLI, the agent tools, the
+  workspace sweep, an external `$ref` — keeps the BOM some Windows tools write,
+  and `JSON.parse` rejects it; the editor already strips it from an open
+  document, so the same file would otherwise validate in the editor and fail
+  to parse everywhere else.
 
 ### Diagnostics
 
@@ -183,6 +198,16 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   never fetch an uncached remote schema, so saving is never blocked on the
   network. This closes the live-validation gap for YAML, TOML, JSONL and
   authenticated schemas, which VS Code's own language servers leave open.
+- **2026-12-05** — Added F03-FR-23: a leading byte-order mark is ignored when
+  parsing data and schema text read from disk.
+- **2026-12-05** — Amended F03-FR-22: every compiled pattern stringifies to
+  its own source (a schema with more than one distinct pattern had each value
+  tested against the first), and `\uXXXX` escapes are respelled for RE2 instead
+  of forcing the native fallback. The fallback no longer refuses a pattern
+  that nests quantifiers — that failed the whole schema for 7 of the 694
+  SchemaStore-hosted schemas and for `pyproject` — and instead stops a match
+  that outruns a time budget, which keeps the guarantee (no pattern can hang
+  validation) without the false positives.
 - **2026-12-04** — Added F03-FR-22: patterns run on RE2 (linear time) with a
   native fallback for lookaround/backreferences, closing the ReDoS path a
   remote schema opened (SonarQube S2631 on #319). The same day: the fallback

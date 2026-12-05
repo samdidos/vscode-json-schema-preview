@@ -449,7 +449,7 @@ function dynamicPropertySchema(node: unknown, key: string, resolveRef: RefResolv
     for (const [pattern, sub] of Object.entries(resolved.patternProperties)) {
       try {
         if (linearRegExp(pattern, 'u').test(key)) { return sub; }
-      } catch { /* refused pattern — not a match */ }
+      } catch { /* not a regular expression — not a match */ }
     }
   }
   if (isObject(resolved.additionalProperties)) { return resolved.additionalProperties; }

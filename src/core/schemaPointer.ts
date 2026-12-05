@@ -289,8 +289,18 @@ function locateInYamlDoc(doc: YamlDoc, segments: string[]): SourceSpan | undefin
   return { start: node.range[0], end: node.range[1] };
 }
 
+/**
+ * `text` without a leading byte-order mark (F03-FR-23). A file read straight
+ * from disk keeps the BOM some Windows tools write, and `JSON.parse` rejects
+ * it; the editor strips it from an open document, so only disk reads see one.
+ */
+export function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 /** Parse a JSON/JSONC/YAML schema document to a plain value; `undefined` on error. */
-export function parseSchemaText(text: string, languageId: string): unknown {
+export function parseSchemaText(source: string, languageId: string): unknown {
+  const text = stripBom(source);
   try {
     if (isYaml(languageId)) {
       // `parseDocument` never throws on a syntax error — it records it and

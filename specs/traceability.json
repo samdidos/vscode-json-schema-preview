@@ -535,6 +535,16 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F03-FR-23": {
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaPointer.ts",
+        "src/core/workspaceValidation.ts"
+      ],
+      "note": "stripBom at the two shared parse entry points (parseDataText, parseSchemaText)",
+      "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05"
+    },
     "F04-FR-01": {
       "status": "implemented",
       "impl": [
