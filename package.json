@@ -294,6 +294,11 @@
           },
           "markdownDescription": "Additional schema-catalog URLs in the SchemaStore catalog format (`{ \"schemas\": [{ \"name\", \"description\", \"url\", \"fileMatch\" }] }`). Private catalogs are fetched with the credentials configured via **Configure Schema Authentication…**."
         },
+        "jsonschema.outline.expandRefs": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show the contents of a `$ref` target under the symbol that holds it in the Outline view, breadcrumbs and Go to Symbol, as if it were written inline — same-document targets and relative files, at most three levels deep; a recursive reference stays a plain `$ref`. Remote references are never fetched."
+        },
         "jsonschema.lint.enabled": {
           "type": "boolean",
           "default": true,

@@ -53,6 +53,34 @@ const DATA_TEXT = JSON.stringify({ $schema: './person.schema.json', name: 'Ada' 
 
 setup(() => vscodeMock.resetAll());
 
+suite('[F31-FR-10][F31-FR-11] SchemaOutlineProvider — jsonschema.outline.expandRefs', () => {
+  test('expands same-document and relative-file targets when the setting is on', () => {
+    const fs = require('fs') as typeof import('fs');
+    const os = require('os') as typeof import('os');
+    const pathMod = require('path') as typeof import('path');
+    const dir = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'outline-'));
+    try {
+      fs.writeFileSync(pathMod.join(dir, 'geo.schema.json'), JSON.stringify({ properties: { lat: {}, lon: {} } }));
+      const text = JSON.stringify({
+        $schema: 'https://json-schema.org/draft/2020-12/schema',
+        properties: { home: { $ref: '#/$defs/Address' }, where: { $ref: './geo.schema.json' } },
+        $defs: { Address: { properties: { street: {} } } },
+      }, null, 2);
+      const file = pathMod.join(dir, 'p.schema.json');
+      const childNames = (symbols: Array<{ children: Array<{ name: string; children: Array<{ name: string }> }> }>, name: string) =>
+        symbols[0].children.find((c) => c.name === name)!.children.map((c) => c.name);
+      const off = new SchemaOutlineProvider().provideDocumentSymbols(doc(text, { path: file }));
+      assert.deepStrictEqual(childNames(off, 'home'), []);
+      vscodeMock.setConfig('jsonschema.outline', 'expandRefs', true);
+      const on = new SchemaOutlineProvider().provideDocumentSymbols(doc(text, { path: file }));
+      assert.deepStrictEqual(childNames(on, 'home'), ['street']);
+      assert.deepStrictEqual(childNames(on, 'where'), ['lat', 'lon']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 suite('[F31-FR-09] SchemaOutlineProvider — registration scope', () => {
   test('outlines a schema document', () => {
     const symbols = new SchemaOutlineProvider().provideDocumentSymbols(doc(SCHEMA_TEXT));
