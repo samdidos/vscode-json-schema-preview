@@ -70,6 +70,19 @@ suite('[F33-FR-15] MCP server definition provider — the Marketplace route', ()
     assert.strictEqual(context.subscriptions.length, 1);
   });
 
+  test('the server starts in the workspace folder, so relative paths resolve there', () => {
+    const provide = (): { cwd?: unknown } => {
+      const context = { subscriptions: [] as unknown[], extension: { packageJSON: { version: '1.2.3' } } };
+      registerMcpServerDefinition(context as never);
+      const [, provider] = vscodeMock.lm.registerMcpServerDefinitionProvider.lastCall.args;
+      return provider.provideMcpServerDefinitions()[0];
+    };
+    assert.strictEqual(provide().cwd, undefined, 'no folder open: the host default');
+    const uri = { fsPath: '/ws' };
+    vscodeMock.workspace.workspaceFolders = [{ uri, name: 'ws' }, { uri: { fsPath: '/other' }, name: 'other' }];
+    assert.strictEqual(provide().cwd, uri);
+  });
+
   test('is a no-op on a host without the API', () => {
     const original = vscodeMock.lm.registerMcpServerDefinitionProvider;
     (vscodeMock.lm as { registerMcpServerDefinitionProvider?: unknown }).registerMcpServerDefinitionProvider = undefined;
