@@ -26,7 +26,9 @@ untouched (the same conservative stance as F15's `unclassified`).
 - **F22-FR-01** A pure module MUST transform a parsed schema to a target draft
   (`2020-12` | `2019-09` | `draft-07`) and return both the new schema and an
   ordered list of changes (each a JSON-Pointer-ish path + a human description).
-  It MUST be free of the `vscode` module and MUST NOT mutate its input.
+  It MUST be free of the `vscode` module and MUST NOT mutate its input. Every
+  property name in the input MUST survive into the output, including names
+  such as `__proto__` that collide with JavaScript object internals.
 - **F22-FR-02** The root `$schema` MUST be set to the target draft's canonical
   meta-schema URI.
 - **F22-FR-03** `id` MUST be renamed to `$id` when `$id` is absent (draft-04
@@ -68,6 +70,21 @@ untouched (the same conservative stance as F15's `unclassified`).
   separate `notes` array, keeping `changes` empty for note-only results.
   The command MUST use a compact count in its warning and offer a "Show details"
   action that exposes every note without notification truncation.
+- **F22-FR-14** When FR-07's source and target keywords coexist on the same
+  node, the transform MUST merge into the existing target keyword(s) rather
+  than replace them, so no entry is dropped
+  ([#311](https://github.com/samdidos/vscode-json-schema-preview/issues/311)).
+  When one property name appears in more than one of them, the entries MUST be
+  combined without loss of meaning, and each combination MUST be reported as a
+  change at the merged entry's pointer: two property-name arrays become their
+  ordered, duplicate-free union; otherwise each array `a` is treated as the
+  schema `{ "required": a }` and the schemas are combined as `{ "allOf": [
+  existing, incoming ] }`. If an existing target keyword is not an object, the
+  node's dependency keywords MUST be left unchanged and a `kind: "note"` entry
+  (as in FR-13) MUST be emitted for manual review. A source keyword that is
+  present but not an object MUST likewise be left unchanged with a `kind:
+  "note"` entry, while any object-valued source on the same node is still
+  migrated.
 
 ### Command (VS Code)
 
