@@ -2,6 +2,25 @@
 
 All notable changes to the "json-schema-preview" extension will be documented in this file.
 
+## [0.24.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.23.0...v0.24.0) (2026-12-05)
+
+
+### Features
+
+* **catalog:** offer to bind a suggested catalog schema on unbound files ([#289](https://github.com/samdidos/vscode-json-schema-preview/issues/289)) ([fedfbb7](https://github.com/samdidos/vscode-json-schema-preview/commit/fedfbb7ec98a7bb6f95e831b6e8126c45294ba74))
+* **ci:** add a compat-gate GitHub Action for pull requests ([#291](https://github.com/samdidos/vscode-json-schema-preview/issues/291)) ([026d05f](https://github.com/samdidos/vscode-json-schema-preview/commit/026d05fe6e9954c8d3b493e68cee7a0cc05731d3))
+* **navigation:** complete $ref values while typing ([#290](https://github.com/samdidos/vscode-json-schema-preview/issues/290)) ([a85364f](https://github.com/samdidos/vscode-json-schema-preview/commit/a85364fd8db1ab5e8055e8a7316d8e2bca86bcf7))
+
+
+### Bug Fixes
+
+* **agent-tools:** call typed toolkit operations instead of the CLI's argv parser ([#321](https://github.com/samdidos/vscode-json-schema-preview/issues/321)) ([77174e0](https://github.com/samdidos/vscode-json-schema-preview/commit/77174e08da7ab6bf2606f088b88f3b8206909291))
+* **docs:** blog post dates, home Get it section, and rendering fixes from a site review ([#315](https://github.com/samdidos/vscode-json-schema-preview/issues/315)) ([445182e](https://github.com/samdidos/vscode-json-schema-preview/commit/445182e4ff7de90e5a678102e1e31845459743b2))
+* licence notices, and review fixes across the editor, refactorings, AI, preview, config and TOML ([#320](https://github.com/samdidos/vscode-json-schema-preview/issues/320)) ([bb383d2](https://github.com/samdidos/vscode-json-schema-preview/commit/bb383d21ac5064ee8e373aa4d72e30b7ddff996c))
+* **migrate:** merge dependency keywords instead of overwriting existing ones ([#322](https://github.com/samdidos/vscode-json-schema-preview/issues/322)) ([dcd9c44](https://github.com/samdidos/vscode-json-schema-preview/commit/dcd9c44268f3e6e51cec323bbaa37b29b50a7745))
+* validation, diff, lint and release hardening before 0.24.0 ([#319](https://github.com/samdidos/vscode-json-schema-preview/issues/319)) ([0f2732e](https://github.com/samdidos/vscode-json-schema-preview/commit/0f2732ea012aa8011d9442fd26b71f4162be06f0))
+* **validation:** test each pattern with its own expression, and stop refusing lookaround patterns ([#332](https://github.com/samdidos/vscode-json-schema-preview/issues/332)) ([cd17a74](https://github.com/samdidos/vscode-json-schema-preview/commit/cd17a745da61086a9342ac15382e785fed95c49c))
+
 ## [0.23.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.22.0...v0.23.0) (2026-12-01)
 
 
