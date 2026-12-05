@@ -5,7 +5,7 @@
 import { readFileSync } from 'fs';
 import { walkFiles } from '../toolkit/nodeFs';
 import { runCli, type CliIO } from './cli';
-import { handleMcpMessage, createInvoker, takeLines } from './mcp';
+import { handleMcpMessage, createInvoker, takeLines, parseMcpArgs } from './mcp';
 
 /** How long one remote request may take (F27-FR-20); `JSTK_FETCH_TIMEOUT_MS` overrides it. */
 const FETCH_TIMEOUT_MS = Number(process.env.JSTK_FETCH_TIMEOUT_MS) > 0 ? Number(process.env.JSTK_FETCH_TIMEOUT_MS) : 30_000;
@@ -39,7 +39,12 @@ const io: CliIO = {
  * failures go to stderr.
  */
 function serveMcp(): void {
-  const invoke = createInvoker(io);
+  const options = parseMcpArgs(process.argv.slice(3), io.cwd);
+  if ('error' in options) {
+    process.stderr.write(`${options.error}\n`);
+    process.exit(64);
+  }
+  const invoke = createInvoker(io, options);
   let buffer = '';
   let chain: Promise<void> = Promise.resolve();
 

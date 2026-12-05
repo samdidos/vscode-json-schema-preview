@@ -318,17 +318,17 @@ suite('[F33-FR-08][F33-FR-09] LanguageModelTools — workspace confinement', () 
   });
 
   test('the workspace IO refuses to read outside the root', () => {
-    const io = createWorkspaceIo('/w');
+    const { io } = createWorkspaceIo('/w');
     assert.throws(() => io.readFile('/etc/passwd'), /Refusing to read outside the workspace/);
   });
 
   test('the workspace IO refuses to fetch at all', async () => {
-    const io = createWorkspaceIo('/w');
+    const { io } = createWorkspaceIo('/w');
     await assert.rejects(() => io.fetchText('https://x.test/s.json'), /do not fetch/);
   });
 
   test('the workspace IO refuses to walk outside the root', () => {
-    assert.deepStrictEqual(createWorkspaceIo('/w').walk('/etc'), []);
+    assert.deepStrictEqual(createWorkspaceIo('/w').io.walk('/etc'), []);
   });
 
   test('registration is a no-op when the host has no tool API', () => {

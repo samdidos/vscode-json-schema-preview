@@ -112,6 +112,10 @@ on stdio, for any agent that speaks it:
 { "mcpServers": { "json-schema": { "command": "npx", "args": ["-y", "json-schema-toolkit", "mcp"] } } }
 ```
 
+Tools read only files inside the server's roots — its working directory, or each
+`--root <dir>` — compared as real paths, and fetch nothing unless the server was
+started with `--allow-network`.
+
 The package carries a `server.json` for the open
 [MCP Registry](https://registry.modelcontextprotocol.io), where each release is
 listed as `io.github.samdidos/json-schema-toolkit`.

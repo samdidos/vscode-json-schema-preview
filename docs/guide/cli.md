@@ -199,7 +199,15 @@ coverage and run schema tests against ground truth instead of guessing.
 
 ```sh
 jstk mcp
+jstk mcp --root ./schemas --root ./config   # confine to these directories
+jstk mcp --allow-network                     # also fetch schema URLs and remote $refs
 ```
+
+Every file argument a tool receives resolves against the server's roots — its
+working directory, or each `--root` — and a path outside all of them is
+refused as a tool error, comparing real paths so a symlink cannot lead out.
+Without `--allow-network` nothing is fetched: a schema URL is a tool error and a
+remote `$ref` reports as unresolved.
 
 In this mode stdout carries protocol traffic only; diagnostics go to stderr.
 See [Agent tools](/guide/ai#agent-tools) for client configuration.

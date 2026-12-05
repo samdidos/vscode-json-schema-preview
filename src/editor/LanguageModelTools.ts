@@ -9,38 +9,41 @@
 // (F27-NFR-04).
 
 import * as vscode from 'vscode';
-import * as path from 'path';
 import { readFileSync } from 'fs';
 import { AGENT_TOOLS, invokeAgentTool } from '../toolkit/agentTools';
-import { isInsideRoot } from '../core/pathSafety';
 import type { ToolkitIO } from '../toolkit/io';
 import { walkFiles } from '../toolkit/nodeFs';
+import { confineIo, createToolScope, type ToolScope } from '../toolkit/confinement';
 
-/** Root all tool file arguments resolve against. */
-function workspaceRoot(): string | undefined {
-  return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+/** Every workspace folder; tool file arguments may name a file in any of them (F33-FR-22). */
+function workspaceRoots(): string[] {
+  return (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
 }
 
 /**
- * A `ToolkitIO` scoped to the workspace: reads are confined to it, and fetching is
- * refused outright so a tool cannot make a network request of its own
- * (F33-FR-09). A remote `$ref` therefore reports as unresolved, which is the
- * honest answer rather than a silent fetch.
+ * A `ToolkitIO` scoped to the workspace folders `roots`: a relative argument
+ * resolves against the first, reads are confined to all of them as real paths
+ * — a symlink inside a folder that points outside the workspace is refused
+ * (F33-FR-08/22) — and fetching is refused outright, so a tool cannot make a
+ * network request of its own (F33-FR-09). A remote `$ref` therefore reports as
+ * unresolved, which is the honest answer rather than a silent fetch.
  */
-export function createWorkspaceIo(root: string): ToolkitIO {
-  return {
-    readFile: (absPath: string) => {
-      if (!isInsideRoot(root, absPath)) {
-        throw new Error(`Refusing to read outside the workspace: ${path.basename(absPath)}`);
-      }
-      return readFileSync(absPath, 'utf-8');
-    },
-    fetchText: async () => {
-      throw new Error('Agent tools do not fetch over the network; cache the schema locally first.');
-    },
-    walk: (dir: string) => (isInsideRoot(root, dir) || dir === root ? walkFiles(dir) : []),
-    cwd: root,
-  };
+export function createWorkspaceIo(
+  roots: string | readonly string[],
+  realpath?: (p: string) => string,
+): { io: ToolkitIO; scope: ToolScope } {
+  const folders = typeof roots === 'string' ? [roots] : [...roots];
+  const scope = createToolScope(folders, 'the workspace', realpath);
+  const io = confineIo({
+    readFile: (absPath: string) => readFileSync(absPath, 'utf-8'),
+    fetchText: async () => { throw new Error('unreachable'); },
+    walk: walkFiles,
+    cwd: folders[0],
+  }, scope, {
+    allowNetwork: false,
+    networkRefusal: 'Agent tools do not fetch over the network; cache the schema locally first.',
+  });
+  return { io, scope };
 }
 
 export function registerLanguageModelTools(context: vscode.ExtensionContext): void {
@@ -53,13 +56,14 @@ export function registerLanguageModelTools(context: vscode.ExtensionContext): vo
     context.subscriptions.push(
       lm.registerTool(descriptor.name, {
         invoke: async (options: vscode.LanguageModelToolInvocationOptions<Record<string, unknown>>) => {
-          const root = workspaceRoot();
-          if (!root) {
+          const roots = workspaceRoots();
+          if (!roots.length) {
             return new vscode.LanguageModelToolResult([
               new vscode.LanguageModelTextPart('No workspace folder is open, so there are no files to read.'),
             ]);
           }
-          const result = await invokeAgentTool(descriptor.name, options.input ?? {}, createWorkspaceIo(root));
+          const { io, scope } = createWorkspaceIo(roots);
+          const result = await invokeAgentTool(descriptor.name, options.input ?? {}, io, scope);
           return new vscode.LanguageModelToolResult([
             new vscode.LanguageModelTextPart(result.text),
           ]);

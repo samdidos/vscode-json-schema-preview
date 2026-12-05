@@ -13,6 +13,9 @@ import * as toolkit from './commands';
 import { TARGET_DRAFTS } from './commands';
 import type { ToolkitIO, CommandResult } from './io';
 import type { TargetDraft } from '../core/draftMigration';
+import * as path from 'path';
+import { isRemoteUrl } from '../core/refTargets';
+import type { ToolScope } from './confinement';
 
 export interface ToolDescriptor {
   /** Stable tool id, shared by both surfaces. */
@@ -21,6 +24,9 @@ export interface ToolDescriptor {
   description: string;
   /** JSON Schema for the tool's input. */
   inputSchema: Record<string, unknown>;
+  /** The input keys that name files (a path, or a list of paths), checked
+   *  against the caller's scope before the tool runs (F33-FR-20/22). */
+  fileArgs: readonly string[];
   /** Map the input onto its toolkit operation and run it through `io`.
    *  Throws {@link ToolInputError} when required input is missing. */
   run(input: Record<string, unknown>, io: ToolkitIO): CommandResult | Promise<CommandResult>;
@@ -70,6 +76,7 @@ function requiredList(values: string[], name: string, tool: string): string[] {
 export const AGENT_TOOLS: ToolDescriptor[] = [
   {
     name: 'jsonschema_validate',
+    fileArgs: ['dataFile', 'schemaFile'],
     description:
       'Validate a JSON, YAML, JSONL or TOML data file against a JSON Schema and return the errors with their line numbers. Use this instead of judging validity by reading the documents.',
     inputSchema: {
@@ -89,6 +96,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_lint',
+    fileArgs: ['schemaFile'],
     description:
       'Report schema-quality findings for a JSON Schema file: unknown keywords, missing descriptions, duplicate enum values, examples and defaults that contradict their own subschema.',
     inputSchema: {
@@ -104,6 +112,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_diff',
+    fileArgs: ['oldSchemaFile', 'newSchemaFile'],
     description:
       'Compare two versions of a JSON Schema and return a backward-compatibility verdict plus every classified change. Use this to decide whether a schema change is breaking — do not infer it from the diff text.',
     inputSchema: {
@@ -129,6 +138,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_bundle',
+    fileArgs: ['schemaFile'],
     description:
       'Flatten a multi-file schema into one self-contained document, either bundling external refs into $defs or dereferencing them inline.',
     inputSchema: {
@@ -150,6 +160,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_infer',
+    fileArgs: ['dataFile'],
     description:
       'Infer a JSON Schema from an existing data file (JSON, JSONC, JSONL, YAML or TOML). Use this to bootstrap a schema from real documents.',
     inputSchema: {
@@ -176,6 +187,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_sample',
+    fileArgs: ['schemaFile'],
     description:
       'Generate a valid example instance from a JSON Schema. The output is validated against the schema before being returned.',
     inputSchema: {
@@ -190,6 +202,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_coverage',
+    fileArgs: ['dataFiles', 'schemaFile'],
     description:
       'Report which properties a schema declares that the given data files never exercise — the unused-in-data surface of a contract.',
     inputSchema: {
@@ -213,6 +226,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
   },
   {
     name: 'jsonschema_test',
+    fileArgs: ['suiteFiles'],
     description:
       'Run declarative schema test suites (*.schema.test.json), which pin the documents a schema must accept and must reject. Use this to check a schema change against its contract.',
     inputSchema: {
@@ -253,16 +267,39 @@ export function toToolResult(result: CommandResult): ToolResult {
   return { text: result.stdout || result.stderr || '(no output)', isError: isFailureCode(result.code) };
 }
 
-/** Run one tool through the injected I/O (F33-FR-02/04/06). Never throws. */
+/**
+ * The first file argument `scope` refuses, as a tool error naming it
+ * (F33-FR-20/22). A relative argument resolves against `io.cwd`; a URL is not
+ * a file — whether it may be fetched is the I/O's decision (F33-FR-21).
+ */
+function refusedArgument(tool: ToolDescriptor, input: Record<string, unknown>, io: ToolkitIO, scope: ToolScope): string | undefined {
+  for (const key of tool.fileArgs) {
+    for (const value of strList(input, key)) {
+      if (isRemoteUrl(value)) { continue; }
+      if (!scope.admits(path.resolve(io.cwd, value))) {
+        return `${tool.name}: "${key}" (${value}) resolves outside ${scope.label} and was not read.`;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Run one tool through the injected I/O (F33-FR-02/04/06). With a `scope`, a
+ * file argument outside it is refused before the tool runs. Never throws.
+ */
 export async function invokeAgentTool(
   name: string,
   input: Record<string, unknown>,
   io: ToolkitIO,
+  scope?: ToolScope,
 ): Promise<ToolResult> {
   const tool = findTool(name);
   if (!tool) {
     return { text: `Unknown tool "${name}".`, isError: true };
   }
+  const refused = scope ? refusedArgument(tool, input ?? {}, io, scope) : undefined;
+  if (refused) { return { text: refused, isError: true }; }
   try {
     return toToolResult(await tool.run(input ?? {}, io));
   } catch (e) {
