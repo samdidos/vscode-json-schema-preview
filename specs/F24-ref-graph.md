@@ -113,6 +113,25 @@ command has always made.
   A 401/403 MUST surface the standard *Configure Auth* offer (F07), deduped to
   once per host rather than once per failing ref.
 
+### Node identity
+
+- **F24-FR-16** The graph MUST have one node per target document, identified
+  by its resolved location — so `a.json`, `./a.json` and `a.json#/x` are one
+  document — with the fragments of that document shown as targets within its
+  node.
+- **F24-FR-17** A local reference to a location that is not a `$defs` or
+  `definitions` entry MUST be drawn with its own kind, labelled with its
+  pointer, not as a definition.
+
+### Interaction
+
+- **F24-FR-18** Clicking a node, or pressing Enter on a focused node, MUST
+  reveal that subschema in the editor, using F13's resolution.
+- **F24-FR-19** A node's subtree MUST be collapsible and expandable.
+- **F24-FR-20** Nodes MUST be draggable, with a command restoring the computed
+  layout. Any script the panel runs MUST carry the panel's nonce under the S01
+  webview policy, and every label MUST stay escaped (F24-NFR-02).
+
 ## Non-Functional Requirements
 
 - **F24-NFR-01** Graph construction, cycle detection, layout, and SVG/adjacency
@@ -143,13 +162,6 @@ command has always made.
 
 - Automatic/always-on resolution — following external refs is opt-in per
   F24-FR-08 and always asks first; it is never silently automatic on open.
-- Interactive graph manipulation (drag, collapse) — the panel is a static,
-  script-free rendering for v1.
-- Click-to-navigate from a graph node to its source line (F13 already provides
-  go-to-definition in the editor).
-
-Interactive manipulation and click-to-navigate are tracked in
-[#247](https://github.com/samdidos/vscode-json-schema-preview/issues/247).
 
 ## Acceptance Criteria
 
@@ -190,3 +202,11 @@ Interactive manipulation and click-to-navigate are tracked in
   by default nothing is fetched or sent anywhere — the local-only graph is
   computed entirely from the open document, and expansion only ever runs after
   an explicit per-invocation opt-in.
+
+## History
+
+- **2026-12-05** — Added F24-FR-16/17 (planned, #328): one node per document,
+  and a kind for references that are not definitions. Found in the 0.24.0
+  pre-release review.
+- **2026-12-05** — Added F24-FR-18/19/20 (planned, #247): click-to-navigate,
+  collapse and drag, under the existing webview policy.

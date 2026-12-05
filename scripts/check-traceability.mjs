@@ -112,6 +112,9 @@ function saveMatrix(matrix, specReqs) {
     // every entry from scratch, so a field not copied here is a field deleted.
     if (e.specifiedAt) sorted[id].specifiedAt = e.specifiedAt;
     if (e.implementedAt) sorted[id].implementedAt = e.implementedAt;
+    // Planning fields (S11-SR-10) survive the rewrite for the same reason.
+    if (e.issues) sorted[id].issues = e.issues;
+    if (e.release) sorted[id].release = e.release;
   }
   const out = {
     // Inline binding to the matrix's JSON Schema (S11): kept first here so a
@@ -141,6 +144,18 @@ matrix.requirements ??= {};
 
 /** Statuses that mean the requirement is built (S11-SR-07). */
 const DONE_STATUSES = new Set(['implemented', 'manual']);
+/** The published version a planned release must be newer than (S11-SR-11). */
+const CURRENT_VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')).version;
+
+/** Compare two MAJOR.MINOR.PATCH versions numerically. */
+function compareVersions(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  }
+  return 0;
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 if (init) {
@@ -233,6 +248,16 @@ for (const [id, entry] of Object.entries(matrix.requirements)) {
     if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== v) {
       errors.push(`${id} has an invalid ${field} date "${v}"`);
     }
+  }
+  // 4c. Planning fields (S11-SR-11): a release is one the requirement ships in.
+  if (entry.release && (entry.status === 'untracked' || entry.status === 'deferred')) {
+    errors.push(`${id} is "${entry.status}" but carries release "${entry.release}" — it ships in no release; remove it (keep issues as the record)`);
+  } else if (entry.release === 'later' && entry.status !== 'planned') {
+    errors.push(`${id} is "${entry.status}" but its release is "later" — record the version that ships it`);
+  }
+  if (entry.release && entry.status === 'planned' && entry.release !== 'later'
+    && compareVersions(entry.release, CURRENT_VERSION) <= 0) {
+    warnings.push(`${id} is planned for ${entry.release}, but ${CURRENT_VERSION} is already released — reschedule it`);
   }
   if (entry.implementedAt && !entry.specifiedAt) {
     errors.push(`${id} has implementedAt but no specifiedAt — a lifecycle stamp cannot start mid-way`);

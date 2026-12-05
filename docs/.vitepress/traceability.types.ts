@@ -40,9 +40,24 @@ export interface Requirement {
    */
   implementedAt?: string;
   /**
+   * GitHub issues in this repository that track this requirement (S11-SR-10).
+   *
+   * Unrepresented in the generated type: minItems: 1, uniqueItems: true.
+   */
+  issues?: [number, ...number[]];
+  /**
    * Free-text clarification for this entry.
    */
   note?: string;
+  /**
+   * Release this requirement ships in (S11-SR-10): a MAJOR.MINOR.PATCH version — the schedule
+   * while planned, the shipping release once implemented or manual — or "later", only while
+   * planned, for scheduled work with no release yet. Not valid on untracked or deferred
+   * entries (S11-SR-11).
+   *
+   * Unrepresented in the generated type: pattern: "^(?:\\d+\\.\\d+\\.\\d+|later)$".
+   */
+  release?: string;
   /**
    * Day this requirement entered the matrix (S11-SR-07), stamped by check-traceability.mjs
    * --init. Absent means the requirement predates lifecycle stamping and MUST NOT be assigned

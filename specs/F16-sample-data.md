@@ -78,6 +78,31 @@ stable fixtures suitable for committing.
   (lookaround, back-references), falls back to the pattern's literal prefix.
   The F16-FR-08 gate MUST validate with the schema's own draft (F03-FR-15).
 
+### Recursion and containment
+
+- **F16-FR-12** Past the depth cap (F16-FR-07), an array MUST stop growing —
+  emitting `minItems` minimal items, none when that is zero — and an object's
+  minimal value MUST still carry its `required` properties, each with its own
+  minimal value, so a recursive schema whose recursive property is required
+  ends in a valid instance.
+- **F16-FR-13** For an array with `contains`, the items satisfying it MUST be
+  placed after any `prefixItems` positions, and at least `minContains`
+  (default 1) and at most `maxContains` of them MUST be produced.
+
+### Negative samples
+
+- **F16-FR-14** Generation MUST offer a negative mode — an option of the
+  command, and `jstk sample --invalid` — producing instances that each break
+  exactly one constraint of an otherwise valid instance, labelled with the
+  schema location and the keyword they break.
+- **F16-FR-15** Each negative instance MUST be confirmed invalid by the
+  F16-FR-08 gate, whose errors MUST name exactly the labelled keyword. A
+  constraint that cannot be broken in isolation MUST be skipped and reported,
+  never emitted under a wrong label. Output MUST be deterministic (F16-FR-09).
+- **F16-FR-16** Negative instances MUST be exportable as the `invalid` list of
+  an F29 test suite, each case's `errors` pre-filled with its labelled
+  keyword.
+
 ## Non-Functional Requirements
 
 - **F16-NFR-01** Generation MUST run in-process, no subprocess and no network
@@ -89,8 +114,6 @@ stable fixtures suitable for committing.
 
 ## Out of Scope
 
-- Invalid/negative-case generation (fuzzing) — future spec, tracked in
-  [#244](https://github.com/samdidos/vscode-json-schema-preview/issues/244).
 - Guaranteed satisfaction of arbitrary `pattern`/`not`/complex `if-then-else`
   schemas — unsatisfied cases must fail loudly per F16-FR-08, never silently
   emit invalid data.
@@ -123,6 +146,13 @@ stable fixtures suitable for committing.
 
 ## History
 
+- **2026-12-05** — Added F16-FR-12/13 (planned, #326): recursive schemas with
+  required recursive properties, and `contains` beside
+  `prefixItems`/`minContains`, which the F16-FR-08 gate rejected so no sample
+  was produced. Found in the 0.24.0 pre-release review.
+- **2026-12-05** — Added F16-FR-14/15/16 (planned, #244): negative-case
+  generation, gated like valid samples and exportable as a test suite's
+  `invalid` cases.
 - **2026-12-04** — Added F16-FR-11: exclusive bounds, `uniqueItems`, simple
   `pattern`s, `minProperties`, `contains`, `if`/`then` and overlapping `allOf`
   members all failed the F16-FR-08 gate before, so no sample was produced.

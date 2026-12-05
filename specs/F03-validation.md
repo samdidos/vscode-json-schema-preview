@@ -142,6 +142,19 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   document, so the same file would otherwise validate in the editor and fail
   to parse everywhere else.
 
+### Dialects and pattern semantics
+
+- **F03-FR-24** When `$schema` names no standard draft, the pipeline MUST load
+  that meta-schema through the F03-FR-19 loader, compile the schema under the
+  draft the meta-schema itself declares, and treat keywords of vocabularies it
+  does not implement as annotations. When the meta-schema cannot be loaded it
+  MUST fall back to keyword inference (F03-FR-15) and say so once per schema,
+  not refuse to validate.
+- **F03-FR-25** A pattern MUST mean what ECMA-262 says whichever engine runs
+  it: before a pattern reaches RE2, `\s`, `\S` and `.` MUST be rewritten to
+  their ECMA-262 sets (Unicode white space; any character but a line
+  terminator), so a value matches identically on both engines.
+
 ### Diagnostics
 
 - **F03-FR-08** Each AJV validation error MUST be mapped to a VS Code `Diagnostic`
@@ -177,6 +190,10 @@ Errors are reported as VS Code diagnostics in the Problems panel.
 
 ## History
 
+- **2026-12-05** — Added F03-FR-24 (planned, #331): custom meta-schemas and
+  dialects.
+- **2026-12-05** — Added F03-FR-25 (planned, #327): ECMA-262 meaning for `\s`
+  and `.` on the linear-time engine.
 - **2026-12-04** — Added F03-FR-19..21 and widened F03-FR-15. Before, a schema
   with any external `$ref` failed to compile ("can't resolve reference"), which
   included most SchemaStore schemas the catalog suggestion (F12-FR-12) now
