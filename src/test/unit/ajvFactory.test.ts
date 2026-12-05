@@ -153,7 +153,7 @@ suite('[F03-FR-15][F03-FR-19][F03-FR-20] compileSchema()', () => {
 });
 
 suite('[F03-FR-22] patterns run on a linear-time engine', () => {
-  const { linearRegExp, compileSchema } = require('../../core/ajvFactory');
+  const { linearRegExp, compileSchema, resetPatternBudget, PATTERN_BUDGET_MS } = require('../../core/ajvFactory');
 
   test('a catastrophic-backtracking pattern answers at once', () => {
     // The attack input under test: `^(a+)+$`, exponential on a backtracking
@@ -180,11 +180,69 @@ suite('[F03-FR-22] patterns run on a linear-time engine', () => {
     assert.strictEqual(linearRegExp('^(a)\\1$', 'u').test('aa'), true);
   });
 
-  test('a fallback pattern with nested quantifiers is refused, naming it', () => {
+  test('a fallback pattern with nested quantifiers runs, and is stopped when it backtracks', () => {
+    resetPatternBudget();
     // Lookahead forces the native engine; the nested `(a+)+` would hang it.
-    const unsafe = ['^(?=(', 'a', '+)+$)'].join('');
-    assert.throws(() => linearRegExp(unsafe, 'u'), /needs lookaround or backreferences.*could make validation hang/);
-    assert.throws(() => compileSchema({ type: 'string', pattern: unsafe }, { strict: false }), /\^\(\?=\(a\+\)\+\$\)/);
+    const unsafe = ['^(?=a)(', 'a', '+)+$'].join('');
+    const validate = compileSchema({ type: 'string', pattern: unsafe }, { strict: false });
+    assert.strictEqual(validate('aaaa'), true, 'an ordinary value is matched as written');
+    const started = Date.now();
+    assert.strictEqual(validate('a'.repeat(60) + '!'), false, 'a stopped match is no match');
+    assert.ok(Date.now() - started < PATTERN_BUDGET_MS + 1000, 'stopped at the budget, not run to completion');
+    const again = Date.now();
+    assert.strictEqual(validate('a'.repeat(60) + '!'), false);
+    assert.strictEqual(validate('aaaa'), false, 'budgeted patterns answer no match during the cooldown');
+    assert.ok(Date.now() - again < PATTERN_BUDGET_MS, 'and do not run again');
+    resetPatternBudget();
+    assert.strictEqual(validate('aaaa'), true, 'and run again after it');
+  });
+
+  test('patterns real schemas use are not refused for nesting a quantifier', () => {
+    resetPatternBudget();
+    // SchemaStore: bukkit-plugin (a dotted name outside a reserved package).
+    const validate = compileSchema({
+      type: 'string', pattern: '^(?!org\\.bukkit\\.)([a-zA-Z_$][a-zA-Z\\d_$]*\\.)*[a-zA-Z_$][a-zA-Z\\d_$]*$',
+    }, { strict: false });
+    assert.strictEqual(validate('com.example.Main'), true);
+    assert.strictEqual(validate('org.bukkit.Main'), false);
+    assert.strictEqual(validate('com..Main'), false);
+  });
+
+  test('each pattern in a schema is tested with its own expression', () => {
+    // Ajv shares one compiled pattern between keywords whose testers stringify
+    // alike; a tester without its own toString() made every pattern the first.
+    const validate = compileSchema({
+      type: 'object',
+      properties: {
+        code: { type: 'string', pattern: '^[A-Z]{3}$' },
+        year: { type: 'string', pattern: '^\\d{4}$' },
+        strong: { type: 'string', pattern: '^(?=.*\\d)[a-z0-9]{4}$' },
+      },
+      patternProperties: { '^x-': { type: 'number' } },
+    }, { strict: false });
+    assert.strictEqual(validate({ code: 'ABC', year: '2026', strong: 'ab1c', 'x-n': 1 }), true);
+    assert.strictEqual(validate({ year: 'ABC' }), false, 'year is not matched against the code pattern');
+    assert.strictEqual(validate({ code: '2026' }), false);
+    assert.strictEqual(validate({ strong: 'ABC' }), false);
+    assert.strictEqual(validate({ 'x-n': 'one' }), false);
+    assert.notStrictEqual(String(linearRegExp('^a$', 'u')), String(linearRegExp('^b$', 'u')));
+  });
+
+  test('\\uXXXX escapes stay on the linear engine', () => {
+    resetPatternBudget();
+    // Nested quantifiers, assembled at runtime for the same reason as `evil`
+    // above. On the native fallback the long value would exhaust the budget,
+    // and the cooldown would then fail 'AB-CD'; on RE2 both answer at once.
+    const nested = ['^([\\u0041-\\u005a]', '+\\u{2d}?)+$'].join('');
+    const validate = compileSchema({ type: 'string', pattern: nested }, { strict: false });
+    const started = Date.now();
+    assert.strictEqual(validate('A'.repeat(5000) + '!'), false);
+    assert.ok(Date.now() - started < PATTERN_BUDGET_MS, 'RE2 does not backtrack');
+    assert.strictEqual(validate('AB-CD'), true, 'no budget was spent, so nothing is in cooldown');
+    assert.strictEqual(validate('ab'), false);
+    resetPatternBudget();
+    assert.strictEqual(linearRegExp('^\\\\u0041$', 'u').test('\\u0041'), true, 'an escaped backslash is not an escape');
+    assert.strictEqual(linearRegExp('^\\uD83D\\uDE00$', 'u').test('\u{1F600}'), true, 'a surrogate pair still matches, natively');
   });
 
   test('patternProperties and propertyNames use it too', () => {

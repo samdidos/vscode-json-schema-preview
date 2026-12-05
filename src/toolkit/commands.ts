@@ -32,6 +32,7 @@ import {
   type SuiteResult, type SuiteProblem, type CaseResult,
 } from '../core/schemaTests';
 import { enrichInferredSchema } from '../core/inferenceEnrich';
+import { inlineSchemaReference } from '../core/inlineSchema';
 import { resolveWithin, outsideRootMessage } from '../core/pathSafety';
 import { byCodeUnit } from '../core/compare';
 import { loadExternalRefs, fileUri, type DocumentLoader } from '../core/externalRefs';
@@ -523,9 +524,13 @@ export function graph(request: GraphRequest, io: ToolkitIO): CommandResult {
 /** The inline `$schema` binding of a parsed data document, or undefined — a
  *  non-meta-schema `$schema` string is a data-file binding (F10/F20-FR-02); a
  *  meta-schema value means the file is itself a schema, not a bound data file. */
-function inlineSchemaRef(parsed: unknown): string | undefined {
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { return undefined; }
-  const ref = (parsed as Record<string, unknown>).$schema;
+function inlineSchemaRef(parsed: unknown, text: string, languageId: string): string | undefined {
+  // Every F10 form counts, as in the editor: a YAML file bound by the
+  // `# yaml-language-server: $schema=` comment has no `$schema` key to parse.
+  const written = inlineSchemaReference(text, languageId)?.url;
+  const ref = written || (parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>).$schema
+    : undefined);
   if (typeof ref !== 'string' || isMetaSchemaRef(ref)) { return undefined; }
   return ref;
 }
@@ -547,12 +552,14 @@ export async function validateWorkspace(request: ValidateWorkspaceRequest, io: T
     const relPath = path.relative(dir, abs) || path.basename(abs);
     const languageId = languageIdForPath(abs) ?? 'json';
     let items: unknown[];
+    let dataText: string;
     try {
-      items = parseDataText(io.readFile(abs), languageId);
+      dataText = io.readFile(abs);
+      items = parseDataText(dataText, languageId);
     } catch {
       continue; // unparseable / unreadable file — not a schema-bound data file
     }
-    const ref = inlineSchemaRef(items[0]);
+    const ref = inlineSchemaRef(items[0], dataText, languageId);
     if (!ref) { continue; } // only inline-$schema-bound data files are in scope
 
     const schemaAbs = isRemote(ref) ? ref : path.resolve(path.dirname(abs), ref);
@@ -569,7 +576,7 @@ export async function validateWorkspace(request: ValidateWorkspaceRequest, io: T
     }
     let issues;
     try {
-      issues = validateInstances(items, schema, io.readFile(abs), languageId, compile);
+      issues = validateInstances(items, schema, dataText, languageId, compile);
     } catch (e) {
       issues = [{ message: `Cannot validate: ${(e as Error).message}` }];
     }

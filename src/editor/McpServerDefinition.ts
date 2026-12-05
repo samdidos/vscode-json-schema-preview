@@ -62,7 +62,12 @@ export function registerMcpServerDefinition(context: vscode.ExtensionContext): b
     lm.registerMcpServerDefinitionProvider(MCP_PROVIDER_ID, {
       provideMcpServerDefinitions: () => {
         const spec = serverDefinitionSpec(version);
-        return [new Definition(spec.label, spec.command, spec.args, undefined, spec.version)];
+        const definition = new Definition(spec.label, spec.command, spec.args, undefined, spec.version);
+        // Tools resolve relative file arguments against the server's working
+        // directory; left unset it is the editor's own, not the workspace.
+        const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+        if (folder) { (definition as { cwd?: vscode.Uri }).cwd = folder; }
+        return [definition];
       },
     }),
   );

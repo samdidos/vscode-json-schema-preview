@@ -399,7 +399,7 @@ suite('[F19-FR-09] subschemaAt — combinators, patternProperties, additionalPro
   const schema = {
     oneOf: [{ properties: { a: { type: 'string' } } }, { properties: { b: { type: 'number' } } }],
     anyOf: [{ properties: { a: { type: 'boolean' } } }],
-    patternProperties: { '^x-': { description: 'extension' }, '^(?=(a+)+$)': {} },
+    patternProperties: { '^x-': { description: 'extension' }, '(aaa': {} },
     properties: { env: { additionalProperties: { type: 'string', description: 'any var' } } },
   };
 
@@ -412,7 +412,7 @@ suite('[F19-FR-09] subschemaAt — combinators, patternProperties, additionalPro
   test('[F19-FR-09] patternProperties and additionalProperties give unnamed keys a schema', () => {
     assert.deepStrictEqual(subschemaAt(schema, ['x-foo'], none), { description: 'extension' });
     assert.deepStrictEqual(subschemaAt(schema, ['env', 'PATH'], none), { type: 'string', description: 'any var' });
-    assert.strictEqual(subschemaAt(schema, ['aaa'], none), undefined, 'a refused pattern never matches');
+    assert.strictEqual(subschemaAt(schema, ['aaa'], none), undefined, 'a pattern that does not compile never matches');
     assert.strictEqual(subschemaAt(schema, ['other'], none), undefined);
   });
 

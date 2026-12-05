@@ -6,7 +6,7 @@
 import * as YAML from 'yaml';
 import { isYaml, isToml, stripJsoncComments, parseJsonl, parseToml, jsonlRecordSpans } from './languages';
 import { compileSchemaCached, type CompileOptions } from './ajvFactory';
-import { parseJsonPointer, locatePointerTarget, isMetaSchemaUri, type SourceSpan } from './schemaPointer';
+import { parseJsonPointer, locatePointerTarget, isMetaSchemaUri, stripBom, type SourceSpan } from './schemaPointer';
 import { locateTomlPath } from './tomlLocator';
 
 /** Files above this size are skipped with a note (F20-FR-03). */
@@ -83,7 +83,8 @@ export function isSchemaFileCandidate(fileName: string, text: string): boolean {
  *  YAML stream of several `---`-separated documents is one instance per
  *  document (F03-FR-21), like a JSONL file's records.
  *  Throws with a descriptive message on unparsable input. */
-export function parseDataText(text: string, languageId: string): unknown[] {
+export function parseDataText(source: string, languageId: string): unknown[] {
+  const text = stripBom(source);
   if (isYaml(languageId)) { return parseYamlDocuments(text); }
   if (isToml(languageId)) { return [parseToml(text)]; }
   if (languageId === 'jsonl') { return parseJsonl(text); }

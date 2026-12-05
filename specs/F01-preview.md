@@ -60,14 +60,17 @@ in a VS Code webview panel beside the editor. Rendering is delegated to the
 
 - **F01-FR-30** The generated documentation MUST be shown under a single
   Content-Security-Policy that the extension places at the start of `<head>`;
-  any policy already in the generated HTML MUST be removed. The policy's script
-  nonce MUST be given only to `<script src>` tags loading the templates' own
-  libraries over `https` from an allow-listed host (jQuery, Bootstrap and Font
-  Awesome CDNs), and any nonce already in the HTML MUST be stripped. A script
-  copied into the page from a schema (e.g. a description rendered with
-  `description_safe_mode` off) therefore never runs. The policy MUST also
-  forbid `<base>` and form submission. Scripts a custom template loads from
-  any other host do not run (a known limitation).
+  any policy already in the generated HTML MUST be removed. The policy MUST
+  allow scripts only from the templates' own library hosts over `https` (the
+  jQuery, Bootstrap and Font Awesome CDNs), named in the policy itself, plus
+  the nonce of the script the extension appends. No tag in the generated HTML
+  may carry that nonce: any `nonce` attribute already there MUST be stripped
+  and none added, since choosing tags by reading their attributes out of HTML
+  can be fooled (a `data-src` naming a trusted host beside a `src` naming
+  another). A script copied into the page from a schema (e.g. a description
+  rendered with `description_safe_mode` off) therefore never runs. The policy
+  MUST also forbid `<base>` and form submission. Scripts a custom template
+  loads from any other host do not run (a known limitation).
 - **F01-FR-31** Every file the preview writes for the tool (the rendered
   output, the generated config, the live-update buffer — F02-FR-06) MUST be
   written in a private directory created with an unpredictable name for that

@@ -284,3 +284,26 @@ suite('[F04-FR-01][F13-FR-15] isSchemaFileCandidate — which files are schemas 
     assert.ok(!isSchemaFileCandidate('/w/plain.json', '{"a": 1}'));
   });
 });
+
+suite('[F03-FR-23] a leading byte-order mark is ignored', () => {
+  const { parseDataText: parse, validateInstances: check } = require('../../core/workspaceValidation');
+  const { parseSchemaText: parseSchema } = require('../../core/schemaPointer');
+  const BOM = '\ufeff';
+
+  test('data parses in every format', () => {
+    assert.deepStrictEqual(parse(`${BOM}{"a":1}`, 'json'), [{ a: 1 }]);
+    assert.deepStrictEqual(parse(`${BOM}{"a":1} // c`, 'jsonc'), [{ a: 1 }]);
+    assert.deepStrictEqual(parse(`${BOM}{"a":1}\n{"a":2}\n`, 'jsonl'), [{ a: 1 }, { a: 2 }]);
+    assert.deepStrictEqual(parse(`${BOM}a: 1\n`, 'yaml'), [{ a: 1 }]);
+    assert.deepStrictEqual(parse(`${BOM}a = 1\n`, 'toml'), [{ a: 1 }]);
+  });
+
+  test('a schema parses, and errors keep their line', () => {
+    const schema = parseSchema(`${BOM}{"properties":{"a":{"type":"integer"}}}`, 'json');
+    assert.deepStrictEqual(schema, { properties: { a: { type: 'integer' } } });
+    const text = `${BOM}{\n  "a": "x"\n}`;
+    const issues = check(parse(text, 'json'), schema, text, 'json');
+    assert.strictEqual(issues.length, 1);
+    assert.strictEqual(issues[0].line, 1);
+  });
+});

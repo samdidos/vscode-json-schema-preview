@@ -38,7 +38,10 @@ Every panel this extension opens — the preview, the visual editor, the config
 panel, the `$ref` graph — is a hardened webview:
 
 - A **nonce-based Content Security Policy**: only scripts carrying the
-  panel's freshly generated nonce execute, so injected markup cannot run.
+  panel's freshly generated nonce execute, so injected markup cannot run. In
+  the preview, the policy additionally names the three library CDNs the
+  non-default templates load from (jQuery, Bootstrap, Font Awesome); no tag in
+  the generated page is ever given the nonce.
 - **HTML-escaped schema content**: schema text is escaped before it reaches the
   panel, so a `description` containing markup renders as text rather than DOM.
 - **No remote code**: the default `flat` render template is chosen specifically

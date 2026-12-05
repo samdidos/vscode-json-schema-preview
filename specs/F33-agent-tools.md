@@ -106,7 +106,10 @@ consumes it.
   the `jstk mcp` server with no manual configuration. The definition MUST
   launch the published CLI package (`npx json-schema-toolkit mcp`) rather than
   bundle the CLI into the extension, so the .vsix stays within its size budget
-  (S03) and the two ship independently. Registration MUST be feature-detected:
+  (S03) and the two ship independently. The definition MUST start the server
+  in the first workspace folder when one is open, so relative file arguments
+  resolve against the workspace as F33-FR-08 does for the editor's own tools.
+  Registration MUST be feature-detected:
   on a host without the API the extension MUST behave exactly as before.
 - **F33-FR-16** The CLI package MUST carry the metadata the open MCP Registry
   expects — a `server.json` describing the stdio server and the `mcpName`

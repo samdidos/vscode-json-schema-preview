@@ -62,8 +62,8 @@ keys and enum values, and hover documentation, driven by the bound schema.
 - **F19-FR-09** The subschema for a path MUST also be found through `oneOf`/
   `anyOf` branches (whose properties are offered as keys alongside `allOf`'s),
   a matching `patternProperties` entry, and an object `additionalProperties`.
-  Patterns MUST run on the same linear-time engine as validation; one it
-  refuses never matches.
+  Patterns MUST run on the same engine as validation (F03-FR-22); one that
+  does not compile never matches.
 
 ### Hover
 
