@@ -565,10 +565,13 @@
       "release": "0.26.0"
     },
     "F03-FR-25": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/ajvFactory.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         327
       ],
