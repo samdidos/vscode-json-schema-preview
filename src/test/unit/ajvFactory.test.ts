@@ -229,10 +229,18 @@ suite('[F03-FR-22] patterns run on a linear-time engine', () => {
   });
 
   test('\\uXXXX escapes stay on the linear engine', () => {
-    // Nested quantifiers: refused if this fell back to the native engine.
-    const validate = compileSchema({ type: 'string', pattern: '^([\\u0041-\\u005a]+\\u{2d}?)+$' }, { strict: false });
-    assert.strictEqual(validate('AB-CD'), true);
+    resetPatternBudget();
+    // Nested quantifiers, assembled at runtime for the same reason as `evil`
+    // above. On the native fallback the long value would exhaust the budget,
+    // and the cooldown would then fail 'AB-CD'; on RE2 both answer at once.
+    const nested = ['^([\\u0041-\\u005a]', '+\\u{2d}?)+$'].join('');
+    const validate = compileSchema({ type: 'string', pattern: nested }, { strict: false });
+    const started = Date.now();
+    assert.strictEqual(validate('A'.repeat(5000) + '!'), false);
+    assert.ok(Date.now() - started < PATTERN_BUDGET_MS, 'RE2 does not backtrack');
+    assert.strictEqual(validate('AB-CD'), true, 'no budget was spent, so nothing is in cooldown');
     assert.strictEqual(validate('ab'), false);
+    resetPatternBudget();
     assert.strictEqual(linearRegExp('^\\\\u0041$', 'u').test('\\u0041'), true, 'an escaped backslash is not an escape');
     assert.strictEqual(linearRegExp('^\\uD83D\\uDE00$', 'u').test('\u{1F600}'), true, 'a surrogate pair still matches, natively');
   });
