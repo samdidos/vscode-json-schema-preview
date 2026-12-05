@@ -2826,6 +2826,15 @@
       ],
       "note": "Preserve unsupported recursive/dynamic keywords and report migrated-output pointers at every schema position, including schema-valued dependencies; separate CLI JSON notes from rewrites and offer complete editor details behind a compact warning. Covered by migration, command and CLI tests."
     },
+    "F22-FR-14": {
+      "status": "implemented",
+      "impl": [
+        "src/core/draftMigration.ts"
+      ],
+      "note": "Merge dependencies into existing dependentRequired/dependentSchemas (and back) instead of replacing them; same-name entries combine losslessly (array union / allOf) and are reported; a non-object target keyword leaves the node unchanged with a note (#311).",
+      "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05"
+    },
     "F22-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -3471,7 +3480,8 @@
         "src/editor/extensionServices.ts"
       ],
       "note": "The layout itself is the implementation: modules live in src/core, src/webview, src/toolkit, src/cli and src/editor by what they import; the direction of every edge is checked by architecture.test.ts.",
-      "specifiedAt": "2026-12-04"
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-05"
     },
     "F28-FR-01": {
       "status": "implemented",

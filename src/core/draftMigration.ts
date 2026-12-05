@@ -99,8 +99,7 @@ function transform(node: unknown, path: string, ctx: Ctx, isRoot: boolean): unkn
       for (const k of Object.keys(src)) {
         // Draft-07 dependencies also accepts property-name arrays, not schemas.
         if (key === 'dependencies' && Array.isArray(src[k])) { next[k] = src[k]; continue; }
-        const token = k.replace(/~/g, '~0').replace(/\//g, '~1');
-        next[k] = transform(src[k], `${path}/${key}/${token}`, ctx, false);
+        next[k] = transform(src[k], `${path}/${key}/${pointerToken(k)}`, ctx, false);
       }
       obj[key] = next;
     }
@@ -220,30 +219,62 @@ function migrateItems(obj: Record<string, unknown>, path: string, ctx: Ctx): Rec
 }
 
 // F22-FR-07: dependencies ↔ dependentRequired/dependentSchemas.
+// F22-FR-14: merge into any target keyword already present instead of replacing
+// it, combining (never dropping) entries that share a property name.
 function migrateDependencies(obj: Record<string, unknown>, path: string, ctx: Ctx): Record<string, unknown> {
   const split = RANK[ctx.target] >= RANK['2019-09'];
-  if (split && isObject(obj.dependencies)) {
-    const deps = obj.dependencies as Record<string, unknown>;
-    const dependentRequired: Record<string, unknown> = {};
-    const dependentSchemas: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(deps)) {
-      if (Array.isArray(v)) { dependentRequired[k] = v; }
-      else { dependentSchemas[k] = v; }
+  const sources = split ? ['dependencies'] : ['dependentRequired', 'dependentSchemas'];
+  const targets = split ? ['dependentRequired', 'dependentSchemas'] : ['dependencies'];
+  if (!sources.some((k) => isObject(obj[k]))) { return obj; }
+
+  const blocked = targets.find((k) => k in obj && !isObject(obj[k]));
+  if (blocked) {
+    ctx.changes.push({
+      path: `${path}/${blocked}`, kind: 'note',
+      change: `${blocked} is not an object, so ${sources.join('/')} could not be merged into it; manual review required (left unchanged; pointer refers to migrated output).`,
+    });
+    return obj;
+  }
+
+  const out: Record<string, unknown> = { ...obj };
+  const merged: Record<string, Record<string, unknown>> = {};
+  for (const k of targets) {
+    merged[k] = isObject(obj[k]) ? { ...(obj[k] as Record<string, unknown>) } : {};
+  }
+  for (const source of sources) {
+    if (!isObject(obj[source])) { continue; }
+    for (const [name, value] of Object.entries(obj[source] as Record<string, unknown>)) {
+      const target = split ? (Array.isArray(value) ? 'dependentRequired' : 'dependentSchemas') : 'dependencies';
+      const into = merged[target];
+      if (Object.prototype.hasOwnProperty.call(into, name)) {
+        into[name] = combineDependency(into[name], value);
+        record(ctx, `${path}/${target}/${pointerToken(name)}`,
+          `${source} entry "${name}" combined with an existing ${target} entry`);
+      } else {
+        into[name] = value;
+      }
     }
-    const { dependencies, ...rest } = obj;
-    const out: Record<string, unknown> = { ...rest };
-    if (Object.keys(dependentRequired).length) { out.dependentRequired = dependentRequired; }
-    if (Object.keys(dependentSchemas).length) { out.dependentSchemas = dependentSchemas; }
-    record(ctx, path, 'dependencies split into dependentRequired/dependentSchemas');
-    return out;
+    delete out[source];
   }
-  if (!split && (isObject(obj.dependentRequired) || isObject(obj.dependentSchemas))) {
-    const merged: Record<string, unknown> = {};
-    if (isObject(obj.dependentRequired)) { Object.assign(merged, obj.dependentRequired); }
-    if (isObject(obj.dependentSchemas)) { Object.assign(merged, obj.dependentSchemas); }
-    const { dependentRequired, dependentSchemas, ...rest } = obj;
-    record(ctx, path, 'dependentRequired/dependentSchemas merged into dependencies');
-    return { ...rest, dependencies: merged };
+  for (const k of targets) {
+    if (Object.keys(merged[k]).length || k in obj) { out[k] = merged[k]; }
   }
-  return obj;
+  record(ctx, path, split
+    ? 'dependencies split into dependentRequired/dependentSchemas'
+    : 'dependentRequired/dependentSchemas merged into dependencies');
+  return out;
+}
+
+function pointerToken(k: string): string {
+  return k.replace(/~/g, '~0').replace(/\//g, '~1');
+}
+
+// Lossless combination of two dependency entries for the same property name:
+// both must hold, so arrays union and anything else conjoins under allOf.
+function combineDependency(existing: unknown, incoming: unknown): unknown {
+  if (Array.isArray(existing) && Array.isArray(incoming)) {
+    return [...new Set([...existing, ...incoming])];
+  }
+  const asSchema = (v: unknown): unknown => (Array.isArray(v) ? { required: v } : v);
+  return { allOf: [asSchema(existing), asSchema(incoming)] };
 }

@@ -68,6 +68,18 @@ untouched (the same conservative stance as F15's `unclassified`).
   separate `notes` array, keeping `changes` empty for note-only results.
   The command MUST use a compact count in its warning and offer a "Show details"
   action that exposes every note without notification truncation.
+- **F22-FR-14** When FR-07's source and target keywords coexist on the same
+  node, the transform MUST merge into the existing target keyword(s) rather
+  than replace them, so no entry is dropped
+  ([#311](https://github.com/samdidos/vscode-json-schema-preview/issues/311)).
+  When one property name appears in more than one of them, the entries MUST be
+  combined without loss of meaning, and each combination MUST be reported as a
+  change at the merged entry's pointer: two property-name arrays become their
+  ordered, duplicate-free union; otherwise each array `a` is treated as the
+  schema `{ "required": a }` and the schemas are combined as `{ "allOf": [
+  existing, incoming ] }`. If an existing target keyword is not an object, the
+  node's dependency keywords MUST be left unchanged and a `kind: "note"` entry
+  (as in FR-13) MUST be emitted for manual review.
 
 ### Command (VS Code)
 

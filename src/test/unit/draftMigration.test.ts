@@ -202,6 +202,73 @@ suite('[F22-FR-07] migrateSchema() — dependencies split/merge', () => {
   });
 });
 
+suite('[F22-FR-14] migrateSchema() — dependency keywords that coexist', () => {
+  test('[F22-FR-14] to draft-07: keeps existing dependencies entries (#311 repro)', () => {
+    const r = migrateSchema({
+      $schema: 'https://json-schema.org/draft/2019-09/schema',
+      dependencies: { z: { $recursiveRef: '#' } },
+      dependentSchemas: { a: { $recursiveRef: '#' } },
+      dependentRequired: { b: ['c'] },
+    }, 'draft-07');
+    const out = r.schema as Record<string, unknown>;
+    assert.deepStrictEqual(out.dependencies, {
+      z: { $recursiveRef: '#' }, b: ['c'], a: { $recursiveRef: '#' },
+    });
+    assert.ok(!('dependentRequired' in out) && !('dependentSchemas' in out));
+  });
+
+  test('[F22-FR-14] to 2020-12: keeps existing dependentRequired entries', () => {
+    const out = to({
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      dependencies: { a: ['b'], s: { type: 'object' } },
+      dependentRequired: { x: ['y'] },
+      dependentSchemas: { t: { minProperties: 1 } },
+    }, '2020-12');
+    assert.deepStrictEqual(out.dependentRequired, { x: ['y'], a: ['b'] });
+    assert.deepStrictEqual(out.dependentSchemas, { t: { minProperties: 1 }, s: { type: 'object' } });
+    assert.ok(!('dependencies' in out));
+  });
+
+  test('[F22-FR-14] to 2019-09: same-name arrays union, same-name schemas conjoin, each reported', () => {
+    const r = migrateSchema({
+      dependencies: { a: ['b', 'c'], s: { required: ['p'] } },
+      dependentRequired: { a: ['c', 'd'] },
+      dependentSchemas: { s: { id: 'q' } },
+    }, '2019-09');
+    const out = r.schema as Record<string, any>;
+    assert.deepStrictEqual(out.dependentRequired, { a: ['c', 'd', 'b'] });
+    assert.deepStrictEqual(out.dependentSchemas.s.allOf[1], { required: ['p'] });
+    assert.strictEqual(out.dependentSchemas.s.allOf[0].$id, 'q', 'combined schema is still recursed');
+    const paths = r.changes.map((c) => c.path);
+    assert.ok(paths.includes('/dependentRequired/a'));
+    assert.ok(paths.includes('/dependentSchemas/s'));
+  });
+
+  test('[F22-FR-14] to draft-07: array and schema for the same name combine under allOf', () => {
+    const r = migrateSchema({
+      dependencies: { k: ['x'] },
+      dependentRequired: { k: ['y'], 'a/b': ['z'] },
+      dependentSchemas: { k: { minProperties: 2 }, 'a/b': true },
+    }, 'draft-07');
+    const out = r.schema as Record<string, any>;
+    assert.deepStrictEqual(out.dependencies.k, {
+      allOf: [{ required: ['x', 'y'] }, { minProperties: 2 }],
+    });
+    assert.deepStrictEqual(out.dependencies['a/b'], { allOf: [{ required: ['z'] }, true] });
+    assert.ok(r.changes.some((c) => c.path === '/dependencies/a~1b'));
+    assert.strictEqual(r.changes.filter((c) => c.path === '/dependencies/k').length, 2);
+  });
+
+  test('[F22-FR-14] a non-object target keyword leaves dependencies unchanged with a note', () => {
+    const r = migrateSchema({ dependencies: { a: ['b'] }, dependentRequired: 'oops' }, '2020-12');
+    const out = r.schema as Record<string, unknown>;
+    assert.deepStrictEqual(out.dependencies, { a: ['b'] });
+    assert.strictEqual(out.dependentRequired, 'oops');
+    const note = r.changes.find((c) => c.kind === 'note');
+    assert.ok(note && note.path === '/dependentRequired');
+  });
+});
+
 suite('[F22-FR-08] migrateSchema() — recursion coverage', () => {
   test('transforms nested schemas under allOf/anyOf/oneOf and $defs', () => {
     const out = to({
