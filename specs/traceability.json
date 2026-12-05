@@ -2259,20 +2259,26 @@
       "release": "0.24.0"
     },
     "F16-FR-12": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/sampleDataGenerator.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         326
       ],
       "release": "0.25.0"
     },
     "F16-FR-13": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/sampleDataGenerator.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         326
       ],
