@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 
-const { registerWorkspaceValidation } = require('../../WorkspaceValidateCommand');
+const { registerWorkspaceValidation } = require('../../editor/WorkspaceValidateCommand');
 
 function fakeAuth(fetchText?: (url: string) => Promise<string>) {
   let calls = 0;

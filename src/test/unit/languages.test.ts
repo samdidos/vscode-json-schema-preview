@@ -3,7 +3,7 @@ import {
   JSON_LANGS, YAML_LANGS, TOML_LANGS, ALL_LANGS,
   isYaml, isToml, isSupported,
   stripJsoncComments, parseJsonl, parseToml,
-} from '../../languages';
+} from '../../core/languages';
 
 suite('language constants', () => {
   test('JSON_LANGS contains json, jsonc, jsonl', () => {

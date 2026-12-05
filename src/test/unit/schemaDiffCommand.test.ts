@@ -4,8 +4,8 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 
-const { registerSchemaDiff } = require('../../SchemaDiffCommand');
-const { AuthRequiredError } = require('../../SchemaAuthManager');
+const { registerSchemaDiff } = require('../../editor/SchemaDiffCommand');
+const { AuthRequiredError } = require('../../editor/SchemaAuthManager');
 
 function fakeAuth(fetchText?: (url: string) => Promise<string>) {
   return { fetchText: fetchText ?? (async () => '{}') } as any;

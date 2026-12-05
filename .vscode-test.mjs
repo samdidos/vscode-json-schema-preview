@@ -9,11 +9,11 @@ export default defineConfig({
     exclude: [
       'src/test/**',
       // Excluded: require a live Python subprocess — no unit-testable logic.
-      'src/python.ts',
+      'src/editor/python.ts',
       // Excluded: pure VS Code WebviewPanel + postMessage UI — no unit-testable logic.
-      'src/SchemaEditorPanel.ts',
+      'src/editor/SchemaEditorPanel.ts',
       // Excluded: VS Code WebviewPanel + Python subprocess at runtime — no unit-testable logic.
-      'src/ConfigWebPanel.ts',
+      'src/editor/ConfigWebPanel.ts',
     ],
     reporter: ['text', 'json-summary'],
   },

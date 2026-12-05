@@ -16,7 +16,7 @@ import {
   DEFAULT_REMOTE_FETCH_TIMEOUT_MS,
   DEFAULT_REF_GRAPH_MAX_DEPTH,
   MIN_TIMEOUT_MS,
-} from '../../settings';
+} from '../../editor/settings';
 
 suite('resolveTimeoutMs()', () => {
   test('[S03-SR-14] falls back when value is undefined', () => {

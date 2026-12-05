@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 
-const { TomlIntellisenseProvider } = require('../../TomlIntellisenseProvider');
+const { TomlIntellisenseProvider } = require('../../editor/TomlIntellisenseProvider');
 
 /** An F08 cache stand-in: each entry is written to a real file, since the
  *  provider checks the cached file's modification time. */
@@ -267,7 +267,7 @@ suite('[F19-FR-03][F19-FR-04][F19-FR-06] TomlIntellisenseProvider — insertion 
 });
 
 suite('[F19-FR-06] rebaseRefs', () => {
-  const { rebaseRefs } = require('../../TomlIntellisenseProvider');
+  const { rebaseRefs } = require('../../editor/TomlIntellisenseProvider');
   test('[F19-FR-06] local and relative refs become absolute ids of the file they were written in', () => {
     const base = path.join(path.sep, 'x', 'common.json');
     const out = rebaseRefs({ a: { $ref: '#/$defs/b' }, c: [{ $ref: 'other.json' }], d: { $ref: 'https://e.com/s.json#/f' } }, base);

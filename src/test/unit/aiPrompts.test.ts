@@ -9,7 +9,7 @@ const {
   sampleDataPrompt,
   migrationNotesPrompt,
   problemsBlock,
-} = require('../../ai/prompts');
+} = require('../../core/ai/prompts');
 
 const SCHEMA = '{"type":"object","properties":{"name":{"type":"string"}}}';
 

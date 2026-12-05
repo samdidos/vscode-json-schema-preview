@@ -2,9 +2,9 @@ import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
 import { setConfig, getStoredConfig } from '../mocks/vscode';
 
-const { CatalogSuggestionProvider } = require('../../CatalogSuggestionProvider');
-const { SchemaBindingManager } = require('../../SchemaBindingManager');
-const { suggestedEntries } = require('../../schemaCatalog');
+const { CatalogSuggestionProvider } = require('../../editor/CatalogSuggestionProvider');
+const { SchemaBindingManager } = require('../../editor/SchemaBindingManager');
+const { suggestedEntries } = require('../../core/schemaCatalog');
 
 function makeDoc(languageId: string, fsPath = '/ws/tsconfig.json', text = '{}') {
   return {

@@ -5,8 +5,8 @@
 import * as assert from 'assert';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { createAjv } from '../../ajvFactory';
-import { generateTypeScript } from '../../typeGenerator';
+import { createAjv } from '../../core/ajvFactory';
+import { generateTypeScript } from '../../core/typeGenerator';
 
 const ROOT = resolve(__dirname, '../../../');
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf-8');

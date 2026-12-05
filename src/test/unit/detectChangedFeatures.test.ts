@@ -31,7 +31,7 @@ suite('S08 — release-scoped demo selection', () => {
     const diff = [
       'specs/F06-inference.md',
       'specs/traceability.json',
-      'src/PreviewWebPanel.ts',
+      'src/editor/PreviewWebPanel.ts',
       'specs/S02-workspace-trust.md',
       'specs/F06-inference.md', // duplicate line (e.g. a rename) must not duplicate the id
     ].join('\n');

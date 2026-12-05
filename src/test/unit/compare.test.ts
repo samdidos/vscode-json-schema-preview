@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { byCodeUnit } from '../../compare';
+import { byCodeUnit } from '../../core/compare';
 
 suite('byCodeUnit — explicit default sort order', () => {
   test('matches Array.prototype.sort() with no comparator', () => {

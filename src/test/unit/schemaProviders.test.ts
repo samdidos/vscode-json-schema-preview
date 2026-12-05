@@ -1,14 +1,14 @@
 import * as assert from 'assert';
 import * as vscodeMock from '../mocks/vscode';
 
-const { SchemaOutlineProvider, registerSchemaOutline } = require('../../SchemaOutlineProvider');
+const { SchemaOutlineProvider, registerSchemaOutline } = require('../../editor/SchemaOutlineProvider');
 const {
   SchemaRefactorProvider, SchemaRenameProvider, SchemaReferenceProvider, registerSchemaRefactorings, debouncedRefresher,
-} = require('../../SchemaRefactorProvider');
-const { CompatCodeLensProvider, countBreaking, registerCompatCodeLens } = require('../../CompatCodeLensProvider');
-const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../SchemaTestsCommand');
-const { createWorkspaceIo, registerLanguageModelTools } = require('../../LanguageModelTools');
-const { isInsideRoot } = require('../../pathSafety');
+} = require('../../editor/SchemaRefactorProvider');
+const { CompatCodeLensProvider, countBreaking, registerCompatCodeLens } = require('../../editor/CompatCodeLensProvider');
+const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../editor/SchemaTestsCommand');
+const { createWorkspaceIo, registerLanguageModelTools } = require('../../editor/LanguageModelTools');
+const { isInsideRoot } = require('../../core/pathSafety');
 
 /** Minimal TextDocument stand-in with real offset/position arithmetic. */
 function doc(text: string, opts: { languageId?: string; path?: string } = {}) {
@@ -318,17 +318,17 @@ suite('[F33-FR-08][F33-FR-09] LanguageModelTools — workspace confinement', () 
   });
 
   test('the workspace IO refuses to read outside the root', () => {
-    const io = createWorkspaceIo('/w', '1.0.0');
+    const io = createWorkspaceIo('/w');
     assert.throws(() => io.readFile('/etc/passwd'), /Refusing to read outside the workspace/);
   });
 
   test('the workspace IO refuses to fetch at all', async () => {
-    const io = createWorkspaceIo('/w', '1.0.0');
+    const io = createWorkspaceIo('/w');
     await assert.rejects(() => io.fetchText('https://x.test/s.json'), /do not fetch/);
   });
 
   test('the workspace IO refuses to walk outside the root', () => {
-    assert.deepStrictEqual(createWorkspaceIo('/w', '1.0.0').walk('/etc'), []);
+    assert.deepStrictEqual(createWorkspaceIo('/w').walk('/etc'), []);
   });
 
   test('registration is a no-op when the host has no tool API', () => {
@@ -342,7 +342,7 @@ suite('[F33-FR-08][F33-FR-09] LanguageModelTools — workspace confinement', () 
   });
 
   test('registers one tool per descriptor when the API is present', () => {
-    const { AGENT_TOOLS } = require('../../agentTools');
+    const { AGENT_TOOLS } = require('../../toolkit/agentTools');
     vscodeMock.lm.registerTool.returns({ dispose: () => undefined });
     const context = { subscriptions: [] as unknown[], extension: { packageJSON: { version: '1.0.0' } } };
     registerLanguageModelTools(context as never);

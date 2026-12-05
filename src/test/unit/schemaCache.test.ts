@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-const { SchemaCache } = require('../../SchemaCache');
+const { SchemaCache } = require('../../editor/SchemaCache');
 
 /** In-memory globalState + a real temp dir for globalStorageUri, mirroring VS Code's ExtensionContext shape. */
 function makeContext() {

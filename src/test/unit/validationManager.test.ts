@@ -5,8 +5,8 @@ import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 import { setConfig } from '../mocks/vscode';
 
-const { validateCurrentFile, validationDiagnostics } = require('../../ValidationManager');
-const { HttpError } = require('../../reliability');
+const { validateCurrentFile, validationDiagnostics } = require('../../editor/ValidationManager');
+const { HttpError } = require('../../core/reliability');
 
 function positionAt(text: string, offset: number) {
   const before = text.slice(0, offset);
@@ -83,7 +83,7 @@ suite('[F03-FR-04] validateCurrentFile() — schema load failures', () => {
   test('[F07-FR-12] an AuthRequiredError offers Configure Auth', async () => {
     const doc = makeDoc('json', '{"$schema":"https://example.com/s.json","name":"Alice"}');
     activate(doc);
-    const { AuthRequiredError } = require('../../SchemaAuthManager');
+    const { AuthRequiredError } = require('../../editor/SchemaAuthManager');
     vscode.window.showErrorMessage.resolves('Configure Auth');
     await validateCurrentFile(fakeAuth(async () => { throw new AuthRequiredError('https://example.com/s.json', 401); }) as any)();
     assert.ok(vscode.window.showErrorMessage.calledWithMatch(/requires authentication \(HTTP 401\)/));
@@ -93,7 +93,7 @@ suite('[F03-FR-04] validateCurrentFile() — schema load failures', () => {
   test('dismissing the auth-required prompt runs no command', async () => {
     const doc = makeDoc('json', '{"$schema":"https://example.com/s.json","name":"Alice"}');
     activate(doc);
-    const { AuthRequiredError } = require('../../SchemaAuthManager');
+    const { AuthRequiredError } = require('../../editor/SchemaAuthManager');
     vscode.window.showErrorMessage.resolves(undefined);
     await validateCurrentFile(fakeAuth(async () => { throw new AuthRequiredError('https://example.com/s.json', 401); }) as any)();
     assert.ok(!vscode.commands.executeCommand.called);
@@ -616,7 +616,7 @@ suite('[F03-FR-21] validateCurrentFile() — multi-document YAML', () => {
 
 suite('[F32-FR-08] validateCurrentFile() — the rule behind each diagnostic', () => {
   test('governingRuleFor returns the subschema holding the failing keyword, for that diagnostic only', async () => {
-    const { governingRuleFor } = require('../../ValidationManager');
+    const { governingRuleFor } = require('../../editor/ValidationManager');
     const doc = makeDoc('json', '{"$schema":"https://example.com/s.json","age":-1}');
     activate(doc);
     const schema = { type: 'object', properties: { age: { type: 'integer', minimum: 0, description: 'Years' } } };

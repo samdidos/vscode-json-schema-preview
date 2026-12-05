@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
 
-const { migrateDraftCommand } = require('../../DraftMigrationCommand');
+const { migrateDraftCommand } = require('../../editor/DraftMigrationCommand');
 
 const META_07 = 'http://json-schema.org/draft-07/schema#';
 

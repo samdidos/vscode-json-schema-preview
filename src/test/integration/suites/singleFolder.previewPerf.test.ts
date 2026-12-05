@@ -20,7 +20,7 @@ import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { closeAllEditors, FIXTURES_ROOT } from '../helpers';
-import { openJsonSchema, openJsonSchemaFiles } from '../../../PreviewWebPanel';
+import { openJsonSchema, openJsonSchemaFiles } from '../../../editor/PreviewWebPanel';
 
 const FIXTURE = path.join(FIXTURES_ROOT, 'single-folder');
 const SCHEMA_URI = vscode.Uri.file(path.join(FIXTURE, 'schema.json'));

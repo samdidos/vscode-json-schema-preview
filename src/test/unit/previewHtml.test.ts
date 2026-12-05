@@ -1,8 +1,8 @@
 import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
-import { secureGeneratedHtml, absolutizeRelativeRefs, withTempDir } from '../../previewHtml';
-import { isMetaSchemaUri } from '../../schemaPointer';
+import { secureGeneratedHtml, absolutizeRelativeRefs, withTempDir } from '../../webview/previewHtml';
+import { isMetaSchemaUri } from '../../core/schemaPointer';
 
 suite('previewHtml — secureGeneratedHtml', () => {
   const page = (body: string, head = '') =>

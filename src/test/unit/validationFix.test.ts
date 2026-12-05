@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import {
   buildFixes, applyFix, computeFixEdits, pointerOf, fixTargetPointer,
   type AjvErrorLike, type ValidationFix,
-} from '../../validationFix';
+} from '../../core/validationFix';
 
 /** Shorthand for an Ajv-style error object. */
 function err(keyword: string, instancePath: string, params: Record<string, unknown>): AjvErrorLike {

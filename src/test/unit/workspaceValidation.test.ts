@@ -14,7 +14,7 @@ const {
   MAX_FILE_BYTES,
   DEFAULT_MAX_FILES,
   isSchemaFileCandidate,
-} = require('../../workspaceValidation');
+} = require('../../core/workspaceValidation');
 
 const META: any = { truncated: false, maxFiles: DEFAULT_MAX_FILES, untrusted: false, skippedLarge: 0 };
 
@@ -232,7 +232,7 @@ suite('[F03-FR-18] the inline $schema binding is validated as absent', () => {
 });
 
 suite('[F03-FR-21] workspaceValidation — multi-document YAML', () => {
-  const { yamlDocumentSpans, isMultiDocument } = require('../../workspaceValidation');
+  const { yamlDocumentSpans, isMultiDocument } = require('../../core/workspaceValidation');
   const text = 'a: 1\n---\na: x\n---\na: 3\n';
   const schema = { type: 'object', properties: { a: { type: 'integer' } } };
 

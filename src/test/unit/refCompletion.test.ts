@@ -6,9 +6,9 @@ import * as vscode from '../mocks/vscode';
 
 const {
   refCompletionContext, referenceTargets, refCandidates, escapePointerToken,
-} = require('../../refCompletion');
-const { SchemaRefCompletionProvider, toRelativeRef } = require('../../SchemaRefCompletionProvider');
-const { parseJsonPointer, resolvePointer } = require('../../schemaPointer');
+} = require('../../core/refCompletion');
+const { SchemaRefCompletionProvider, toRelativeRef } = require('../../editor/SchemaRefCompletionProvider');
+const { parseJsonPointer, resolvePointer } = require('../../core/schemaPointer');
 
 const META = 'https://json-schema.org/draft/2020-12/schema';
 

@@ -3,9 +3,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscodeMock from '../mocks/vscode';
 
-const { acquireModel, reportRefusal, ENABLE_SETTING } = require('../../ai/model');
-const { aiCommands, filterByExpectation } = require('../../ai/commands');
-const { getAiEnabled, getAiMaxAttempts, DEFAULT_AI_MAX_ATTEMPTS } = require('../../settings');
+const { acquireModel, reportRefusal, ENABLE_SETTING } = require('../../editor/ai/model');
+const { aiCommands, filterByExpectation } = require('../../editor/ai/commands');
+const { getAiEnabled, getAiMaxAttempts, DEFAULT_AI_MAX_ATTEMPTS } = require('../../editor/settings');
 
 const SRC_DIR = path.join(__dirname, '..', '..', '..', 'src');
 
@@ -205,7 +205,7 @@ suite('[S20-SR-06][F32-NFR-01][S20-SR-10] no vendor SDK, model id, or provider e
     );
     assert.deepStrictEqual(
       users.map(f => path.relative(SRC_DIR, f)).sort(),
-      ['LanguageModelTools.ts', 'ai/model.ts'],
+      ['editor/LanguageModelTools.ts', 'editor/ai/model.ts'],
       'only the model wrapper and the tool registration may touch vscode.lm',
     );
   });

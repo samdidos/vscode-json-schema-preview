@@ -13,7 +13,7 @@
   "ignore": [
     "src/test/mocks/vscode.ts",
     "src/test/e2e/helpers/**",
-    "src/python.ts"
+    "src/editor/python.ts"
   ],
   "ignoreDependencies": [
     "@json-editor/json-editor",

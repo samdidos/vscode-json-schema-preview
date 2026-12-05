@@ -7,8 +7,8 @@
 // implement directly, which keeps the CLI dependency-free (F33-NFR-02) and its
 // supply-chain surface unchanged.
 
-import { AGENT_TOOLS, invokeAgentTool } from '../agentTools';
-import { runCli, type CliIO } from './cli';
+import { AGENT_TOOLS, invokeAgentTool } from '../toolkit/agentTools';
+import type { ToolkitIO } from '../toolkit/io';
 
 /** MCP revision this server implements. */
 export const PROTOCOL_VERSION = '2024-11-05';
@@ -130,9 +130,10 @@ export async function handleMcpMessage(
   }
 }
 
-/** Bind the tool set to the CLI core, so every tool answers exactly as `jstk` does. */
-export function createInvoker(io: CliIO): ToolInvoker {
-  return (name, input) => invokeAgentTool(name, input, argv => runCli(argv, io));
+/** Bind the tool set to the server's I/O. Every tool runs the toolkit operation
+ *  its `jstk` subcommand does, so it answers exactly as the command line would. */
+export function createInvoker(io: ToolkitIO): ToolInvoker {
+  return (name, input) => invokeAgentTool(name, input, io);
 }
 
 /**

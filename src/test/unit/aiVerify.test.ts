@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import fc from 'fast-check';
 
-const { extractJson, extractProse, unwrapFence } = require('../../ai/extract');
+const { extractJson, extractProse, unwrapFence } = require('../../core/ai/extract');
 const {
   verifySchemaResponse,
   runVerifiedGeneration,
@@ -9,7 +9,7 @@ const {
   onlyDescriptionsChanged,
   noPropertyLoss,
   DEFAULT_MAX_ATTEMPTS,
-} = require('../../ai/verify');
+} = require('../../core/ai/verify');
 
 interface Problem { stage: string; message: string }
 type Verified =

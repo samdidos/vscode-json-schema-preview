@@ -19,7 +19,7 @@
         },
         {
           "type": "generic",
-          "path": "src/McpServerDefinition.ts"
+          "path": "src/editor/McpServerDefinition.ts"
         }
       ]
     }

@@ -5,7 +5,7 @@ import {
   fileMatches,
   rankByFileMatch,
   type CatalogEntry,
-} from '../../schemaCatalog';
+} from '../../core/schemaCatalog';
 
 suite('[F12-FR-06][F12-NFR-03] parseCatalog()', () => {
   test('parses well-formed entries', () => {

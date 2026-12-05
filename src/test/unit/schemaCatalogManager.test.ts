@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
 import { setConfig } from '../mocks/vscode';
 
-const { SchemaCatalogManager, buildItems } = require('../../SchemaCatalogManager');
+const { SchemaCatalogManager, buildItems } = require('../../editor/SchemaCatalogManager');
 
 const STORE = 'https://www.schemastore.org/api/json/catalog.json';
 

@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { inlineSchemaReference } from '../../inlineSchema';
+import { inlineSchemaReference } from '../../core/inlineSchema';
 
 suite('Inline binding source locations [F13-FR-11] [F13-NFR-02]', () => {
   test('YAML decodes quoted values and preserves spaces and source positions', () => {

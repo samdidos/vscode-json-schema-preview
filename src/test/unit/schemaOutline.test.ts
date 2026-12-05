@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import fc from 'fast-check';
 
-const { buildOutline } = require('../../schemaOutline');
+const { buildOutline } = require('../../core/schemaOutline');
 
 interface Node {
   name: string;

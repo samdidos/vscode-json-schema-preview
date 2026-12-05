@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from '../mocks/vscode';
-import { ValidationFixProvider } from '../../ValidationFixProvider';
-import { buildFixes } from '../../validationFix';
+import { ValidationFixProvider } from '../../editor/ValidationFixProvider';
+import { buildFixes } from '../../core/validationFix';
 
 /** Document double using a linear offset model (offset === character). */
 function makeDoc(text: string, fsPath = '/ws/data.json') {

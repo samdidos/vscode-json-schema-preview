@@ -54,7 +54,7 @@ suite('extension — activate()', () => {
     ext.activate(context);
     assert.ok(vscode.window.onDidChangeTextEditorVisibleRanges.called);
     const cb = vscode.window.onDidChangeTextEditorVisibleRanges.firstCall.args[0];
-    const preview = require('../../PreviewWebPanel');
+    const preview = require('../../editor/PreviewWebPanel');
     const doc = {
       languageId: 'json',
       getText: () => '{"$schema":"http://json-schema.org/draft-07/schema#"}',
@@ -78,7 +78,7 @@ suite('extension — activate()', () => {
     ext.activate(context);
     assert.ok(vscode.window.onDidChangeTextEditorSelection.called);
     const cb = vscode.window.onDidChangeTextEditorSelection.firstCall.args[0];
-    const preview = require('../../PreviewWebPanel');
+    const preview = require('../../editor/PreviewWebPanel');
     const doc = {
       languageId: 'json',
       getText: () => '{"$schema":"http://json-schema.org/draft-07/schema#"}',

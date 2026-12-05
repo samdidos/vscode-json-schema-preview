@@ -3,13 +3,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscodeMock from '../mocks/vscode';
 
-const { acquireModel, isFatalRequestError, resetModelChoice } = require('../../ai/model');
-const { aiCommands, filterByExpectation } = require('../../ai/commands');
-const { getAiEnabled } = require('../../settings');
-const { runVerifiedGeneration } = require('../../ai/verify');
-const { tooLargeToSend, explainDiagnosticPrompt, describePropertiesPrompt, MAX_CHARS } = require('../../ai/prompts');
-const { extractJson } = require('../../ai/extract');
-const { governingSubschema, subschemaAround } = require('../../ai/context');
+const { acquireModel, isFatalRequestError, resetModelChoice } = require('../../editor/ai/model');
+const { aiCommands, filterByExpectation } = require('../../editor/ai/commands');
+const { getAiEnabled } = require('../../editor/settings');
+const { runVerifiedGeneration } = require('../../core/ai/verify');
+const { tooLargeToSend, explainDiagnosticPrompt, describePropertiesPrompt, MAX_CHARS } = require('../../core/ai/prompts');
+const { extractJson } = require('../../core/ai/extract');
+const { governingSubschema, subschemaAround } = require('../../core/ai/context');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 

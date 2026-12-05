@@ -5,7 +5,7 @@ import * as path from 'path';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
-const { registerSchemaCoverage } = require('../../SchemaCoverageCommand');
+const { registerSchemaCoverage } = require('../../editor/SchemaCoverageCommand');
 
 function fakeCache(readCached?: (url: string) => string | undefined) {
   return { readCached: readCached ?? (() => undefined) } as any;

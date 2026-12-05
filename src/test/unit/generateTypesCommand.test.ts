@@ -4,9 +4,9 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from '../mocks/vscode';
 
-const { generateTypesCommand } = require('../../GenerateTypesCommand');
-const { AuthRequiredError } = require('../../SchemaAuthManager');
-const { TARGET_LANGUAGES } = require('../../typeGenerator');
+const { generateTypesCommand } = require('../../editor/GenerateTypesCommand');
+const { AuthRequiredError } = require('../../editor/SchemaAuthManager');
+const { TARGET_LANGUAGES } = require('../../core/typeGenerator');
 
 function fakeAuth(fetchText: (url: string) => Promise<string>) {
   return { fetchText } as any;

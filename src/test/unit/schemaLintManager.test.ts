@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
-const { SchemaLintManager } = require('../../SchemaLintManager');
+const { SchemaLintManager } = require('../../editor/SchemaLintManager');
 
 /** Document double with the offset/position plumbing the manager needs.
  *  Default filename ends in `.schema.json` so it is lintable even without a

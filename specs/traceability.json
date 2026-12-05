@@ -19,7 +19,9 @@
     "F01-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/core/schemaDetection.ts",
+        "src/editor/schemaDocuments.ts"
       ],
       "note": "isJsonSchemaFile() requires the $schema value's URL hostname to be exactly json-schema.org (parsed via the URL constructor, not a substring/includes check — CodeQL js/incomplete-url-substring-sanitization), so an inline-bound data file (F10) isn't misclassified as a schema; unit-tested"
     },
@@ -27,35 +29,35 @@
       "status": "implemented",
       "impl": [
         "src/extension.ts",
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "setContext jsonschema.isJsonSchema true/false (extension.test.ts)"
     },
     "F01-FR-04": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "existing panel revealed with preserveFocus and re-rendered; silent on save"
     },
     "F01-FR-06": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-07": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -76,142 +78,142 @@
     "F01-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "findConfigFile() unit-tested"
     },
     "F01-FR-11": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-12": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-13": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-14": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-15": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-16": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-17": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-18": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-19": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-20": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-FR-21": {
       "status": "implemented",
       "impl": [
-        "src/fallbackRenderer.ts",
-        "src/PreviewWebPanel.ts"
+        "src/webview/fallbackRenderer.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "renderSchemaHtml + isToolingUnavailable unit-tested; wired into generateDocHTML"
     },
     "F01-FR-22": {
       "status": "implemented",
       "impl": [
-        "src/fallbackRenderer.ts"
+        "src/webview/fallbackRenderer.ts"
       ],
       "note": "static CSP, no scripts, sanitizeHtml on all schema text; unit-tested"
     },
     "F01-FR-23": {
       "status": "manual",
       "impl": [
-        "src/python.ts"
+        "src/editor/python.ts"
       ],
       "note": "getPythonInterpreter: Python-ext environments API -> legacy API -> settings -> python3; python.ts is subprocess-bound (coverage-excluded), verified manually"
     },
     "F01-FR-24": {
       "status": "manual",
       "impl": [
-        "src/python.ts"
+        "src/editor/python.ts"
       ],
       "note": "ensureInstalled: pip candidates incl. --user and --break-system-packages under withProgress; python.ts is subprocess-bound (coverage-excluded), verified manually"
     },
     "F01-FR-25": {
       "status": "manual",
       "impl": [
-        "src/python.ts"
+        "src/editor/python.ts"
       ],
       "note": "packageReadyFor per-interpreter set skips re-checking within the session; python.ts is subprocess-bound (coverage-excluded), verified manually"
     },
     "F01-FR-26": {
       "status": "manual",
       "impl": [
-        "src/python.ts"
+        "src/editor/python.ts"
       ],
       "note": "final throw includes pip command and venv alternative instructions; python.ts is subprocess-bound (coverage-excluded), verified manually"
     },
     "F01-FR-27": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/PreviewWebPanel.ts"
+        "src/editor/settings.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "jsonschema.preview.renderer setting; getPreviewRenderer() (auto|builtin, default auto) unit-tested in settings.test.ts; PreviewWebPanel.generateDocHTML short-circuits to the already-tested renderFallbackHTML when builtin, skipping the Python probe"
     },
     "F01-FR-28": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "getSettingsConfig()/resolveConfigSource() unit-tested in preview.test.ts"
     },
     "F01-FR-29": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "enableFindWidget:true passed to createWebviewPanel; unit-tested via the call's options argument",
       "specifiedAt": "2026-08-11",
@@ -220,8 +222,8 @@
     "F01-FR-30": {
       "status": "implemented",
       "impl": [
-        "src/previewHtml.ts",
-        "src/PreviewWebPanel.ts"
+        "src/webview/previewHtml.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "secureGeneratedHtml: one CSP, nonce only on allow-listed https template scripts",
       "specifiedAt": "2026-12-04",
@@ -230,8 +232,8 @@
     "F01-FR-31": {
       "status": "implemented",
       "impl": [
-        "src/previewHtml.ts",
-        "src/PreviewWebPanel.ts"
+        "src/webview/previewHtml.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "withTempDir: mkdtemp per run, removed in finally",
       "specifiedAt": "2026-12-04",
@@ -240,9 +242,9 @@
     "F01-FR-32": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/PreviewWebPanel.ts",
-        "src/workspaceValidation.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/PreviewWebPanel.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "isMetaSchemaUri shared by preview and workspace validation",
       "specifiedAt": "2026-12-04",
@@ -251,7 +253,7 @@
     "F01-FR-33": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "listeners registered at creation; per-panel positions; renderGeneration guard",
       "specifiedAt": "2026-12-04",
@@ -260,21 +262,21 @@
     "F01-NFR-01": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-NFR-02": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F01-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/fallbackRenderer.ts"
+        "src/webview/fallbackRenderer.ts"
       ],
       "note": "h1 title + h3 nested groups + textual required marker; unit-tested"
     },
@@ -282,185 +284,187 @@
       "status": "implemented",
       "impl": [
         "src/extension.ts",
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "liveUpdate gate unit-tested"
     },
     "F02-FR-02": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-03": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-04": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-05": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-06": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-07": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/previewHtml.ts",
-        "src/PreviewWebPanel.ts"
+        "src/webview/previewHtml.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "temp dir removed in finally; absolutizeRelativeRefs before writing the live buffer"
     },
     "F02-FR-09": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F02-FR-10": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F03-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F03-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "loadSchema parses a schema document by its source format (parseSchema -> languageForSchemaSource + parseSchemaText); unit-tested for YAML-format schema load and a non-parsing schema, and exercised end-to-end by the S08 YAML settings-scope suite"
     },
     "F03-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/ajvFactory.ts",
-        "src/ValidationManager.ts"
+        "src/core/ajvFactory.ts",
+        "src/editor/ValidationManager.ts"
       ],
       "note": "createAjv selects Ajv2020/Ajv2019/draft-07 Ajv by the schema's $schema; pure draftOf() and createAjv() unit-tested plus an end-to-end validateFile test proving a 2020-12 prefixItems keyword is enforced. the same pipeline (compileSchema) also drives workspace/CLI validation, schema tests and the F16 sample self-check"
     },
     "F03-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts",
-        "src/SchemaBindingManager.ts",
+        "src/editor/ValidationManager.ts",
+        "src/editor/SchemaBindingManager.ts",
         "src/extension.ts"
       ],
       "note": "validateCurrentFile falls back to bindingManager.detectNativeSchema(doc).url (F04-FR-15) when there is no inline/settings binding, so auto-bound files validate instead of reporting 'no schema bound' (unit-tested)"
@@ -469,8 +473,10 @@
       "status": "manual",
       "impl": [
         "src/extension.ts",
-        "src/ValidationManager.ts",
-        "package.json"
+        "src/editor/ValidationManager.ts",
+        "package.json",
+        "src/editor/schemaSources.ts",
+        "src/editor/validateOnSave.ts"
       ],
       "note": "save-triggered silent validation; the silent option and the setting are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -479,8 +485,8 @@
     "F03-FR-18": {
       "status": "implemented",
       "impl": [
-        "src/workspaceValidation.ts",
-        "src/ValidationManager.ts"
+        "src/core/workspaceValidation.ts",
+        "src/editor/ValidationManager.ts"
       ],
       "note": "bindingFreeInstance validates a copy without the root string $schema (first instance, non-JSONL) unless the schema root declares/requires it; shared by editor and workspace/CLI validation; unit-tested incl. oneOf, map subschema, maxProperties (workspaceValidation.test.ts, validationManager.test.ts)",
       "specifiedAt": "2026-11-19",
@@ -489,12 +495,13 @@
     "F03-FR-19": {
       "status": "implemented",
       "impl": [
-        "src/externalRefs.ts",
-        "src/ajvFactory.ts",
-        "src/ValidationManager.ts",
-        "src/WorkspaceValidateCommand.ts",
-        "src/SchemaTestsCommand.ts",
-        "src/cli/cli.ts"
+        "src/core/externalRefs.ts",
+        "src/core/ajvFactory.ts",
+        "src/editor/ValidationManager.ts",
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/editor/SchemaTestsCommand.ts",
+        "src/toolkit/commands.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "loadExternalRefs collects $ref targets per reader rules; compileSchema registers them with Ajv",
       "specifiedAt": "2026-12-04",
@@ -503,7 +510,7 @@
     "F03-FR-20": {
       "status": "implemented",
       "impl": [
-        "src/ajvFactory.ts"
+        "src/core/ajvFactory.ts"
       ],
       "note": "createAjv adds ajv-formats unless validateFormats:false; logger off",
       "specifiedAt": "2026-12-04",
@@ -512,8 +519,8 @@
     "F03-FR-21": {
       "status": "implemented",
       "impl": [
-        "src/workspaceValidation.ts",
-        "src/ValidationManager.ts"
+        "src/core/workspaceValidation.ts",
+        "src/editor/ValidationManager.ts"
       ],
       "note": "parseDataText splits multi-document YAML; locateInstanceSpan locates within the document; no quick fixes",
       "specifiedAt": "2026-12-04",
@@ -522,7 +529,7 @@
     "F03-FR-22": {
       "status": "implemented",
       "impl": [
-        "src/ajvFactory.ts"
+        "src/core/ajvFactory.ts"
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
@@ -531,57 +538,57 @@
     "F04-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Quick Pick of discovered schemas (unit-tested)"
     },
     "F04-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "scope selection (unit-tested)"
     },
     "F04-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "writes json.schemas/yaml.schemas (unit-tested)"
     },
     "F04-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "YAML via yaml.schemas (unit-tested)"
     },
     "F04-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "status-bar visibility (unit-tested)"
     },
     "F04-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts",
-        "src/statusBarFormat.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/statusBarFormat.ts"
       ],
       "note": "bound display; long basenames start-truncated (~20 chars, keeping the end/extension) via truncateStart (statusBarFormat.ts), full name kept in the tooltip — unit-tested (pure helper + status-bar label/tooltip)"
     },
     "F04-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "unbound display (unit-tested)"
     },
     "F04-FR-08": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -602,44 +609,45 @@
     "F04-FR-11": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F04-FR-12": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F04-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "resolveLocalSchemaRef(): relative only for WorkspaceFolder/Inline scope AND only when the schema is in the same workspace folder as the data file; absolute otherwise (Workspace/Global scope, schema outside the workspace, or schema in a different folder of a multi-root workspace)."
     },
     "F04-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/bindingLookup.ts"
       ],
       "note": "findBoundSchemaPath resolves scoped to doc.uri and unions Global/Workspace/WorkspaceFolder, matching both folder-relative and workspace-prefixed path forms"
     },
     "F04-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/nativeSchema.ts",
-        "src/SchemaBindingManager.ts",
-        "src/SchemaCatalogManager.ts"
+        "src/core/nativeSchema.ts",
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "status bar shows an auto state when VS Code resolves a schema natively (jsonValidation or SchemaStore catalog) instead of unbound"
     },
     "F04-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "explicit entry id + name so the item is individually identifiable in VS Code's status-bar hide menu (unit-tested via the vscode mock)",
       "specifiedAt": "2026-09-16",
@@ -648,71 +656,71 @@
     "F05-FR-01": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-03": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-04": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-05": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-06": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaEditorModel.ts",
-        "src/SchemaEditorPanel.ts"
+        "src/core/schemaEditorModel.ts",
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "Change computation and text edits unit-tested in schemaEditorModel; the document edit + save is VS Code glue in the c8-excluded panel"
     },
     "F05-FR-08": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-09": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F05-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/schemaEditorModel.ts"
+        "src/core/schemaEditorModel.ts"
       ],
       "note": "splitForForm/restoreHeld; round trip through json-editor checked in headless Chromium during development",
       "specifiedAt": "2026-12-04",
@@ -721,8 +729,8 @@
     "F05-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/schemaEditorModel.ts",
-        "src/SchemaEditorPanel.ts"
+        "src/core/schemaEditorModel.ts",
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "schemaChanges + applySchemaChanges (jsonc member insertion, YAML Document API); parseEditorSchema accepts JSONC",
       "specifiedAt": "2026-12-04",
@@ -731,7 +739,7 @@
     "F05-FR-12": {
       "status": "manual",
       "impl": [
-        "src/SchemaEditorPanel.ts"
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "Webview lifecycle in the c8-excluded panel; verified manually",
       "specifiedAt": "2026-12-04",
@@ -748,86 +756,97 @@
       "status": "implemented",
       "impl": [
         "package.json",
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "inferSchema editor/title icon, gated only on !isJsonSchema; never hidden for an existing binding"
     },
     "F06-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: JSON.parse path (unit-tested)"
     },
     "F06-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: JSONC strip (unit-tested)"
     },
     "F06-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: JSONL array (unit-tested)"
     },
     "F06-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: YAML parse (unit-tested)"
     },
     "F06-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: parse-error notification (unit-tested)"
     },
     "F06-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: createSchema (unit-tested)"
     },
     "F06-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: draft-07 $schema (unit-tested)"
     },
     "F06-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: pretty-printed (unit-tested)"
     },
     "F06-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: opens json Beside (unit-tested)"
     },
     "F06-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "inferSchema: bind hint notification (unit-tested)"
     },
     "F06-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/inferenceEnrich.ts",
+        "src/core/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -836,9 +855,10 @@
     "F06-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/inferenceEnrich.ts",
+        "src/core/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -847,9 +867,10 @@
     "F06-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/inferenceEnrich.ts",
+        "src/core/inferenceEnrich.ts",
         "src/extension.ts",
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts",
+        "src/editor/InferSchemaCommand.ts"
       ],
       "note": "deterministic format/enum enrichment after genson inference; pure, additive (property-tested), --plain in the CLI",
       "specifiedAt": "2026-09-02",
@@ -858,112 +879,114 @@
     "F07-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F07-FR-03": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F07-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "credentials keyed by host cover all paths under it"
     },
     "F07-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "AuthRequiredError unit-tested"
     },
     "F07-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthStatusBar.ts"
+        "src/editor/SchemaAuthStatusBar.ts"
       ],
       "note": "icon-only label (host moved to the tooltip so the item stays compact); unit-tested via the vscode mock"
     },
     "F07-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthCodeActionProvider.ts"
+        "src/editor/SchemaAuthCodeActionProvider.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F07-FR-13": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F07-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "Warn once per host per session on plain-http credential use; never blocks."
     },
     "F07-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "isAuthRequiredStatus() treats an unauthenticated GitHub 404 as auth-required"
     },
     "F07-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthStatusBar.ts"
+        "src/editor/SchemaAuthStatusBar.ts"
       ],
       "note": "explicit entry id + name; the icon-only label (F07-FR-10) makes name the only text identifying this entry (unit-tested via the vscode mock)",
       "specifiedAt": "2026-09-16",
@@ -972,113 +995,119 @@
     "F07-NFR-01": {
       "status": "manual",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F07-NFR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F08-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F08-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F08-FR-04": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-05": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-06": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-07": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "F08-FR-09": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-10": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-11": {
       "status": "manual",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-12": {
       "status": "manual",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SchemaCacheCommands.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "fetchText enforces an AbortSignal timeout (schemaAuthManager.test.ts)"
     },
     "F08-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/SchemaCache.ts",
+        "src/editor/settings.ts",
+        "src/editor/SchemaCache.ts",
         "src/extension.ts"
       ],
       "note": "getCacheAutoRefresh + SchemaCache.revalidate (off/onOpen/daily); wired on active-editor change"
@@ -1086,22 +1115,22 @@
     "F08-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts",
-        "src/SchemaCache.ts"
+        "src/editor/SchemaAuthManager.ts",
+        "src/editor/SchemaCache.ts"
       ],
       "note": "fetchConditional sends If-None-Match/If-Modified-Since; 304 leaves file untouched, 200 overwrites"
     },
     "F08-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "CacheEntry persists etag/lastModified/fetchedAt in globalState (survives restart)"
     },
     "F08-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts",
+        "src/editor/SchemaCache.ts",
         "src/extension.ts"
       ],
       "note": "revalidate() swallows failures returning \"failed\"; auto path is fire-and-forget"
@@ -1109,105 +1138,105 @@
     "F08-FR-18": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "toCacheableText() parses fetched content per source format and writes JSON.stringify(parsed) instead of the raw response text; unparseable content throws before any write (surfaced via existing F08-FR-11/12 error reporting in download(), treated as a normal revalidate() failure per F08-FR-17). Fixes a CodeQL 'network data written to file' finding by deriving the write from a parsed value rather than passing tainted network text through verbatim."
     },
     "F08-FR-19": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "revalidate() replaced its fs.existsSync(...) pre-check with a direct fs.readFileSync attempt in try/catch, eliminating the check-then-much-later-write (across an async network await) pattern CodeQL's file-system-race query flags."
     },
     "F08-NFR-01": {
       "status": "manual",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F08-NFR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaCache.ts"
+        "src/editor/SchemaCache.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "configurePreview seeds {} only when the scope has no own value; opens settings with key revealed"
     },
     "F09-FR-02": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "wx create; existing file only gains $schema via withSchemaField"
     },
     "F09-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "openConfigFile opens the file; error when no folder"
     },
     "F09-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "created at workspace root with $schema only"
     },
     "F09-FR-06": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-07": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-08": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-09": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-10": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "F09-FR-11": {
       "status": "manual",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -1215,28 +1244,28 @@
       "status": "implemented",
       "impl": [
         "package.json",
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "jsonschema.config declared under contributes.configuration; getSettingsConfig() unit-tested in preview.test.ts"
     },
     "F09-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "resolveConfigSource() precedence unit-tested in preview.test.ts"
     },
     "F09-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "pickConfigScope() (private) exercised via configurePreview() unit tests in configWebPanel.test.ts"
     },
     "F09-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "ensureConfigSchemaBinding: folder of the config file, own workspaceFolderValue only",
       "specifiedAt": "2026-12-04",
@@ -1245,7 +1274,7 @@
     "F09-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/ConfigWebPanel.ts"
+        "src/editor/ConfigWebPanel.ts"
       ],
       "note": "withSchemaField: jsonc modify at index 0, indentation/EOL detected",
       "specifiedAt": "2026-12-04",
@@ -1254,141 +1283,148 @@
     "F10-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/bindingLookup.ts"
       ],
       "note": "Inline  binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate); relative path only when the schema shares the data file's workspace folder, absolute + portability warning otherwise (incl. multi-root cross-folder picks)."
     },
     "F10-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "Inline $schema binding write path (scope picker, JSON/JSONC + YAML write/remove, workspace-trust gate)."
     },
     "F10-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts",
-        "src/inlineSchema.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineSchema.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "YAML/TOML inline write and remove refuse files with syntax errors instead of editing a partly parsed document."
     },
     "F10-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "All inline mutations go through vscode.WorkspaceEdit + workspace.applyEdit (applyJsoncEdits), never fs.writeFileSync."
     },
     "F10-NFR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "writeInlineBinding/removeInlineBinding do no fs I/O at all (edits computed from doc.getText() and applied via WorkspaceEdit) — verified by code inspection, not a dedicated test."
     },
     "F10-NFR-03": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Edits are computed from doc.getText() and applied via WorkspaceEdit against the live document, so unsaved-but-open documents are handled the same as saved ones — verified by code inspection."
     },
@@ -1402,21 +1438,21 @@
     "F11-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/languages.ts"
+        "src/core/languages.ts"
       ],
       "note": "TOML_LANGS constant included in ALL_LANGS"
     },
     "F11-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/languages.ts"
+        "src/core/languages.ts"
       ],
       "note": "isToml(languageId)"
     },
     "F11-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/languages.ts"
+        "src/core/languages.ts"
       ],
       "note": "parseToml via smol-toml; throws on invalid"
     },
@@ -1430,21 +1466,21 @@
     "F11-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "ValidationManager parses TOML via parseToml before Ajv"
     },
     "F11-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "supports message updated to include TOML"
     },
     "F11-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "locateInDocument reused; exact column not required (first version)"
     },
@@ -1458,49 +1494,51 @@
     "F11-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/languages.ts"
+        "src/core/languages.ts"
       ],
       "note": "parseToml normalises TOML Date values to ISO-8601 strings"
     },
     "F11-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "status bar visible for TOML via isSupported; reflects inline $schema"
     },
     "F11-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "pickScope tomlInlineOnly: Inline-only picker with required subtitle"
     },
     "F11-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "TOML always resolves to INLINE_SCOPE; json/yaml.schemas never written"
     },
     "F11-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "extractInlineSchemaUrl TOML regex restricted to tomlRootTableText(); unescapes via unescapeTomlBasicString"
     },
     "F11-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "computeTomlSchemaUpsertEdit escapes the ref via escapeTomlBasicString and restricts existing-key detection to tomlRootTableText()"
     },
     "F11-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/core/inlineBindingEdits.ts"
       ],
       "note": "computeTomlSchemaRemoveEdit restricts removal to tomlRootTableText()"
     },
@@ -1521,8 +1559,8 @@
     "F11-FR-20": {
       "status": "implemented",
       "impl": [
-        "src/tomlLocator.ts",
-        "src/workspaceValidation.ts"
+        "src/core/tomlLocator.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "scanToml/locateTomlPath: positional scan checked against smol-toml by a property test; locateInstanceSpan falls back to the name scan",
       "specifiedAt": "2026-11-17",
@@ -1531,7 +1569,7 @@
     "F11-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/languages.ts"
+        "src/core/languages.ts"
       ],
       "note": "parseToml synchronous, no subprocess"
     },
@@ -1545,98 +1583,98 @@
     "F11-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/languages.ts"
+        "src/core/languages.ts"
       ],
       "note": "new languages.ts paths unit-tested (languages.test.ts)"
     },
     "F12-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "Browse catalog… item added to bindToCurrentFile when a catalog manager is wired in"
     },
     "F12-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "catalog supplies the URL; existing scope picker/write path unchanged"
     },
     "F12-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/SchemaCatalogManager.ts"
+        "src/editor/settings.ts",
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "SchemaStore catalog built-in; jsonschema.catalog.useSchemaStore toggle"
     },
     "F12-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/SchemaCatalogManager.ts"
+        "src/editor/settings.ts",
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "jsonschema.catalog.sources array merged after SchemaStore"
     },
     "F12-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "fetchCatalog uses auth.fetchText + getRemoteFetchTimeoutMs"
     },
     "F12-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaCatalog.ts",
-        "src/SchemaCatalogManager.ts"
+        "src/core/schemaCatalog.ts",
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "parseCatalog skips malformed entries, throws on total failure; manager warns per source"
     },
     "F12-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "buildItems: filterable QuickPick items with url/host detail"
     },
     "F12-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaCatalog.ts",
-        "src/SchemaCatalogManager.ts"
+        "src/core/schemaCatalog.ts",
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "rankByFileMatch puts fileMatch hits under Suggested separator"
     },
     "F12-FR-09": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts",
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "catalog URL flows through the standard bind/validate path → F07 401/403 handling"
     },
     "F12-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "24h TTL global-storage cache; served without network within TTL"
     },
     "F12-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "stale fallback on fetch failure; QuickPick title marked offline"
     },
     "F12-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/CatalogSuggestionProvider.ts",
-        "src/schemaCatalog.ts",
-        "src/SchemaBindingManager.ts",
+        "src/editor/CatalogSuggestionProvider.ts",
+        "src/core/schemaCatalog.ts",
+        "src/editor/SchemaBindingManager.ts",
         "src/extension.ts"
       ],
       "note": "CatalogSuggestionProvider offers fileMatch-matched cached entries on unbound files; bindToCurrentFile(uri, presetRef) goes straight to the scope picker",
@@ -1646,7 +1684,7 @@
     "F12-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/CatalogSuggestionProvider.ts"
+        "src/editor/CatalogSuggestionProvider.ts"
       ],
       "note": "first-line only; reads getCachedEntries, never fetches",
       "specifiedAt": "2026-11-23",
@@ -1655,28 +1693,28 @@
     "F12-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "browse() opens a busy createQuickPick immediately; loads async"
     },
     "F12-NFR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaCatalogManager.ts"
+        "src/editor/SchemaCatalogManager.ts"
       ],
       "note": "no telemetry; catalog data only in native QuickPicks"
     },
     "F12-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaCatalog.ts"
+        "src/core/schemaCatalog.ts"
       ],
       "note": "schemaCatalog is a pure module unit-tested via the vscode mock"
     },
     "F13-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefProvider.ts",
+        "src/editor/SchemaRefProvider.ts",
         "src/extension.ts"
       ],
       "note": "DefinitionProvider+HoverProvider registered for json/jsonc/yaml/yml"
@@ -1684,98 +1722,99 @@
     "F13-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/SchemaRefProvider.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "findRefAtOffset returns a hit only on a $ref key/value; refAt gates on isJsonSchemaFile"
     },
     "F13-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts"
+        "src/core/schemaPointer.ts"
       ],
       "note": "parseJsonPointer (RFC 6901 ~0/~1) + resolvePointer over jsonc/yaml AST values"
     },
     "F13-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/SchemaRefProvider.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "same-doc refs → locatePointerTarget returns the key span"
     },
     "F13-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefProvider.ts"
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "relative refs resolved against the schema file dir and opened"
     },
     "F13-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefProvider.ts"
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "remote refs use cache.readCached; language for the cached copy comes from languageForSchemaSource(url), not the cached file extension; uncached offers Cache Schema Locally"
     },
     "F13-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/SchemaRefProvider.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "unresolvable pointer → undefined definition / explanatory hover"
     },
     "F13-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts"
+        "src/core/schemaPointer.ts"
       ],
       "note": "describeRefTarget: title, describeType, description, first 10 props"
     },
     "F13-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts"
+        "src/core/schemaPointer.ts"
       ],
       "note": "escapeMarkdown on every schema-derived string; MarkdownString (no HTML)"
     },
     "F13-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefProvider.ts"
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "hover never fetches; uncached remote states not-cached + command hint"
     },
     "F13-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/inlineSchema.ts",
-        "src/SchemaBindingManager.ts",
-        "src/SchemaRefProvider.ts"
+        "src/core/inlineSchema.ts",
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/SchemaRefProvider.ts",
+        "src/editor/bindingLookup.ts"
       ],
       "note": ""
     },
     "F13-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefProvider.ts",
-        "src/SchemaCache.ts"
+        "src/editor/SchemaRefProvider.ts",
+        "src/editor/SchemaCache.ts"
       ],
       "note": ""
     },
     "F13-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefProvider.ts"
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": ""
     },
     "F13-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/refCompletion.ts",
-        "src/SchemaRefCompletionProvider.ts",
+        "src/core/refCompletion.ts",
+        "src/editor/SchemaRefCompletionProvider.ts",
         "src/extension.ts"
       ],
       "note": "referenceTargets in refCompletion.ts; SchemaRefCompletionProvider offers them inside $ref values of schema files",
@@ -1785,8 +1824,8 @@
     "F13-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/refCompletion.ts",
-        "src/SchemaRefCompletionProvider.ts"
+        "src/core/refCompletion.ts",
+        "src/editor/SchemaRefCompletionProvider.ts"
       ],
       "note": "refCandidates adds workspace schema files (F04 discovery rule) and the targets inside a chosen file; no candidates for remote values",
       "specifiedAt": "2026-11-23",
@@ -1795,8 +1834,8 @@
     "F13-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/refCompletion.ts",
-        "src/SchemaRefCompletionProvider.ts"
+        "src/core/refCompletion.ts",
+        "src/editor/SchemaRefCompletionProvider.ts"
       ],
       "note": "items replace the whole string content; #, / and quotes are trigger characters",
       "specifiedAt": "2026-11-23",
@@ -1805,31 +1844,32 @@
     "F13-NFR-01": {
       "status": "manual",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/SchemaRefProvider.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/SchemaRefProvider.ts"
       ],
       "note": "pure in-process resolution; no subprocess, no hover network I/O; SchemaRefProvider memoizes the parsed AST/value-tree per document version (per-version caching allowance in the requirement text); performance/in-process property, verified by design + E2E, not unit-taggable"
     },
     "F13-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/inlineSchema.ts"
+        "src/core/schemaPointer.ts",
+        "src/core/inlineSchema.ts"
       ],
       "note": "schemaPointer is a pure module unit-tested incl escapes/missing/arrays/YAML"
     },
     "F13-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/inlineSchema.ts",
-        "src/SchemaBindingManager.ts"
+        "src/core/inlineSchema.ts",
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/bindingLookup.ts"
       ],
       "note": ""
     },
     "F14-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBundleCommand.ts",
+        "src/editor/SchemaBundleCommand.ts",
         "src/extension.ts",
         "package.json"
       ],
@@ -1838,85 +1878,87 @@
     "F14-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBundleCommand.ts"
+        "src/editor/SchemaBundleCommand.ts"
       ],
       "note": "mode QuickPick: Bundle (refs→$defs) / Dereference (inline)"
     },
     "F14-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBundleCommand.ts"
+        "src/editor/SchemaBundleCommand.ts"
       ],
       "note": "output opens in a new untitled editor of the same language; source untouched"
     },
     "F14-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/SchemaBundleCommand.ts"
+        "src/editor/SchemaBundleCommand.ts",
+        "src/editor/schemaResolver.ts",
+        "src/core/refTargets.ts"
       ],
       "note": "makeResolver: relative reads from disk; remote prefers cache then auth.fetchText"
     },
     "F14-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts"
+        "src/core/schemaBundler.ts"
       ],
       "note": "bundleSchema embeds each external doc once under $defs with deterministic key; refs rewritten"
     },
     "F14-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts"
+        "src/core/schemaBundler.ts"
       ],
       "note": "dereferenceSchema inlines; cycles hoisted into $defs and kept as $ref; always terminates"
     },
     "F14-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts"
+        "src/core/schemaBundler.ts"
       ],
       "note": "root $schema/$id preserved; nested $id stripped from embedded/inlined copies, reported"
     },
     "F14-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts",
-        "src/SchemaBundleCommand.ts"
+        "src/core/schemaBundler.ts",
+        "src/editor/SchemaBundleCommand.ts"
       ],
       "note": "unresolvable ref throws naming it; 401/403 → Configure Auth offer"
     },
     "F14-FR-09": {
       "status": "manual",
       "impl": [
-        "src/SchemaBundleCommand.ts"
+        "src/editor/SchemaBundleCommand.ts"
       ],
       "note": "withProgress reports the fetched uri and is cancellable"
     },
     "F14-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts"
+        "src/core/schemaBundler.ts"
       ],
       "note": "withOriginComment() appends 'Bundled from <id>' to each embedded $defs entry's $comment."
     },
     "F14-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts"
+        "src/core/schemaBundler.ts"
       ],
       "note": "in-process; maxDocs cap (default 100) aborts with a clear error"
     },
     "F14-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaBundler.ts"
+        "src/core/schemaBundler.ts"
       ],
       "note": "pure module unit-tested: cycles, dedup, $id handling, YAML round-trip"
     },
     "F15-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaDiffCommand.ts",
+        "src/editor/SchemaDiffCommand.ts",
         "src/extension.ts",
         "package.json"
       ],
@@ -1925,79 +1967,79 @@
     "F15-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaDiffCommand.ts"
+        "src/editor/SchemaDiffCommand.ts"
       ],
       "note": "baseline picker: Git HEAD / Workspace file… / Remote URL… (auth); order preserved"
     },
     "F15-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaDiffCommand.ts"
+        "src/editor/SchemaDiffCommand.ts"
       ],
       "note": "git via vscode.git extension API getRepository().show(HEAD,path); option hidden when unavailable"
     },
     "F15-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "order-insensitive deepEqual; key-order/whitespace not reported"
     },
     "F15-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "breaking rules: required+, type-, enum/const narrow, bound tighten, addlProps→false, allOf+"
     },
     "F15-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "non-breaking rules: optional prop+, required-, relax, enum+, type+"
     },
     "F15-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "title/description/examples/default/$comment and unknown keywords → informational"
     },
     "F15-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "unreasoned changes → unclassified, never dropped; comparator never throws"
     },
     "F15-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts",
-        "src/SchemaDiffCommand.ts"
+        "src/core/schemaDiff.ts",
+        "src/editor/SchemaDiffCommand.ts"
       ],
       "note": "grouped text-first Markdown report (pointer path, old→new); read-only virtual doc"
     },
     "F15-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts",
-        "src/SchemaDiffCommand.ts"
+        "src/core/schemaDiff.ts",
+        "src/editor/SchemaDiffCommand.ts"
       ],
       "note": "summaryLine notification with Open report button"
     },
     "F15-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaDiffCommand.ts"
+        "src/editor/SchemaDiffCommand.ts"
       ],
       "note": "identical versions → \"No structural changes\" message, no report"
     },
     "F15-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "compareThroughRefs + $ref case resolve local targets; $defs add/remove informational, dangling removal breaking",
       "specifiedAt": "2026-12-04",
@@ -2006,7 +2048,7 @@
     "F15-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "absent keyword = unconstrained for type/enum/const/anyOf/oneOf; dependent* rules; integer->number widening; patternProperties/oneOf branch unclassified",
       "specifiedAt": "2026-12-04",
@@ -2015,14 +2057,14 @@
     "F15-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "in-process pure comparison"
     },
     "F15-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts"
+        "src/core/schemaDiff.ts"
       ],
       "note": "pure module, no vscode import; table-driven per-rule tests + fast-check never-throws"
     },
@@ -2030,72 +2072,76 @@
       "status": "implemented",
       "impl": [
         "src/extension.ts",
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts",
+        "src/editor/SampleDataCommand.ts"
       ],
       "note": "jsonschema.generateSampleData; gated on isJsonSchemaFile; also reachable from the bind-success notification, which passes the schema ref"
     },
     "F16-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/extension.ts"
+        "src/extension.ts",
+        "src/editor/SampleDataCommand.ts"
       ],
       "note": "QuickPick JSON/YAML → new untitled editor of that language"
     },
     "F16-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "value priority const → examples[0] → default → enum[0]"
     },
     "F16-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "type-derived: string len/format, number min/multipleOf, array minItems, object required/minProperties"
     },
     "F16-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "allOf merged; oneOf/anyOf use first branch"
     },
     "F16-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts",
-        "src/extension.ts"
+        "src/core/sampleDataGenerator.ts",
+        "src/extension.ts",
+        "src/editor/SampleDataCommand.ts"
       ],
       "note": "resolveRef callback: local pointer, relative file, cached remote"
     },
     "F16-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "maxDepth cap (default 5) returns minimalValue; recursion terminates"
     },
     "F16-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "generateAndValidate gates output through Ajv; returns errors instead of invalid data"
     },
     "F16-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "deterministic (no randomness); byte-identical repeated output"
     },
     "F16-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts",
-        "src/extension.ts"
+        "src/core/sampleDataGenerator.ts",
+        "src/extension.ts",
+        "src/editor/SampleDataCommand.ts"
       ],
       "note": "generateMany/renderJsonl with per-instance gating; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -2104,7 +2150,7 @@
     "F16-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
@@ -2113,107 +2159,107 @@
     "F16-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "pure in-process; no subprocess, network only via caller-supplied cached-ref reads"
     },
     "F16-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/sampleDataGenerator.ts"
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "pure module unit-tested per rule + fast-check property (never invalid, never throws)"
     },
     "F17-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaLintManager.ts"
+        "src/editor/SchemaLintManager.ts"
       ],
       "note": "lints json/jsonc/yaml/yml detected by isJsonSchemaFile OR *.schema.* filename"
     },
     "F17-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaLintManager.ts"
+        "src/editor/SchemaLintManager.ts"
       ],
       "note": "lintDocument on open; debounced on change; cleared on close/not-schema"
     },
     "F17-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/SchemaLintManager.ts"
+        "src/editor/settings.ts",
+        "src/editor/SchemaLintManager.ts"
       ],
       "note": "jsonschema.lint.enabled + jsonschema.lint.rules severity overrides (off/hint/info/warning)"
     },
     "F17-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "no-unknown-keywords: union vocabulary; editDistance suggests nearest; skips x- and schema-map positions"
     },
     "F17-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "require-schema-declaration (info) when root lacks $schema"
     },
     "F17-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "require-root-id (hint) when root lacks $id/id"
     },
     "F17-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "require-descriptions (hint) for root and each named property"
     },
     "F17-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "explicit-additional-properties (hint) when properties present without additionalProperties"
     },
     "F17-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "no-duplicate-enum (warning) via deep-equality normalisation"
     },
     "F17-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "no-empty-required (warning) for required names absent from properties when closed"
     },
     "F17-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts",
-        "src/SchemaLintManager.ts"
+        "src/core/schemaLinter.ts",
+        "src/editor/SchemaLintManager.ts"
       ],
       "note": "findings carry jsonc/yaml AST source ranges, ruleId as code, configured severity"
     },
     "F17-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/SchemaLintManager.ts"
+        "src/editor/SchemaLintManager.ts"
       ],
       "note": "quick fixes: insert $schema (draft QuickPick, 2020-12 first), add additionalProperties:false, dedupe enum"
     },
     "F17-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "valid-examples / valid-default, skipping subschemas carrying a $ref; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -2222,7 +2268,7 @@
     "F17-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "valid-examples / valid-default, skipping subschemas carrying a $ref; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -2231,7 +2277,7 @@
     "F17-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "valid-examples / valid-default, skipping subschemas carrying a $ref; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -2240,7 +2286,7 @@
     "F17-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "",
       "specifiedAt": "2026-12-04",
@@ -2249,117 +2295,117 @@
     "F17-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "in-process; single parse per lintDocument call"
     },
     "F17-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaLinter.ts"
+        "src/core/schemaLinter.ts"
       ],
       "note": "each rule is a pure function over the AST with its own unit suite"
     },
     "F17-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaLintManager.ts"
+        "src/editor/SchemaLintManager.ts"
       ],
       "note": "dedicated DiagnosticCollection source 'json-schema-lint'"
     },
     "F18-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/GenerateTypesCommand.ts",
+        "src/editor/GenerateTypesCommand.ts",
         "src/extension.ts",
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "command palette/editor-title when jsonschema.isJsonSchema; bind-success notification passes the schema ref as the command argument"
     },
     "F18-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/GenerateTypesCommand.ts"
+        "src/editor/GenerateTypesCommand.ts"
       ],
       "note": "single-select picker over TARGET_LANGUAGES (TypeScript default); untitled editor with matching language id, plaintext fallback for ids the running VS Code lacks"
     },
     "F18-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": ""
     },
     "F18-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": "prefer-unions renderer option for literal unions; prefixItems rewritten to draft-07 tuple form with a note"
     },
     "F18-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": ""
     },
     "F18-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/GenerateTypesCommand.ts",
-        "src/typeGenerator.ts"
+        "src/editor/GenerateTypesCommand.ts",
+        "src/core/typeGenerator.ts"
       ],
       "note": "F14 bundleSchema runs first; JSONSchemaInput has no schema store so the engine cannot resolve/fetch externally"
     },
     "F18-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": "root name from title else file stem; untitled $defs entries get their key as title before quicktype names them"
     },
     "F18-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": "unrepresented keywords appended to description, emitted as TSDoc; format stripped so date-time stays string"
     },
     "F18-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": ""
     },
     "F18-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts",
-        "src/GenerateTypesCommand.ts"
+        "src/core/typeGenerator.ts",
+        "src/editor/GenerateTypesCommand.ts"
       ],
       "note": "TARGET_LANGUAGES table (10 targets) with per-backend renderer options verified against quicktype-core 26.0.0; byte-stability tested per target; quicktypeMultiFile handles multi-file emitters (Java: one file per class), all other targets emit a single file; C# pinned to framework: NewtonSoft (quicktype 26 defaulted to SystemTextJson)"
     },
     "F18-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/GenerateTypesCommand.ts"
+        "src/editor/GenerateTypesCommand.ts"
       ],
       "note": "destination picker: untitled (default) or on-disk; single-file targets use a save dialog pre-filled with <stem>.<ext>, multi-file targets (Java) use a directory picker with an overwrite confirmation and open the top-level file; untitled shows multi-file output banner-joined; cancel/decline falls back to untitled"
     },
     "F18-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/GenerateTypesCommand.ts",
-        "src/typeGenerator.ts"
+        "src/editor/GenerateTypesCommand.ts",
+        "src/core/typeGenerator.ts"
       ],
       "note": "network only inside the F14 bundling step (cache-first, auth-aware); engine runs offline; blocked entirely in untrusted workspaces (S02), same guard as bundleSchemaCommand"
     },
     "F18-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": "tests compile every snapshot with the in-repo TypeScript compiler under --strict; non-TS targets also assert literal fragments of each target's type-shape defaults (collection type, mutability, serialization framework/attributes) so a quicktype-core version bump that silently changes them fails tests instead of passing"
     },
@@ -2373,7 +2419,7 @@
     "F19-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/TomlIntellisenseProvider.ts",
+        "src/editor/TomlIntellisenseProvider.ts",
         "src/extension.ts"
       ],
       "note": "completion + hover providers for language toml; inactive without a loadable inline $schema"
@@ -2381,54 +2427,54 @@
     "F19-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/TomlIntellisenseProvider.ts"
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "local schemas from disk, remote from the F08 cache only; every failure path returns no results"
     },
     "F19-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts",
-        "src/TomlIntellisenseProvider.ts"
+        "src/core/tomlIntellisense.ts",
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "existing keys from the cursor's array-of-tables element; non-bare keys inserted quoted via renderTomlKey"
     },
     "F19-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts",
-        "src/TomlIntellisenseProvider.ts"
+        "src/core/tomlIntellisense.ts",
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "TOML literals; completion range from valueStart replaces the typed value incl. opening quote"
     },
     "F19-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts",
-        "src/TomlIntellisenseProvider.ts"
+        "src/core/tomlIntellisense.ts",
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "description as MarkdownString documentation; required keys sortText-first with a (required) detail"
     },
     "F19-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts",
-        "src/TomlIntellisenseProvider.ts"
+        "src/core/tomlIntellisense.ts",
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "resolver plus rebaseRefs: refs inside another file resolve in that file"
     },
     "F19-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts",
-        "src/TomlIntellisenseProvider.ts"
+        "src/core/tomlIntellisense.ts",
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "key/title/type/description/enum/bounds markdown in the F13 hover style"
     },
     "F19-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts"
+        "src/core/tomlIntellisense.ts"
       ],
       "note": "headersBefore tracks multi-line strings; inlineTableContext",
       "specifiedAt": "2026-12-04",
@@ -2437,7 +2483,7 @@
     "F19-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts"
+        "src/core/tomlIntellisense.ts"
       ],
       "note": "propertyMap merges oneOf/anyOf; dynamicPropertySchema with linearRegExp",
       "specifiedAt": "2026-12-04",
@@ -2446,21 +2492,21 @@
     "F19-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/tomlIntellisense.ts"
+        "src/core/tomlIntellisense.ts"
       ],
       "note": "pure text+offset module; all TOML parsing via smol-toml, only the incomplete cursor fragment uses a quote-aware scan"
     },
     "F19-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/TomlIntellisenseProvider.ts"
+        "src/editor/TomlIntellisenseProvider.ts"
       ],
       "note": "parsed docs cached by file (or cache entry) mtime; no network path"
     },
     "F20-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
+        "src/editor/WorkspaceValidateCommand.ts",
         "src/extension.ts"
       ],
       "note": "command palette when workspaceFolderCount > 0; runs without an active editor"
@@ -2468,17 +2514,17 @@
     "F20-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "findBoundSchemaPath (all scopes, per-resource) + inline $schema (meta-schema refs classify as schema files) + F17 lintable set"
     },
     "F20-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts",
-        "src/settings.ts",
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts",
+        "src/editor/settings.ts",
         "package.json"
       ],
       "note": "findFiles default excludes; 1 MiB size cap; jsonschema.workspaceValidation.maxFiles (default 2000) with truncation note"
@@ -2486,46 +2532,46 @@
     "F20-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "4-worker pool, per-file try/catch isolation; F03 Ajv pipeline (draft-aware createAjv), F17 lintSchema with severity overrides"
     },
     "F20-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts"
+        "src/editor/WorkspaceValidateCommand.ts"
       ],
       "note": "dedicated 'json-schema-workspace' DiagnosticCollection; binding failures on the inline $schema line or the folder settings.json line, data-file fallback"
     },
     "F20-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "cancellable withProgress with done/total; summary notification from summaryLine()"
     },
     "F20-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "Copy Report action writes renderMarkdownReport() (grouped by folder) to the clipboard"
     },
     "F20-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts"
+        "src/editor/WorkspaceValidateCommand.ts"
       ],
       "note": "diagnostics.clear() at the start of every run"
     },
     "F20-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "suites discovered, run and counted in the sweep",
       "specifiedAt": "2026-09-02",
@@ -2534,95 +2580,97 @@
     "F20-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/workspaceValidation.ts"
+        "src/core/workspaceValidation.ts"
       ],
       "note": "parsing, validation, location, aggregation, and report rendering are pure and unit-tested"
     },
     "F20-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "schema loads memoized per resolved ref per run; remote schemas cache-first before any fetch"
     },
     "F20-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "untrusted: remote schemas cache-only (uncached fails the binding), notice in summary and report"
     },
     "F21-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "buildFixes maps ajv errors to fixes; unsupported keywords yield none"
     },
     "F21-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "required → add-property with placeholder from property subschema"
     },
     "F21-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "additional/unevaluatedProperties → remove-property"
     },
     "F21-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "enum → one fix per allowed value (cap 6); const → set-value"
     },
     "F21-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "type → lossless coercion only"
     },
     "F21-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts",
-        "src/ValidationFixProvider.ts"
+        "src/core/validationFix.ts",
+        "src/editor/ValidationFixProvider.ts"
       ],
       "note": "computeFixEdits runs modify against current text; guards deleted nodes"
     },
     "F21-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/ValidationFixProvider.ts",
-        "src/ValidationManager.ts"
+        "src/editor/ValidationFixProvider.ts",
+        "src/editor/ValidationManager.ts"
       ],
       "note": "code actions on JSON Schema diagnostics; ValidationManager records fixes"
     },
     "F21-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/ValidationFixProvider.ts"
+        "src/editor/ValidationFixProvider.ts"
       ],
       "note": "only fixes whose edit span overlaps the request range"
     },
     "F21-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/ValidationFixProvider.ts",
-        "src/ValidationManager.ts"
+        "src/editor/ValidationFixProvider.ts",
+        "src/editor/ValidationManager.ts"
       ],
       "note": "cleared on change/close (extension.ts) and replaced per run"
     },
     "F21-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/dataFixYaml.ts",
-        "src/validationFix.ts"
+        "src/core/dataFixYaml.ts",
+        "src/core/validationFix.ts"
       ],
       "note": "yamlFixEdits: token edits by parser range; add/remove as a line hunk between two printings, only when the printing aligns with the source",
       "specifiedAt": "2026-11-17",
@@ -2631,8 +2679,8 @@
     "F21-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/dataFixToml.ts",
-        "src/tomlLocator.ts"
+        "src/core/dataFixToml.ts",
+        "src/core/tomlLocator.ts"
       ],
       "note": "tomlFixEdits positioned by scanToml; added line uses the file's EOL",
       "specifiedAt": "2026-11-17",
@@ -2641,10 +2689,10 @@
     "F21-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts",
-        "src/ValidationManager.ts",
-        "src/workspaceValidation.ts",
-        "src/languages.ts"
+        "src/core/validationFix.ts",
+        "src/editor/ValidationManager.ts",
+        "src/core/workspaceValidation.ts",
+        "src/core/languages.ts"
       ],
       "note": "fix.record + jsonlRecordSpans; diagnostic code carries the record number; locateInstanceSpan locates inside the record line",
       "specifiedAt": "2026-11-17",
@@ -2653,8 +2701,8 @@
     "F21-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts",
-        "src/ValidationFixProvider.ts"
+        "src/core/validationFix.ts",
+        "src/editor/ValidationFixProvider.ts"
       ],
       "note": "selectAutoFixes/computeFixAllEdits; provider offers the action when more than one fix takes effect",
       "specifiedAt": "2026-11-17",
@@ -2663,7 +2711,7 @@
     "F21-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "verified(): edited text must parse to the original data with the one fix applied",
       "specifiedAt": "2026-11-17",
@@ -2672,84 +2720,84 @@
     "F21-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "pure module, no network/FS I/O"
     },
     "F21-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "validationFix.test.ts — applied-text assertions"
     },
     "F22-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "migrateSchema → {schema, changes}; no input mutation"
     },
     "F22-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "root $schema set to target meta-schema"
     },
     "F22-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "id → $id at any depth"
     },
     "F22-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "boolean exclusiveMin/Max → numeric form"
     },
     "F22-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "definitions ↔ $defs + local $ref rewrite"
     },
     "F22-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "tuple items ↔ prefixItems / additionalItems ↔ items"
     },
     "F22-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "dependencies ↔ dependentRequired/dependentSchemas"
     },
     "F22-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "recurses every subschema position"
     },
     "F22-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "no-op returns empty change list"
     },
     "F22-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/DraftMigrationCommand.ts",
+        "src/editor/DraftMigrationCommand.ts",
         "src/extension.ts",
         "package.json"
       ],
@@ -2758,44 +2806,44 @@
     "F22-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/DraftMigrationCommand.ts"
+        "src/editor/DraftMigrationCommand.ts"
       ],
       "note": "prompts target draft; opens result beside; original untouched"
     },
     "F22-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/DraftMigrationCommand.ts"
+        "src/editor/DraftMigrationCommand.ts"
       ],
       "note": "reports change count / already-conforms"
     },
     "F22-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts",
-        "src/DraftMigrationCommand.ts",
-        "src/cli/cli.ts"
+        "src/core/draftMigration.ts",
+        "src/editor/DraftMigrationCommand.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "Preserve unsupported recursive/dynamic keywords and report migrated-output pointers at every schema position, including schema-valued dependencies; separate CLI JSON notes from rewrites and offer complete editor details behind a compact warning. Covered by migration, command and CLI tests."
     },
     "F22-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "pure module, no network/FS I/O"
     },
     "F22-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/draftMigration.ts"
+        "src/core/draftMigration.ts"
       ],
       "note": "draftMigration.test.ts — both directions + idempotence"
     },
     "F23-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCoverageCommand.ts",
+        "src/editor/SchemaCoverageCommand.ts",
         "src/extension.ts"
       ],
       "note": "command registered; palette/context menu gated to data files"
@@ -2803,59 +2851,59 @@
     "F23-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCoverageCommand.ts"
+        "src/editor/SchemaCoverageCommand.ts"
       ],
       "note": "resolves inline $schema then settings binding; offers to cache uncached remote"
     },
     "F23-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCoverageCommand.ts",
-        "src/schemaCoverage.ts"
+        "src/editor/SchemaCoverageCommand.ts",
+        "src/core/schemaCoverage.ts"
       ],
       "note": "JSONL parsed to one instance per record; coverage is the union"
     },
     "F23-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts"
+        "src/core/schemaCoverage.ts"
       ],
       "note": "collectSchemaProperties: properties/items/allOf/anyOf/oneOf/$ref with cycle guard"
     },
     "F23-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts"
+        "src/core/schemaCoverage.ts"
       ],
       "note": "collectDataPaths + computeCoverage classify exercised/unexercised"
     },
     "F23-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts"
+        "src/core/schemaCoverage.ts"
       ],
       "note": "CoverageResult total/split/percent; pure and non-throwing"
     },
     "F23-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCoverageCommand.ts"
+        "src/editor/SchemaCoverageCommand.ts"
       ],
       "note": "Information/Unnecessary diagnostics on schema spans; cleared each run"
     },
     "F23-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/SchemaCoverageCommand.ts",
-        "src/schemaCoverage.ts"
+        "src/editor/SchemaCoverageCommand.ts",
+        "src/core/schemaCoverage.ts"
       ],
       "note": "summary notification + Copy report -> renderCoverageReport markdown"
     },
     "F23-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts",
-        "src/SchemaCoverageCommand.ts"
+        "src/core/schemaCoverage.ts",
+        "src/editor/SchemaCoverageCommand.ts"
       ],
       "note": "reconcile(): the undeclared-in-schema direction with inferred types; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -2864,8 +2912,8 @@
     "F23-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts",
-        "src/SchemaCoverageCommand.ts"
+        "src/core/schemaCoverage.ts",
+        "src/editor/SchemaCoverageCommand.ts"
       ],
       "note": "reconcile(): the undeclared-in-schema direction with inferred types; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -2874,21 +2922,21 @@
     "F23-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts"
+        "src/core/schemaCoverage.ts"
       ],
       "note": "pure analyser modules, unit-tested incl. property-based"
     },
     "F23-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaCoverage.ts"
+        "src/core/schemaCoverage.ts"
       ],
       "note": "renderCoverageReport states the heuristic-presence caveat"
     },
     "F24-FR-01": {
       "status": "manual",
       "impl": [
-        "src/RefGraphPanel.ts",
+        "src/editor/RefGraphPanel.ts",
         "src/extension.ts"
       ],
       "note": "command registered; palette/editor menu gated to schema files"
@@ -2896,102 +2944,102 @@
     "F24-FR-02": {
       "status": "manual",
       "impl": [
-        "src/RefGraphPanel.ts"
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "static script-free webview: locked CSP, SVG + text adjacency (S01/S06)"
     },
     "F24-FR-03": {
       "status": "manual",
       "impl": [
-        "src/RefGraphPanel.ts"
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "no-$ref schemas show a notice and open no panel"
     },
     "F24-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "buildRefGraph: root/definition/external nodes, enclosing-owner edges"
     },
     "F24-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "classifyTarget marks resolvable vs unresolved local refs"
     },
     "F24-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "detectCycle finds a same-document reference cycle"
     },
     "F24-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "layoutGraph assigns BFS layers from the root"
     },
     "F24-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts",
-        "src/RefGraphPanel.ts"
+        "src/core/refGraph.ts",
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "externalRefsQuestion counts files and URLs; network named only for URLs"
     },
     "F24-FR-09": {
       "status": "manual",
       "impl": [
-        "src/RefGraphPanel.ts"
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "cancellable progress via the F14 makeResolver/trackProgress pair (auth/cache/timeout)"
     },
     "F24-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "expandRefGraph walks fetched docs up to maxDepth; beyond it, unfetched terminal nodes"
     },
     "F24-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "docNodeIdByCanonical reuses an already-fetched doc; detectCycle covers cross-doc cycles"
     },
     "F24-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts",
-        "src/RefGraphPanel.ts"
+        "src/core/refGraph.ts",
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "a failed doc becomes an error node (refGraph.ts); panel offers Configure Auth per host"
     },
     "F24-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts",
-        "src/RefGraphPanel.ts"
+        "src/core/refGraph.ts",
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "detailsOf()/mergeDetails() attach type + description to every ensured node; rendered in SVG and adjacency list."
     },
     "F24-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts",
-        "src/RefGraphPanel.ts"
+        "src/core/refGraph.ts",
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "originOf() recovers F14-FR-10's 'Bundled from <id>' $comment convention onto node.sourceUrl."
     },
     "F24-FR-15": {
       "status": "manual",
       "impl": [
-        "src/RefGraphPanel.ts"
+        "src/editor/RefGraphPanel.ts"
       ],
       "note": "graphPanels map, re-render on save; webview panel glue is coverage-excluded",
       "specifiedAt": "2026-12-04",
@@ -3000,71 +3048,71 @@
     "F24-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "pure graph/layout/render modules, unit-tested; panel excluded/manual"
     },
     "F24-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "renderGraphSvg/adjacency escape all labels and ref strings"
     },
     "F24-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "no fetching of external refs; never throws on malformed schemas"
     },
     "F24-NFR-04": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "expandRefGraph caps fetched docs (default 100); the rest left unfetched"
     },
     "F24-NFR-05": {
       "status": "implemented",
       "impl": [
-        "src/refGraph.ts"
+        "src/core/refGraph.ts"
       ],
       "note": "expandRefGraph takes a caller-supplied DocResolver; unit-tested with a mock resolver"
     },
     "F25-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "enum candidates ranked by nearest match before the MAX_ENUM_FIXES cap"
     },
     "F25-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "levenshtein: case-insensitive primary, case-sensitive tie-break, schema-order fallback for non-strings"
     },
     "F25-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts",
-        "src/ValidationFixProvider.ts"
+        "src/core/validationFix.ts",
+        "src/editor/ValidationFixProvider.ts"
       ],
       "note": "closest labelled + marked preferred only on a near-miss; provider sets isPreferred"
     },
     "F25-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "const/required/additionalProperties/type fixes unchanged"
     },
     "F25-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "nearestDeclaredProperty in buildFixes: rename offered before the removal when the closest free declared name is a near-miss",
       "specifiedAt": "2026-11-17",
@@ -3073,7 +3121,7 @@
     "F25-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "rename-property edits the key token only; no edit when the key is gone or the new name is taken",
       "specifiedAt": "2026-11-17",
@@ -3082,50 +3130,50 @@
     "F25-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "rankEnumCandidates + levenshtein pure, table-driven unit tests"
     },
     "F25-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/validationFix.ts"
+        "src/core/validationFix.ts"
       ],
       "note": "bounded to short capped candidate set; no new I/O or async"
     },
     "F26-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "compatibilityVerdict reduces DiffEntry counts; compatible when no breaking"
     },
     "F26-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "strict mode also fails on unclassified changes"
     },
     "F26-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "verdictExitCode: 0 compatible / 1 breaking / 2 strict-unknown"
     },
     "F26-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "renderCompatReport leads with verdictHeadline, then F15 grouped list"
     },
     "F26-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/SchemaDiffCommand.ts",
-        "src/schemaCompat.ts"
+        "src/editor/SchemaDiffCommand.ts",
+        "src/core/schemaCompat.ts"
       ],
       "note": "diff command summary leads with the verdict verb"
     },
@@ -3133,14 +3181,14 @@
       "status": "manual",
       "impl": [
         "scripts/schema-compat.mjs",
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "headless CLI: npm run schema:compat; reuses out/ modules, verdict exit codes; verified manually"
     },
     "F26-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/CompatCodeLensProvider.ts",
+        "src/editor/CompatCodeLensProvider.ts",
         "package.json"
       ],
       "note": "debounced CodeLens reusing the F15/F26 classifier; countBreaking unit-tested",
@@ -3150,7 +3198,7 @@
     "F26-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/CompatCodeLensProvider.ts",
+        "src/editor/CompatCodeLensProvider.ts",
         "package.json"
       ],
       "note": "debounced CodeLens reusing the F15/F26 classifier; countBreaking unit-tested",
@@ -3198,14 +3246,14 @@
     "F26-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "pure vscode-free verdict/renderer building only on schemaDiff; unit-tested"
     },
     "F26-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaCompat.ts"
+        "src/core/schemaCompat.ts"
       ],
       "note": "in-process, no I/O in the pure module, never throws"
     },
@@ -3235,98 +3283,114 @@
     "F27-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "validate: parseDataText + validateInstances (F03/F20); exit 0 valid / 1 finding."
     },
     "F27-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "lint: lintSchema (F17); exit 1 only on a warning-severity finding."
     },
     "F27-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "diff: diffSchemas (F15); --check adopts F26 verdict + exit codes; --strict."
     },
     "F27-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "bundle: bundleSchema/dereferenceSchema (F14) with a fs/http resolver."
     },
     "F27-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "migrate: migrateSchema (F22); schema to stdout, changes to stderr."
     },
     "F27-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts",
+        "src/toolkit/io.ts"
       ],
       "note": "Every subcommand honours --json (payload + exitCode)."
     },
     "F27-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/io.ts"
       ],
       "note": "Shared exit codes 0/1/2/64/65; data & usage errors go to stderr."
     },
     "F27-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "infer: genson-js createSchema + META_SCHEMA[--to] (F06/F22), default 2020-12; JSONL infers over records."
     },
     "F27-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "sample: generateAndValidate (F16) with a same-document $ref resolver; exit 65 on unsatisfiable."
     },
     "F27-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "types: bundleSchema (F14) then generateCode (F18); --lang selects a target, unknown → 64."
     },
     "F27-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "coverage: computeCoverage + renderCoverageReport (F23); accepts multiple data-file positionals, instances concatenated."
     },
     "F27-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts",
+        "src/toolkit/nodeFs.ts"
       ],
       "note": "validate --workspace: walk dir, validate inline-$schema data files (F10/F20), renderMarkdownReport; exit 1 on any error."
     },
     "F27-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "graph: buildRefGraph + renderAdjacencyList / renderGraphSvg (F24)."
     },
     "F27-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/cli/cli.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "jstk test",
       "specifiedAt": "2026-09-02",
@@ -3361,20 +3425,22 @@
       "implementedAt": "2026-12-04"
     },
     "F27-NFR-01": {
-      "status": "manual",
+      "status": "implemented",
       "impl": [
         "src/cli/cli.ts",
-        "src/cli/bin.ts"
+        "src/cli/bin.ts",
+        "src/toolkit/commands.ts"
       ],
-      "note": "No vscode import, direct or transitive; enforced by the CLI bundle build (a vscode import fails webpack resolution outside the extension host)."
+      "note": "No vscode import, direct or transitive: a unit test walks the import graph from src/cli/bin.ts, and the CLI bundle build fails on one too (vscode does not resolve outside the extension host)."
     },
     "F27-NFR-02": {
       "status": "implemented",
       "impl": [
         "src/cli/cli.ts",
-        "src/cli/bin.ts"
+        "src/cli/bin.ts",
+        "src/toolkit/commands.ts"
       ],
-      "note": "Pure, I/O-injected runCli(argv, io) fully unit-tested via in-memory IO; bin.ts is the sole thin, coverage/mutation-excluded entry."
+      "note": "Pure, I/O-injected runCli(argv, io) over the typed toolkit operations, fully unit-tested via in-memory IO; bin.ts is the sole thin, coverage/mutation-excluded entry."
     },
     "F27-NFR-03": {
       "status": "manual",
@@ -3384,11 +3450,34 @@
       ],
       "note": "Published bundle inlines the core (self-contained); verified by the webpack build — no runtime dependency on out/ or dist/extension.js."
     },
+    "F27-NFR-04": {
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/commands.ts",
+        "src/toolkit/io.ts",
+        "src/toolkit/nodeFs.ts",
+        "src/cli/cli.ts",
+        "src/toolkit/agentTools.ts",
+        "src/editor/LanguageModelTools.ts"
+      ],
+      "note": "src/cli holds argv parsing, routing, the binary and the MCP protocol only; operations live in src/toolkit as typed requests. A unit test over the import graph fails on any import of src/cli from outside it, and on the toolkit reaching a front end.",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "F27-NFR-05": {
+      "status": "implemented",
+      "impl": [
+        "src/extension.ts",
+        "src/editor/extensionServices.ts"
+      ],
+      "note": "The layout itself is the implementation: modules live in src/core, src/webview, src/toolkit, src/cli and src/editor by what they import; the direction of every edge is checked by architecture.test.ts.",
+      "specifiedAt": "2026-12-04"
+    },
     "F28-FR-01": {
       "status": "implemented",
       "impl": [
         "package.json",
-        "src/settings.ts"
+        "src/editor/settings.ts"
       ],
       "note": "jsonschema.preview.syncScroll setting, default true; getSyncScrollEnabled() unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3398,7 +3487,7 @@
       "status": "implemented",
       "impl": [
         "src/extension.ts",
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "onDidChangeTextEditorVisibleRanges wired to syncPreviewScroll(); unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3407,7 +3496,7 @@
     "F28-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "syncPreviewScroll() zero-division guard for lineCount < 2; unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3416,7 +3505,7 @@
     "F28-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "syncPreviewScroll() no-ops without an open panel or a non-schema document; unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3425,8 +3514,8 @@
     "F28-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/PreviewWebPanel.ts"
+        "src/editor/settings.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "getSyncScrollEnabled() gates syncPreviewScroll(); unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3436,7 +3525,7 @@
       "status": "implemented",
       "impl": [
         "src/extension.ts",
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "redefined for bidirectionality: editor listeners (extension.ts) drive syncPreviewScroll(), preview scrollend drives syncEditorFromPreview(), both gated by the same setting; unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3445,7 +3534,7 @@
     "F28-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "syncPreviewScroll() only calls webview.postMessage, never re-renders; unit-tested",
       "specifiedAt": "2026-08-10",
@@ -3463,8 +3552,8 @@
     "F28-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/PreviewWebPanel.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "computeAnchorCandidates() (JSON/JSONC + YAML) wired into syncPreviewScroll(); unit-tested",
       "specifiedAt": "2026-08-11",
@@ -3473,7 +3562,7 @@
     "F28-FR-10": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "injected webview script's anchor-first-then-fraction-fallback logic; VS Code webview-bound, verified by manual/E2E testing",
       "specifiedAt": "2026-08-11",
@@ -3482,7 +3571,7 @@
     "F28-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/fallbackRenderer.ts"
+        "src/webview/fallbackRenderer.ts"
       ],
       "note": "per-row id attribute (escaped) matching the anchor convention; unit-tested",
       "specifiedAt": "2026-08-11",
@@ -3491,7 +3580,7 @@
     "F28-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "syncEditorFromPreview(), triggered from the webview's scrollend 'position' message; unit-tested",
       "specifiedAt": "2026-08-11",
@@ -3500,8 +3589,8 @@
     "F28-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/schemaPointer.ts",
-        "src/PreviewWebPanel.ts"
+        "src/core/schemaPointer.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "locateAnchorSegments() reverses computeAnchorCandidates(); unit-tested including the round-trip and unresolvable-path fallback",
       "specifiedAt": "2026-08-11",
@@ -3510,7 +3599,7 @@
     "F28-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "syncEditorFromPreview() no-ops without a visible editor or a non-schema document; unit-tested",
       "specifiedAt": "2026-08-11",
@@ -3519,7 +3608,7 @@
     "F28-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "syncEditorFromPreview() only calls editor.revealRange(), never touches selection or edits the document; unit-tested",
       "specifiedAt": "2026-08-11",
@@ -3528,7 +3617,7 @@
     "F28-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "shared per-document direction-aware cooldown (lastSyncAction) in syncPreviewScroll()/syncEditorFromPreview(); unit-tested including same-direction non-suppression",
       "specifiedAt": "2026-08-11",
@@ -3546,7 +3635,7 @@
     "F28-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "scheduleSyncPreviewScroll() debounce; unit-tested with fake timers",
       "specifiedAt": "2026-08-11",
@@ -3555,7 +3644,7 @@
     "F28-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "SYNC_COOLDOWN_MS (250ms) is short relative to normal interaction pacing; unit-tested for correct suppress/resume timing",
       "specifiedAt": "2026-08-11",
@@ -3564,7 +3653,7 @@
     "F29-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3573,7 +3662,7 @@
     "F29-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3582,7 +3671,7 @@
     "F29-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3591,7 +3680,7 @@
     "F29-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3600,7 +3689,7 @@
     "F29-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3609,7 +3698,7 @@
     "F29-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3618,7 +3707,7 @@
     "F29-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3627,7 +3716,7 @@
     "F29-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3636,7 +3725,7 @@
     "F29-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "parseTestSuite/runTestSuite: pure suite parsing and running; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3645,7 +3734,7 @@
     "F29-FR-10": {
       "status": "manual",
       "impl": [
-        "src/SchemaTestsCommand.ts",
+        "src/editor/SchemaTestsCommand.ts",
         "package.json"
       ],
       "note": "command flow (active suite vs every suite guarding the active schema) is API-bound; registration unit-tested",
@@ -3655,7 +3744,7 @@
     "F29-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/SchemaTestsCommand.ts"
+        "src/editor/SchemaTestsCommand.ts"
       ],
       "note": "suiteDiagnostics() positions failures on the failing case; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3664,8 +3753,8 @@
     "F29-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/WorkspaceValidateCommand.ts",
-        "src/workspaceValidation.ts"
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/core/workspaceValidation.ts"
       ],
       "note": "suites are the third artifact the F20 sweep checks; summary/report counts unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3674,7 +3763,7 @@
     "F29-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/cli/cli.ts"
+        "src/toolkit/commands.ts"
       ],
       "note": "jstk test; unit-tested through runCli",
       "specifiedAt": "2026-09-02",
@@ -3683,10 +3772,11 @@
     "F29-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/pathSafety.ts",
-        "src/SchemaTestsCommand.ts",
-        "src/WorkspaceValidateCommand.ts",
-        "src/cli/cli.ts"
+        "src/core/pathSafety.ts",
+        "src/editor/SchemaTestsCommand.ts",
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/toolkit/commands.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "document-supplied schema/fixture paths confined to the workspace; the same helper backs F33-FR-08",
       "specifiedAt": "2026-09-02",
@@ -3695,7 +3785,7 @@
     "F29-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts"
+        "src/core/schemaTests.ts"
       ],
       "note": "pure, no vscode import, fast-check covered",
       "specifiedAt": "2026-09-02",
@@ -3704,8 +3794,8 @@
     "F29-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaTests.ts",
-        "src/cli/cli.ts"
+        "src/core/schemaTests.ts",
+        "src/toolkit/commands.ts"
       ],
       "note": "the runner never fetches; schema resolution happens in the caller",
       "specifiedAt": "2026-09-02",
@@ -3714,8 +3804,8 @@
     "F29-NFR-03": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts",
-        "src/WorkspaceValidateCommand.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/editor/WorkspaceValidateCommand.ts"
       ],
       "note": "a suite is neither a schema nor a bound data file; verified by the detection tests and the sweep short-circuit",
       "specifiedAt": "2026-09-02",
@@ -3724,7 +3814,7 @@
     "F30-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3733,7 +3823,7 @@
     "F30-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3742,7 +3832,7 @@
     "F30-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3751,7 +3841,7 @@
     "F30-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3760,7 +3850,7 @@
     "F30-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3769,7 +3859,7 @@
     "F30-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3778,7 +3868,7 @@
     "F30-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3787,7 +3877,7 @@
     "F30-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3796,7 +3886,7 @@
     "F30-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3805,7 +3895,7 @@
     "F30-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3814,7 +3904,7 @@
     "F30-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3823,7 +3913,7 @@
     "F30-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure text-edit computation over the jsonc AST; unit-tested including refusals",
       "specifiedAt": "2026-09-02",
@@ -3832,7 +3922,7 @@
     "F30-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefactorProvider.ts"
+        "src/editor/SchemaRefactorProvider.ts"
       ],
       "note": "code actions, rename provider and reference provider; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3841,7 +3931,7 @@
     "F30-FR-14": {
       "status": "implemented",
       "impl": [
-        "src/SchemaRefactorProvider.ts"
+        "src/editor/SchemaRefactorProvider.ts"
       ],
       "note": "unused definitions as Unnecessary-tagged hints",
       "specifiedAt": "2026-09-02",
@@ -3850,8 +3940,8 @@
     "F30-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts",
-        "src/SchemaRefactorProvider.ts"
+        "src/core/schemaRefactor.ts",
+        "src/editor/SchemaRefactorProvider.ts"
       ],
       "note": "containersOf/containerFor; provider passes the site's container",
       "specifiedAt": "2026-12-04",
@@ -3860,7 +3950,7 @@
     "F30-FR-16": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "NON_SCHEMA_ROOT_KEYS library check in unusedDefinitions",
       "specifiedAt": "2026-12-04",
@@ -3869,7 +3959,7 @@
     "F30-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "pure, vscode-free",
       "specifiedAt": "2026-09-02",
@@ -3878,7 +3968,7 @@
     "F30-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "semantics preserved by refusing rather than guessing (F30-FR-05/07/08); refusal paths unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3887,7 +3977,7 @@
     "F30-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaRefactor.ts"
+        "src/core/schemaRefactor.ts"
       ],
       "note": "fast-check totality over arbitrary text and JSON",
       "specifiedAt": "2026-09-02",
@@ -3896,7 +3986,7 @@
     "F31-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3905,7 +3995,7 @@
     "F31-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3914,7 +4004,7 @@
     "F31-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3923,7 +4013,7 @@
     "F31-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3932,7 +4022,7 @@
     "F31-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3941,7 +4031,7 @@
     "F31-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3950,7 +4040,7 @@
     "F31-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3959,7 +4049,7 @@
     "F31-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "buildOutline(): pure symbol tree from the linter AST; unit-tested for JSON and YAML",
       "specifiedAt": "2026-09-02",
@@ -3968,7 +4058,7 @@
     "F31-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/SchemaOutlineProvider.ts"
+        "src/editor/SchemaOutlineProvider.ts"
       ],
       "note": "registered for schema documents only; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -3977,7 +4067,7 @@
     "F31-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "pure; kinds are a local enum the provider maps",
       "specifiedAt": "2026-09-02",
@@ -3986,7 +4076,7 @@
     "F31-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "depth-capped and total; fast-check covered",
       "specifiedAt": "2026-09-02",
@@ -3995,7 +4085,7 @@
     "F31-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/schemaOutline.ts"
+        "src/core/schemaOutline.ts"
       ],
       "note": "no ref resolution, no I/O, no network",
       "specifiedAt": "2026-09-02",
@@ -4004,8 +4094,8 @@
     "F32-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/ai/model.ts",
-        "src/settings.ts",
+        "src/editor/ai/model.ts",
+        "src/editor/settings.ts",
         "package.json"
       ],
       "note": "gated on jsonschema.ai.enabled (default false); refusal path unit-tested",
@@ -4015,8 +4105,8 @@
     "F32-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/ai/model.ts",
-        "src/settings.ts"
+        "src/editor/ai/model.ts",
+        "src/editor/settings.ts"
       ],
       "note": "acquireModel() via vscode.lm only; model chosen by jsonschema.ai.model, the only model, or a once-per-session pick; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4025,8 +4115,8 @@
     "F32-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts",
-        "src/ai/extract.ts"
+        "src/core/ai/verify.ts",
+        "src/core/ai/extract.ts"
       ],
       "note": "verification stack, retry loop and tolerant extraction; unit-tested without a model",
       "specifiedAt": "2026-09-02",
@@ -4035,8 +4125,8 @@
     "F32-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts",
-        "src/ai/extract.ts"
+        "src/core/ai/verify.ts",
+        "src/core/ai/extract.ts"
       ],
       "note": "verification stack, retry loop and tolerant extraction; unit-tested without a model",
       "specifiedAt": "2026-09-02",
@@ -4045,8 +4135,8 @@
     "F32-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts",
-        "src/ai/extract.ts"
+        "src/core/ai/verify.ts",
+        "src/core/ai/extract.ts"
       ],
       "note": "verification stack, retry loop and tolerant extraction; unit-tested without a model",
       "specifiedAt": "2026-09-02",
@@ -4055,8 +4145,8 @@
     "F32-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts",
-        "src/ai/extract.ts"
+        "src/core/ai/verify.ts",
+        "src/core/ai/extract.ts"
       ],
       "note": "verification stack, retry loop and tolerant extraction; unit-tested without a model",
       "specifiedAt": "2026-09-02",
@@ -4065,9 +4155,9 @@
     "F32-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/verify.ts",
-        "src/schemaEditorModel.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/verify.ts",
+        "src/core/schemaEditorModel.ts"
       ],
       "note": "onlyDescriptionsChanged + key-by-key application via schemaChanges/applySchemaChanges with needsConfirmation; command run end to end against the mocked model",
       "specifiedAt": "2026-09-02",
@@ -4076,10 +4166,10 @@
     "F32-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/prompts.ts",
-        "src/ai/context.ts",
-        "src/ValidationManager.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/prompts.ts",
+        "src/core/ai/context.ts",
+        "src/editor/ValidationManager.ts"
       ],
       "note": "governingRuleFor (validation) / subschemaAround (lint); the explain command is run against the mocked model and asserted not to send the whole file",
       "specifiedAt": "2026-09-02",
@@ -4088,8 +4178,8 @@
     "F32-FR-09": {
       "status": "manual",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/prompts.ts"
       ],
       "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4098,8 +4188,8 @@
     "F32-FR-10": {
       "status": "manual",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/prompts.ts"
       ],
       "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4108,8 +4198,8 @@
     "F32-FR-11": {
       "status": "manual",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/prompts.ts"
       ],
       "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4118,8 +4208,8 @@
     "F32-FR-12": {
       "status": "manual",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/prompts.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/prompts.ts"
       ],
       "note": "command wiring is API-bound; prompts, scope checks and the Ajv gate are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4128,8 +4218,8 @@
     "F32-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/ai/prompts.ts",
-        "src/ai/commands.ts"
+        "src/core/ai/prompts.ts",
+        "src/editor/ai/commands.ts"
       ],
       "note": "prompt builders take only the artifacts and a base name; oversized documents refused before any request; fences longer than any backtick run; asserted by tests",
       "specifiedAt": "2026-09-02",
@@ -4138,9 +4228,9 @@
     "F32-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/ai/prompts.ts",
-        "src/ai/extract.ts",
-        "src/ai/verify.ts"
+        "src/core/ai/prompts.ts",
+        "src/core/ai/extract.ts",
+        "src/core/ai/verify.ts"
       ],
       "note": "pure modules; only ai/model.ts touches the API",
       "specifiedAt": "2026-09-02",
@@ -4149,7 +4239,7 @@
     "F32-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/ai/commands.ts"
+        "src/editor/ai/commands.ts"
       ],
       "note": "every AI command is additive to a deterministic command that still works",
       "specifiedAt": "2026-09-02",
@@ -4158,7 +4248,7 @@
     "F32-NFR-03": {
       "status": "manual",
       "impl": [
-        "src/ai/commands.ts"
+        "src/editor/ai/commands.ts"
       ],
       "note": "withProgress + cancellation token; API-bound",
       "specifiedAt": "2026-09-02",
@@ -4167,7 +4257,7 @@
     "F33-FR-01": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts"
       ],
       "note": "one descriptor table delegating to the CLI core; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4176,16 +4266,17 @@
     "F33-FR-02": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts",
+        "src/toolkit/commands.ts"
       ],
-      "note": "one descriptor table delegating to the CLI core; unit-tested",
+      "note": "one descriptor table delegating to the typed toolkit operations its jstk subcommand calls; parity with the CLI output is unit-tested per tool",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
     "F33-FR-03": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts"
       ],
       "note": "one descriptor table delegating to the CLI core; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4194,7 +4285,7 @@
     "F33-FR-04": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts"
       ],
       "note": "one descriptor table delegating to the CLI core; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4203,7 +4294,7 @@
     "F33-FR-05": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts"
       ],
       "note": "one descriptor table delegating to the CLI core; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4212,7 +4303,7 @@
     "F33-FR-06": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts"
       ],
       "note": "one descriptor table delegating to the CLI core; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4221,7 +4312,7 @@
     "F33-FR-07": {
       "status": "implemented",
       "impl": [
-        "src/LanguageModelTools.ts",
+        "src/editor/LanguageModelTools.ts",
         "package.json"
       ],
       "note": "manifest generated from the table; a test asserts the two agree",
@@ -4231,7 +4322,7 @@
     "F33-FR-08": {
       "status": "implemented",
       "impl": [
-        "src/LanguageModelTools.ts"
+        "src/editor/LanguageModelTools.ts"
       ],
       "note": "workspace-confined reads; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4240,7 +4331,7 @@
     "F33-FR-09": {
       "status": "implemented",
       "impl": [
-        "src/LanguageModelTools.ts"
+        "src/editor/LanguageModelTools.ts"
       ],
       "note": "fetch refused outright; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4299,7 +4390,7 @@
     "F33-FR-15": {
       "status": "implemented",
       "impl": [
-        "src/McpServerDefinition.ts",
+        "src/editor/McpServerDefinition.ts",
         "package.json"
       ],
       "note": "feature-detected MCP server definition provider launching the published CLI; unit-tested on both host kinds",
@@ -4320,7 +4411,7 @@
     "F33-FR-17": {
       "status": "implemented",
       "impl": [
-        "src/McpServerDefinition.ts"
+        "src/editor/McpServerDefinition.ts"
       ],
       "note": "MCP_PACKAGE_VERSION pins npx to an exact CLI version; a unit test fails when it drifts from cli/package.json",
       "specifiedAt": "2026-11-23",
@@ -4336,10 +4427,19 @@
       "specifiedAt": "2026-11-25",
       "implementedAt": "2026-11-25"
     },
+    "F33-FR-19": {
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/agentTools.ts"
+      ],
+      "note": "handlers build typed toolkit requests, never argv; unit- and property-tested with option-shaped input",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "F33-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts",
+        "src/toolkit/agentTools.ts",
         "src/cli/mcp.ts"
       ],
       "note": "pure and covered",
@@ -4358,7 +4458,7 @@
     "F33-NFR-03": {
       "status": "implemented",
       "impl": [
-        "src/agentTools.ts"
+        "src/toolkit/agentTools.ts"
       ],
       "note": "every argv is a reporting subcommand; nothing writes",
       "specifiedAt": "2026-09-02",
@@ -4451,7 +4551,8 @@
     "F34-FR-10": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/core/schemaDetection.ts"
       ],
       "note": "name + structural detection, with the inline-binding rule keeping precedence; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4460,7 +4561,8 @@
     "F34-FR-11": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/core/schemaDetection.ts"
       ],
       "note": "name + structural detection, with the inline-binding rule keeping precedence; unit-tested",
       "specifiedAt": "2026-09-02",
@@ -4469,7 +4571,7 @@
     "F34-FR-12": {
       "status": "implemented",
       "impl": [
-        "src/notify.ts"
+        "src/editor/notify.ts"
       ],
       "note": "confirm() → transient status-bar message; a test greps src/ for surviving action-less toasts",
       "specifiedAt": "2026-09-02",
@@ -4478,9 +4580,11 @@
     "F34-FR-13": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/PreviewWebPanel.ts",
-        "package.json"
+        "src/editor/settings.ts",
+        "src/editor/PreviewWebPanel.ts",
+        "package.json",
+        "src/core/schemaDetection.ts",
+        "src/editor/schemaDocuments.ts"
       ],
       "note": "",
       "specifiedAt": "2026-09-09",
@@ -4489,7 +4593,7 @@
     "F34-NFR-01": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "pure predicate; no F01/F10 regression",
       "specifiedAt": "2026-09-02",
@@ -4516,77 +4620,77 @@
     "S01-SR-01": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S01-SR-02": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S01-SR-03": {
       "status": "implemented",
       "impl": [
-        "src/webviewUtils.ts"
+        "src/webview/webviewUtils.ts"
       ],
       "note": "getNonce CSPRNG >=128-bit unit-tested"
     },
     "S01-SR-04": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S01-SR-05": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S01-SR-06": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S01-SR-07": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S01-SR-08": {
       "status": "implemented",
       "impl": [
-        "src/webviewUtils.ts"
+        "src/webview/webviewUtils.ts"
       ],
       "note": "sanitizeHtml unit-tested"
     },
     "S01-SR-09": {
       "status": "implemented",
       "impl": [
-        "src/webviewUtils.ts"
+        "src/webview/webviewUtils.ts"
       ],
       "note": "embedJson unit-tested"
     },
     "S01-SR-10": {
       "status": "implemented",
       "impl": [
-        "src/webviewUtils.ts"
+        "src/webview/webviewUtils.ts"
       ],
       "note": "static-page CSP unit-tested"
     },
     "S01-SR-11": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -4607,7 +4711,7 @@
     "S02-SR-03": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -4628,14 +4732,14 @@
     "S02-SR-06": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S02-SR-07": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "validation runs with workspace.isTrusted=false (no Python)"
     },
@@ -4649,7 +4753,7 @@
     "S02-SR-09": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -4672,57 +4776,57 @@
     "S03-SR-01": {
       "status": "manual",
       "impl": [
-        "src/python.ts"
+        "src/editor/python.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S03-SR-02": {
       "status": "manual",
       "impl": [
-        "src/python.ts",
-        "src/settings.ts"
+        "src/editor/python.ts",
+        "src/editor/settings.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S03-SR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "S03-SR-04": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S03-SR-05": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S03-SR-06": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S03-SR-07": {
       "status": "manual",
       "impl": [
-        "src/SchemaBindingManager.ts"
+        "src/editor/SchemaBindingManager.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
     "S03-SR-08": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
     },
@@ -4743,29 +4847,29 @@
     "S03-SR-11": {
       "status": "manual",
       "impl": [
-        "src/python.ts",
-        "src/settings.ts"
+        "src/editor/python.ts",
+        "src/editor/settings.ts"
       ],
       "note": "render 30s default in settings.ts + capture 10s in python.ts; render clamp/read unit-tested"
     },
     "S03-SR-12": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts"
+        "src/editor/settings.ts"
       ],
       "note": "remote fetch 30s default, resolved + read unit-tested"
     },
     "S03-SR-13": {
       "status": "implemented",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "measured in E2E (src/test/integration/suites/singleFolder.previewPerf.test.ts): p95 over 20 runs of the fixture schema against the built-in renderer stays well within the 2s budget; see S08-SR-07 for the same measurement"
     },
     "S03-SR-14": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts"
+        "src/editor/settings.ts"
       ],
       "note": "resolveTimeoutMs clamp/fallback + config readers unit-tested; wired into PreviewWebPanel/ValidationManager/SchemaCache"
     },
@@ -4800,40 +4904,62 @@
       ],
       "note": "check-bundle-size.mjs writes bundle-size.json on every run; the weekly refresh workflow commits it (alongside the maturity score) when it changes; build-size gate: enforced by scripts/check-bundle-size.mjs in CI, not unit-taggable"
     },
+    "S03-SR-19": {
+      "status": "implemented",
+      "impl": [
+        "src/editor/schemaDocuments.ts",
+        "src/core/schemaDetection.ts"
+      ],
+      "note": "verdict cached per document in a WeakMap, keyed by version, language, path and detection setting; unit-tested",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
+    "S03-SR-20": {
+      "status": "implemented",
+      "impl": [
+        "src/core/ajvFactory.ts",
+        "src/editor/ValidationManager.ts",
+        "src/core/workspaceValidation.ts"
+      ],
+      "note": "compileSchemaCached: bounded LRU keyed by a tagged serialisation of options, base URI, schema and externals; failures not cached; unit-tested",
+      "specifiedAt": "2026-12-04",
+      "implementedAt": "2026-12-04"
+    },
     "S04-SR-01": {
       "status": "implemented",
       "impl": [
-        "src/reliability.ts",
-        "src/ValidationManager.ts",
-        "src/SchemaCache.ts"
+        "src/core/reliability.ts",
+        "src/editor/ValidationManager.ts",
+        "src/editor/SchemaCache.ts",
+        "src/editor/schemaSources.ts"
       ],
       "note": "classifyFetchFailure+shouldFallbackToCache unit-tested; wired into loadSchema fallback"
     },
     "S04-SR-02": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "S04-SR-03": {
       "status": "implemented",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "unit-tested via the vscode mock (2026-07 coverage expansion)"
     },
     "S04-SR-04": {
       "status": "implemented",
       "impl": [
-        "src/reliability.ts"
+        "src/core/reliability.ts"
       ],
       "note": "non-auth 4xx classified client -> no fallback; unit-tested"
     },
     "S04-SR-05": {
       "status": "manual",
       "impl": [
-        "src/ValidationManager.ts"
+        "src/editor/ValidationManager.ts"
       ],
       "note": "no auto-retry loop; retry only on next user action"
     },
@@ -4847,22 +4973,22 @@
     "S05-SR-02": {
       "status": "manual",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "negative requirement - egress is schema, referenced-document and catalog downloads only (SchemaStore by default, private catalogs, opt-in cache revalidation); no request carries personal data"
     },
     "S05-SR-03": {
       "status": "implemented",
       "impl": [
-        "src/SchemaAuthManager.ts"
+        "src/editor/SchemaAuthManager.ts"
       ],
       "note": "credentials attached only to their own host; not returned for a different origin"
     },
     "S05-SR-04": {
       "status": "implemented",
       "impl": [
-        "src/ai/model.ts",
-        "src/ai/prompts.ts"
+        "src/editor/ai/model.ts",
+        "src/core/ai/prompts.ts"
       ],
       "note": "the single opt-in carve-out to S05-SR-02; bounded by S20-SR-07 and asserted by tests",
       "specifiedAt": "2026-09-02",
@@ -4880,64 +5006,64 @@
     "S06-SR-01": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts",
-        "src/SchemaEditorPanel.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "all injected controls are native <button>/<a href>/form elements (audit 2026-07); Enter/Space native"
     },
     "S06-SR-02": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts",
-        "src/SchemaEditorPanel.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "no keydown handlers or focus traps in any webview script (audit 2026-07); F6/Tab cycling verified manually"
     },
     "S06-SR-03": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts",
-        "src/SchemaEditorPanel.ts"
+        "src/editor/PreviewWebPanel.ts",
+        "src/editor/SchemaEditorPanel.ts"
       ],
       "note": "no icon-only controls; every button carries visible text (Download HTML, Save, Open file)"
     },
     "S06-SR-04": {
       "status": "implemented",
       "impl": [
-        "src/fallbackRenderer.ts"
+        "src/webview/fallbackRenderer.ts"
       ],
       "note": "fallback renderer emits semantic headings; unit-tested"
     },
     "S06-SR-05": {
       "status": "manual",
       "impl": [
-        "src/PreviewWebPanel.ts"
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "Download button carries a text label alongside the down-arrow glyph"
     },
     "S06-SR-06": {
       "status": "manual",
       "impl": [
-        "src/webviewUtils.ts",
-        "src/fallbackRenderer.ts"
+        "src/webview/webviewUtils.ts",
+        "src/webview/fallbackRenderer.ts"
       ],
       "note": "loading #9d9d9d, error #d4d4d4, fallback #d4d4d4 on #1e1e1e all >=4.5:1; pages are fixed-dark so ratio holds in both themes"
     },
     "S06-SR-07": {
       "status": "implemented",
       "impl": [
-        "src/fallbackRenderer.ts"
+        "src/webview/fallbackRenderer.ts"
       ],
       "note": "required column uses textual Yes/—, not colour alone; unit-tested"
     },
     "S06-SR-08": {
       "status": "implemented",
       "impl": [
-        "src/webviewUtils.ts",
-        "src/refGraph.ts",
-        "src/fallbackRenderer.ts",
-        "src/RefGraphPanel.ts",
-        "src/PreviewWebPanel.ts"
+        "src/webview/webviewUtils.ts",
+        "src/core/refGraph.ts",
+        "src/webview/fallbackRenderer.ts",
+        "src/editor/RefGraphPanel.ts",
+        "src/editor/PreviewWebPanel.ts"
       ],
       "note": "THEME_CSS maps page colours to --vscode-* variables",
       "specifiedAt": "2026-12-04",
@@ -5621,14 +5747,14 @@
       "status": "implemented",
       "impl": [
         "scripts/generate-traceability-types.mjs",
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": ""
     },
     "S11-NFR-02": {
       "status": "implemented",
       "impl": [
-        "src/typeGenerator.ts"
+        "src/core/typeGenerator.ts"
       ],
       "note": ""
     },
@@ -6367,8 +6493,8 @@
     "S20-SR-01": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/ai/model.ts",
+        "src/editor/settings.ts",
+        "src/editor/ai/model.ts",
         "package.json"
       ],
       "note": "off by default and user-initiated only; a test asserts no command reaches a request while disabled",
@@ -6378,8 +6504,8 @@
     "S20-SR-02": {
       "status": "implemented",
       "impl": [
-        "src/settings.ts",
-        "src/ai/model.ts",
+        "src/editor/settings.ts",
+        "src/editor/ai/model.ts",
         "package.json"
       ],
       "note": "off by default and user-initiated only; a test asserts no command reaches a request while disabled",
@@ -6389,7 +6515,7 @@
     "S20-SR-03": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts"
+        "src/core/ai/verify.ts"
       ],
       "note": "four-stage verification; failures surfaced explicitly as unverified",
       "specifiedAt": "2026-09-02",
@@ -6398,8 +6524,8 @@
     "S20-SR-04": {
       "status": "manual",
       "impl": [
-        "src/ai/commands.ts",
-        "src/ai/verify.ts"
+        "src/editor/ai/commands.ts",
+        "src/core/ai/verify.ts"
       ],
       "note": "single undoable previewed edit; the scope checks that reject over-wide results are unit-tested",
       "specifiedAt": "2026-09-02",
@@ -6408,7 +6534,7 @@
     "S20-SR-05": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts"
+        "src/core/ai/verify.ts"
       ],
       "note": "four-stage verification; failures surfaced explicitly as unverified",
       "specifiedAt": "2026-09-02",
@@ -6417,7 +6543,7 @@
     "S20-SR-06": {
       "status": "implemented",
       "impl": [
-        "src/ai/model.ts"
+        "src/editor/ai/model.ts"
       ],
       "note": "no SDK, model id, endpoint or credential in the source; asserted by a grep test over src/",
       "specifiedAt": "2026-09-02",
@@ -6426,7 +6552,7 @@
     "S20-SR-07": {
       "status": "implemented",
       "impl": [
-        "src/ai/prompts.ts"
+        "src/core/ai/prompts.ts"
       ],
       "note": "artifacts + base name only; asserted",
       "specifiedAt": "2026-09-02",
@@ -6435,7 +6561,7 @@
     "S20-SR-08": {
       "status": "implemented",
       "impl": [
-        "src/ai/commands.ts"
+        "src/editor/ai/commands.ts"
       ],
       "note": "every AI command is additive",
       "specifiedAt": "2026-09-02",
@@ -6444,9 +6570,9 @@
     "S20-SR-09": {
       "status": "implemented",
       "impl": [
-        "src/schemaDiff.ts",
-        "src/schemaCompat.ts",
-        "src/sampleDataGenerator.ts"
+        "src/core/schemaDiff.ts",
+        "src/core/schemaCompat.ts",
+        "src/core/sampleDataGenerator.ts"
       ],
       "note": "the deterministic engines never consult a model",
       "specifiedAt": "2026-09-02",
@@ -6455,9 +6581,9 @@
     "S20-SR-10": {
       "status": "implemented",
       "impl": [
-        "src/ai/verify.ts",
-        "src/ai/prompts.ts",
-        "src/ai/extract.ts"
+        "src/core/ai/verify.ts",
+        "src/core/ai/prompts.ts",
+        "src/core/ai/extract.ts"
       ],
       "note": "the model boundary is injected, so correctness is testable without a model",
       "specifiedAt": "2026-09-02",
@@ -6540,7 +6666,7 @@
       "impl": [
         ".github/release-please/config.json",
         ".github/workflows/publish-cli.yml",
-        "src/McpServerDefinition.ts"
+        "src/editor/McpServerDefinition.ts"
       ],
       "note": "release-please extra-files bump cli/package.json, cli/server.json and the MCP pin; publish-cli.yml stages on Release Please workflow_run when the release tag names the run's commit, then tag-cli pushes cli-v<version>",
       "specifiedAt": "2026-11-25",

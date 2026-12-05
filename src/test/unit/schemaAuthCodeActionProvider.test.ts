@@ -4,7 +4,7 @@ import * as vscode from '../mocks/vscode';
 const {
   SchemaAuthCodeActionProvider,
   extractSchemaUrlFromLine,
-} = require('../../SchemaAuthCodeActionProvider');
+} = require('../../editor/SchemaAuthCodeActionProvider');
 
 function makeDoc(lines: string[]) {
   return { lineAt: (i: number) => ({ text: lines[i] ?? '' }), uri: { fsPath: '/ws/data.json' } };

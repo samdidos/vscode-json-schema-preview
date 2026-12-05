@@ -191,3 +191,13 @@ suite('[F29-FR-14] jstk test — the suite\'s schema path is confined', () => {
     assert.match(r.stderr, /outside the workspace/);
   });
 });
+
+suite('[F27-FR-03] a command named like an Object.prototype member is unknown, not a crash', () => {
+  test('toString, constructor and __proto__ are usage errors naming the command', async () => {
+    for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+      const r = await runCli([name], makeIO({}));
+      assert.strictEqual(r.code, EXIT.usage, `${name} should be a usage error`);
+      assert.match(r.stderr, new RegExp(`Unknown command: ${name.replace(/_/g, '_')}`));
+    }
+  });
+});

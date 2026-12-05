@@ -2,7 +2,7 @@
 // exactly what `Array.prototype.sort()` does with no comparator. Generated
 // files (the traceability matrix, mutation-score.json, reports) depend on it
 // being identical on every machine, which `localeCompare` would not be.
-// Mirrors src/compare.ts, which the extension bundle uses.
+// Mirrors src/core/compare.ts, which the extension bundle uses.
 
 /** @param {string} a @param {string} b @returns {number} */
 export function byCodeUnit(a, b) {

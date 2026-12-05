@@ -9,7 +9,7 @@ const {
   serialiseTomlValue,
   tomlKeyAt,
   hoverMarkdownAt,
-} = require('../../tomlIntellisense');
+} = require('../../core/tomlIntellisense');
 
 const noRefs = () => undefined;
 

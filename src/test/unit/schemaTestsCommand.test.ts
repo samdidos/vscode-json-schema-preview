@@ -5,7 +5,7 @@ import * as path from 'path';
 import * as sinon from 'sinon';
 import * as vscodeMock from '../mocks/vscode';
 
-const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../SchemaTestsCommand');
+const { suiteDiagnostics, registerSchemaTests, RUN_TESTS_COMMAND } = require('../../editor/SchemaTestsCommand');
 
 // The command reads suites through `workspace.fs` and fixtures through `fs`, and
 // confines both to the workspace folder — so these tests run it against a real

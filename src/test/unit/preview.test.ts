@@ -2,11 +2,12 @@ import * as assert from 'assert';
 import * as sinon from 'sinon';
 import * as vscode from '../mocks/vscode';
 
+const { isJsonSchemaFile } = require('../../editor/schemaDocuments');
 const {
-  isJsonSchemaFile, findConfigFile, CONFIG_FILENAME, getSettingsConfig, resolveConfigSource,
+  findConfigFile, CONFIG_FILENAME, getSettingsConfig, resolveConfigSource,
   syncPreviewScroll, scheduleSyncPreviewScroll, syncEditorFromPreview, openJsonSchemaFiles,
   lastSyncAction,
-} = require('../../PreviewWebPanel');
+} = require('../../editor/PreviewWebPanel');
 
 suite('[F01-FR-02] isJsonSchemaFile()', () => {
   setup(() => vscode.resetAll());
@@ -468,8 +469,8 @@ suite('[F28-FR-16] echo suppression between syncPreviewScroll() and syncEditorFr
 });
 
 suite('[F01-FR-05][F01-FR-33] openJsonSchema reuses a panel without stacking listeners', () => {
-  const pythonModule = require('../../python');
-  const { openJsonSchema } = require('../../PreviewWebPanel');
+  const pythonModule = require('../../editor/python');
+  const { openJsonSchema } = require('../../editor/PreviewWebPanel');
   let restore: sinon.SinonStub;
 
   setup(() => {

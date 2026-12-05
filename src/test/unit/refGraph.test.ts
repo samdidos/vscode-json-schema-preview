@@ -10,8 +10,8 @@ const {
   summarizeGraph,
   externalRefsQuestion,
   expandRefGraph,
-} = require('../../refGraph');
-const { bundleSchema } = require('../../schemaBundler');
+} = require('../../core/refGraph');
+const { bundleSchema } = require('../../core/schemaBundler');
 
 const nodeIds = (g: { nodes: { id: string }[] }): string[] => g.nodes.map((n) => n.id).sort();
 const edgePairs = (g: { edges: { from: string; to: string }[] }): string[] =>

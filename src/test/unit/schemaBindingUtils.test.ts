@@ -8,21 +8,9 @@ import { applyEdits } from 'jsonc-parser';
 import * as vscode from '../mocks/vscode';
 import { setConfig, setScopedConfig } from '../mocks/vscode';
 
-const {
-  findBoundSchemaPath,
-  extractInlineSchemaUrl,
-  stripEmbeddedUrlToken,
-  relFileForTarget,
-  pickInspectValue,
-  validateSchemaRefInput,
-  computeJsonSchemaInsertEdits,
-  computeJsonSchemaRemoveEdits,
-  computeYamlSchemaUpsertEdit,
-  computeYamlSchemaRemoveEdit,
-  computeTomlSchemaUpsertEdit,
-  computeTomlSchemaRemoveEdit,
-  resolveLocalSchemaPath,
-} = require('../../SchemaBindingManager');
+const { findBoundSchemaPath, extractInlineSchemaUrl, relFileForTarget, pickInspectValue, resolveLocalSchemaPath } = require('../../editor/bindingLookup');
+const { stripEmbeddedUrlToken, validateSchemaRefInput } = require('../../core/bindingPatterns');
+const { computeJsonSchemaInsertEdits, computeJsonSchemaRemoveEdits, computeYamlSchemaUpsertEdit, computeYamlSchemaRemoveEdit, computeTomlSchemaUpsertEdit, computeTomlSchemaRemoveEdit } = require('../../core/inlineBindingEdits');
 
 const { ConfigurationTarget } = vscode;
 

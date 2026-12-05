@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as path from 'path';
 import fc from 'fast-check';
 
-const { isInsideRoot, resolveWithin, outsideRootMessage } = require('../../pathSafety');
+const { isInsideRoot, resolveWithin, outsideRootMessage } = require('../../core/pathSafety');
 
 const ROOT = path.resolve('/w');
 

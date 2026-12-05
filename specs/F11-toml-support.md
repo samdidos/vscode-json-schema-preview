@@ -107,7 +107,7 @@ value tree, so date/time values are validated as strings.
 
 - **F11-FR-15** `extractInlineSchemaUrl` MUST be extended to detect TOML
   files and extract the `"$schema"` string value of the **root table**, located
-  with the positional scanner in `src/tomlLocator.ts`. A `"$schema"` key under
+  with the positional scanner in `src/core/tomlLocator.ts`. A `"$schema"` key under
   a `[table]` or `[[array-of-table]]` header, or reached through a dotted key
   (e.g. `tool.foo."$schema"`), is a nested key, not the document's own binding,
   and MUST NOT be mistaken for one. While a file is being edited into an
