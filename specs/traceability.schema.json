@@ -59,6 +59,18 @@
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "description": "Day this requirement's status first reached implemented or manual (S11-SR-07). Only stamped for entries that carry specifiedAt."
+        },
+        "issues": {
+          "description": "GitHub issues in this repository that track this requirement (S11-SR-10).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "plannedRelease": {
+          "description": "Release this requirement is scheduled for: a MAJOR.MINOR.PATCH version, or \"later\" for scheduled work with no release yet (S11-SR-10). Only valid while the status is planned (S11-SR-11).",
+          "type": "string",
+          "pattern": "^(?:\\d+\\.\\d+\\.\\d+|later)$"
         }
       }
     }

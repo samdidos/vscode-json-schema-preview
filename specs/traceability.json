@@ -545,6 +545,26 @@
       "specifiedAt": "2026-12-05",
       "implementedAt": "2026-12-05"
     },
+    "F03-FR-24": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        331
+      ],
+      "plannedRelease": "later"
+    },
+    "F03-FR-25": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        327
+      ],
+      "plannedRelease": "later"
+    },
     "F04-FR-01": {
       "status": "implemented",
       "impl": [
@@ -1951,6 +1971,36 @@
       ],
       "note": "withOriginComment() appends 'Bundled from <id>' to each embedded $defs entry's $comment."
     },
+    "F14-FR-11": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        325
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F14-FR-12": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        325
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F14-FR-13": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        246
+      ],
+      "plannedRelease": "later"
+    },
     "F14-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -2064,6 +2114,26 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F15-FR-14": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        249
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F15-FR-15": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        249
+      ],
+      "plannedRelease": "0.25.0"
+    },
     "F15-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -2165,6 +2235,56 @@
       "note": "",
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
+    },
+    "F16-FR-12": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        326
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F16-FR-13": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        326
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F16-FR-14": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        244
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F16-FR-15": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        244
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F16-FR-16": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        244
+      ],
+      "plannedRelease": "0.25.0"
     },
     "F16-NFR-01": {
       "status": "implemented",
@@ -2302,6 +2422,66 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F17-FR-17": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        329
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F17-FR-18": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        329
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F17-FR-19": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        329
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F17-FR-20": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        329
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F17-FR-21": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        242
+      ],
+      "plannedRelease": "later"
+    },
+    "F17-FR-22": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        331
+      ],
+      "plannedRelease": "later"
+    },
     "F17-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -2403,6 +2583,26 @@
         "src/editor/GenerateTypesCommand.ts"
       ],
       "note": "destination picker: untitled (default) or on-disk; single-file targets use a save dialog pre-filled with <stem>.<ext>, multi-file targets (Java) use a directory picker with an overwrite confirmation and open the top-level file; untitled shows multi-file output banner-joined; cancel/decline falls back to untitled"
+    },
+    "F18-FR-12": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        248
+      ],
+      "plannedRelease": "later"
+    },
+    "F18-FR-13": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        248
+      ],
+      "plannedRelease": "later"
     },
     "F18-NFR-01": {
       "status": "implemented",
@@ -2586,6 +2786,16 @@
       "note": "suites discovered, run and counted in the sweep",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "F20-FR-10": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        246
+      ],
+      "plannedRelease": "0.25.0"
     },
     "F20-NFR-01": {
       "status": "implemented",
@@ -2845,6 +3055,26 @@
       "specifiedAt": "2026-12-05",
       "implementedAt": "2026-12-05"
     },
+    "F22-FR-15": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        324
+      ],
+      "plannedRelease": "later"
+    },
+    "F22-FR-16": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        324
+      ],
+      "plannedRelease": "later"
+    },
     "F22-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -2937,6 +3167,36 @@
       "note": "reconcile(): the undeclared-in-schema direction with inferred types; unit-tested",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "F23-FR-11": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        243
+      ],
+      "plannedRelease": "later"
+    },
+    "F23-FR-12": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        243
+      ],
+      "plannedRelease": "later"
+    },
+    "F23-FR-13": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        243
+      ],
+      "plannedRelease": "later"
     },
     "F23-NFR-01": {
       "status": "implemented",
@@ -3063,6 +3323,56 @@
       "note": "graphPanels map, re-render on save; webview panel glue is coverage-excluded",
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
+    },
+    "F24-FR-16": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        328
+      ],
+      "plannedRelease": "later"
+    },
+    "F24-FR-17": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        328
+      ],
+      "plannedRelease": "later"
+    },
+    "F24-FR-18": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        247
+      ],
+      "plannedRelease": "later"
+    },
+    "F24-FR-19": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        247
+      ],
+      "plannedRelease": "later"
+    },
+    "F24-FR-20": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        247
+      ],
+      "plannedRelease": "later"
     },
     "F24-NFR-01": {
       "status": "implemented",
@@ -3262,6 +3572,16 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F26-FR-13": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        249
+      ],
+      "plannedRelease": "0.25.0"
+    },
     "F26-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -3442,6 +3762,46 @@
       "note": "AbortSignal.timeout(FETCH_TIMEOUT_MS), JSTK_FETCH_TIMEOUT_MS override; src/cli/bin.ts is c8-excluded (process glue), verified by hand",
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
+    },
+    "F27-FR-21": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        330
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F27-FR-22": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        330
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F27-FR-23": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        330
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F27-FR-24": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        328
+      ],
+      "plannedRelease": "later"
     },
     "F27-NFR-01": {
       "status": "implemented",
@@ -3802,6 +4162,26 @@
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
+    "F29-FR-15": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        246
+      ],
+      "plannedRelease": "later"
+    },
+    "F29-FR-16": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        242
+      ],
+      "plannedRelease": "later"
+    },
     "F29-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -3976,6 +4356,16 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F30-FR-17": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        242
+      ],
+      "plannedRelease": "later"
+    },
     "F30-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -4083,6 +4473,26 @@
       "note": "registered for schema documents only; unit-tested",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
+    },
+    "F31-FR-10": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        239
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F31-FR-11": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        239
+      ],
+      "plannedRelease": "0.25.0"
     },
     "F31-NFR-01": {
       "status": "implemented",
@@ -4456,6 +4866,36 @@
       "specifiedAt": "2026-12-04",
       "implementedAt": "2026-12-04"
     },
+    "F33-FR-20": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        323
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F33-FR-21": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        323
+      ],
+      "plannedRelease": "0.25.0"
+    },
+    "F33-FR-22": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        323
+      ],
+      "plannedRelease": "0.25.0"
+    },
     "F33-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -4609,6 +5049,16 @@
       "note": "",
       "specifiedAt": "2026-09-09",
       "implementedAt": "2026-09-09"
+    },
+    "F34-FR-14": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-05",
+      "issues": [
+        331
+      ],
+      "plannedRelease": "later"
     },
     "F34-NFR-01": {
       "status": "implemented",
@@ -5763,6 +6213,29 @@
       ],
       "note": "Created/Updated columns from the oldest/newest entry of the same per-spec git history as S10-SR-14/23, each linking to that commit via the shared REPO_COMMIT_URL; no-history rows share S10-SR-15's placeholder and sort last"
     },
+    "S10-SR-25": {
+      "status": "implemented",
+      "impl": [
+        "scripts/roadmap.mjs",
+        "docs/.vitepress/roadmap.data.ts",
+        "docs/.vitepress/theme/UpcomingReleases.vue",
+        "docs/specs/roadmap.md"
+      ],
+      "note": "buildRoadmap() groups planned requirements by plannedRelease then spec; overdue against package.json; unit-tested in roadmap.test.ts",
+      "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05"
+    },
+    "S10-SR-26": {
+      "status": "implemented",
+      "impl": [
+        "docs/.vitepress/theme/SpecTraceability.vue",
+        "docs/.vitepress/theme/IssueLinks.vue",
+        "docs/.vitepress/specs.data.ts"
+      ],
+      "note": "Issues column and planned-release link beside the status badge",
+      "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05"
+    },
     "S11-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -5854,6 +6327,25 @@
       "note": "no backfill: unstamped means predates tracking",
       "specifiedAt": "2026-07-26",
       "implementedAt": "2026-07-26"
+    },
+    "S11-SR-10": {
+      "status": "implemented",
+      "impl": [
+        "specs/traceability.schema.json",
+        "scripts/check-traceability.mjs"
+      ],
+      "note": "issues (unique positive integers) and plannedRelease (X.Y.Z or later), preserved by --init",
+      "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05"
+    },
+    "S11-SR-11": {
+      "status": "implemented",
+      "impl": [
+        "scripts/check-traceability.mjs"
+      ],
+      "note": "error on plannedRelease when not planned; warning when not newer than package.json version; run for real in a sandbox by roadmap.test.ts",
+      "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05"
     },
     "S12-NFR-01": {
       "status": "implemented",

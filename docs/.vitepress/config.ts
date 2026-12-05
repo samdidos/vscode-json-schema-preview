@@ -92,6 +92,7 @@ export default defineConfig({
           { text: 'How it works', link: '/specs/' },
           { text: 'Requirement matrix', link: '/specs/matrix' },
           { text: 'Insights', link: '/specs/insights' },
+          { text: 'Upcoming releases', link: '/specs/roadmap' },
         ],
       },
       {
@@ -143,6 +144,7 @@ export default defineConfig({
             { text: 'How it works', link: '/specs/' },
             { text: 'Requirement matrix', link: '/specs/matrix' },
             { text: 'Insights', link: '/specs/insights' },
+            { text: 'Upcoming releases', link: '/specs/roadmap' },
           ],
         },
         { text: 'Feature specs', collapsed: true, items: specSidebarItems('feature') },

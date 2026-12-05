@@ -56,6 +56,19 @@ additional UI cost.
 - **F31-FR-09** The provider MUST be registered only for documents recognised as
   schemas (F01's detection), so data files keep the editor's own JSON outline.
 
+### Expanded references
+
+- **F31-FR-10** A setting `jsonschema.outline.expandRefs` (default `false`)
+  MUST, when enabled, show the children of a same-document `$ref` target under
+  the symbol holding the `$ref`, as if the target were written inline, at most
+  three levels deep, and MUST NOT expand a target already being expanded
+  higher on the same path: that occurrence stays the plain `$ref` leaf of
+  F31-FR-04.
+- **F31-FR-11** With the same setting, a relative-file `$ref` MUST be expanded
+  the same way from the referenced file, read in-process within the F31-NFR-03
+  budget. A file that cannot be read in time, and every remote reference, MUST
+  stay a plain `$ref` leaf; nothing is fetched.
+
 ## Non-Functional Requirements
 
 - **F31-NFR-01** The outline builder MUST be a pure, `vscode`-free module
@@ -70,8 +83,6 @@ additional UI cost.
 
 ## Out of Scope
 
-- Expanding `$ref` targets inline (F31-FR-04), and cross-file outlines —
-  tracked in [#239](https://github.com/samdidos/vscode-json-schema-preview/issues/239).
 - A bespoke tree view in the side bar. The document-symbol contribution reuses
   four existing surfaces; a custom view would duplicate them.
 - Editing from the outline (drag-to-reorder, rename-in-place) — rename lives in
@@ -98,4 +109,7 @@ additional UI cost.
 
 ## History
 
+- **2026-12-05** — Added F31-FR-10/11 (planned, #239): an opt-in outline that
+  expands same-document and relative-file `$ref` targets, bounded and
+  cycle-safe; the flat outline stays the default.
 - **2026-09-02** — Initial specification.

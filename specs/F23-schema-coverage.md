@@ -78,6 +78,19 @@ real documents.
   values), so the report names what the declaration would be. The command MUST
   report both directions in one summary and one copyable Markdown report.
 
+### Workspace, enum and branch coverage
+
+- **F23-FR-11** Coverage MUST offer a workspace mode reporting, for one
+  schema, the union across every data file bound to it, found with the F20
+  discovery: a property is unexercised only when no file uses it, and each
+  property MUST show how many files use it.
+- **F23-FR-12** Coverage MUST report the `enum` members that never appear at
+  their location.
+- **F23-FR-13** Coverage MUST report the `oneOf` and `anyOf` branches that no
+  instance at their location validates against, each branch evaluated with the
+  F03 pipeline, and presented as presence findings, not validation
+  (F23-NFR-02).
+
 ## Non-Functional Requirements
 
 - **F23-NFR-01** The analyser (`collectSchemaProperties`, `collectDataPaths`,
@@ -93,14 +106,8 @@ real documents.
 
 ## Out of Scope
 
-- Whole-workspace coverage aggregation across many data files (F20 owns
-  discovery; this command measures the active file, or the active file's
-  records for JSONL).
-- Value/enum coverage (which enum members are used) — that is F25's territory.
-- Coverage of `required` vs optional distinctions, or branch (`oneOf`) selection
-  coverage.
-
-All three are tracked in [#243](https://github.com/samdidos/vscode-json-schema-preview/issues/243).
+- Workspace aggregation, enum-member and branch coverage are specified as
+  F23-FR-11..13 (planned).
 
 ## Acceptance Criteria
 
@@ -127,6 +134,8 @@ All three are tracked in [#243](https://github.com/samdidos/vscode-json-schema-p
 
 ## History
 
+- **2026-12-05** — Added F23-FR-11/12/13 (planned, #243): workspace-wide,
+  enum-member and branch coverage.
 - **2026-09-02** — Added F23-FR-09/10: reconciliation, the inverse direction.
   Coverage answers "what does my data not use?"; reconciliation answers "what
   does my data use that my schema does not declare?" — the direction that finds

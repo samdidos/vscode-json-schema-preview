@@ -3,3 +3,4 @@
 export const REPO_BLOB_URL =
   'https://github.com/samdidos/vscode-json-schema-preview/blob/main'
 export const REPO_COMMIT_URL = REPO_BLOB_URL.replace(/\/blob\/[^/]+$/, '/commit')
+export const REPO_ISSUE_URL = REPO_BLOB_URL.replace(/\/blob\/[^/]+$/, '/issues')
