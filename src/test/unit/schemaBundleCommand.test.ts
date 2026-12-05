@@ -68,7 +68,7 @@ suite('[F14-FR-03][F14-FR-05] bundleSchemaCommand — bundle', () => {
     assert.strictEqual(out.properties.home.$ref, '#/$defs/address');
     const { $comment, ...address } = out.$defs.address;
     assert.deepStrictEqual(address, { type: 'object', properties: { city: { type: 'string' } } });
-    assert.match($comment, /^Bundled from .*address\.json$/);
+    assert.strictEqual($comment, 'Bundled from address.json', '[F14-FR-11] relative to the root, not absolute');
   });
 
   // Regression: makeResolver used to call fetch/read + parse once per $ref

@@ -1991,20 +1991,27 @@
       "note": "withOriginComment() appends 'Bundled from <id>' to each embedded $defs entry's $comment."
     },
     "F14-FR-11": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaBundler.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         325
       ],
       "release": "0.25.0"
     },
     "F14-FR-12": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaBundler.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         325
       ],

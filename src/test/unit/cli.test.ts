@@ -245,6 +245,20 @@ suite('[F27-FR-07] runCli bundle', () => {
     assert.strictEqual(schema.strippedIds, undefined, 'internal bookkeeping must not leak into output');
   });
 
+  test('[F14-FR-11][F14-FR-12] names sources relative to the root, and points back-references into it', async () => {
+    const io = makeIO({
+      '/w/root.json': '{ "$defs": { "id": { "type": "string" } }, "properties": { "n": { "$ref": "defs/node.json" } } }',
+      '/w/defs/node.json': '{ "properties": { "id": { "$ref": "../root.json#/$defs/id" }, "up": { "$ref": "../root.json" } } }',
+    });
+    const r = await runCli(['bundle', 'root.json'], io);
+    assert.strictEqual(r.code, EXIT.ok, r.stderr);
+    const schema = JSON.parse(r.stdout);
+    assert.strictEqual(schema.$defs.node.$comment, 'Bundled from defs/node.json');
+    assert.strictEqual(schema.$defs.node.properties.id.$ref, '#/$defs/id');
+    assert.strictEqual(schema.$defs.node.properties.up.$ref, '#');
+    assert.deepStrictEqual(Object.keys(schema.$defs).sort(), ['id', 'node'], 'the root is not copied into $defs');
+  });
+
   test('resolves a remote $ref through fetchText', async () => {
     const io = makeIO(
       { '/w/root.json': '{ "properties": { "n": { "$ref": "https://x/name.json" } } }' },

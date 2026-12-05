@@ -51,7 +51,7 @@ export function bundleSchemaCommand(auth: SchemaAuthManager, cache: SchemaCache)
         const tracked = trackProgress(resolve, progress, token);
         try {
           result = mode === 'bundle'
-            ? await bundleSchema(root, tracked)
+            ? await bundleSchema(root, tracked, { rootId: doc.uri.fsPath })
             : await dereferenceSchema(root, tracked);
         } catch (e) {
           failure = e;
