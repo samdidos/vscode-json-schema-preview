@@ -136,31 +136,6 @@ re-implement the logic.
   the `JSTK_FETCH_TIMEOUT_MS` environment variable) with an error naming the
   URL, so a silent host cannot hang a CI job or the MCP server.
 
-### CI integration
-
-- **F27-FR-21** `validate --schema` and `lint` MUST accept several file
-  arguments and glob patterns (`*`, `**`, `?`, `{a,b}`), expanded by the CLI
-  itself over the directory walk every front end shares (F27-FR-15), so a
-  quoted pattern behaves the same on every platform. They MUST report each
-  file, then one summary, and exit with the most severe outcome across files.
-  A pattern that matches no file MUST be a usage error (`64`).
-- **F27-FR-22** `validate`, `lint`, `diff --check` and `test` MUST accept
-  `--format <text|json|github|sarif|junit>`: `text` is the current report;
-  `json` is the F27-FR-09 payload, with `--json` kept as its alias; `github`
-  writes one workflow command per finding (`::error file=…,line=…::message`,
-  or `::warning`); `sarif` writes a SARIF 2.1.0 log with one result per
-  finding; `junit` writes a JUnit XML report with one test case per file, or
-  per suite case for `test`. The exit code MUST NOT depend on the format.
-- **F27-FR-23** The repository MUST publish a `.pre-commit-hooks.yaml`
-  exposing `jstk-validate` and `jstk-lint` hooks for the pre-commit framework,
-  each running the published CLI package on the staged files.
-
-### Graph
-
-- **F27-FR-24** `jstk graph` MUST accept `--follow`, reading the local files
-  the schema references and including their references, with F24's cycle
-  handling. Remote documents MUST NOT be fetched for it.
-
 ## Non-Functional Requirements
 
 - **F27-NFR-01** The CLI MUST NOT import the `vscode` module, directly or
@@ -219,10 +194,6 @@ re-implement the logic.
 
 ## History
 
-- **2026-12-05** — Added F27-FR-21/22/23 (planned, #330): several files and
-  globs per command, CI-native output formats (GitHub annotations, SARIF,
-  JUnit), and pre-commit hooks.
-- **2026-12-05** — Added F27-FR-24 (planned, #328): `jstk graph --follow`.
 - **2026-12-04** — Added F27-NFR-05. `src/` was one flat directory of 90
   modules, so whether a file could be imported by the CLI was knowable only
   by walking its imports. Modules moved, unchanged, into `core/`, `webview/`,

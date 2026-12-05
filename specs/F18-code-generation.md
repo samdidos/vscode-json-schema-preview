@@ -137,16 +137,6 @@ engine supporting them.
   silently lost. The command MUST NOT write anywhere the user did not
   explicitly choose.
 
-### Runtime validators and languages
-
-- **F18-FR-12** Code generation MUST offer a runtime-validator target that
-  writes a standalone validation module (Ajv standalone code) for the schema,
-  compiled with the F03 pipeline's dialect and pattern engine (F03-FR-15/22),
-  with deterministic output (F18-FR-09).
-- **F18-FR-13** A further language MUST be added to the F18-FR-10 set only
-  together with a test showing it produces identical output for identical
-  input.
-
 ## Non-Functional Requirements
 
 - **F18-NFR-01** Generation MUST run in-process — no subprocess, no network
@@ -180,9 +170,18 @@ engine supporting them.
 
 ## Out of Scope
 
+- Languages beyond the F18-FR-10 set (e.g. Ruby, Elm, Haskell, PHP) —
+  quicktype supports more backends than this spec offers; each further
+  language is a spec amendment, not an automatic consequence of engine
+  support. (History: the spec originally scoped to TypeScript only; the
+  F18-FR-10 set was added once the multi-language pipeline was verified
+  deterministic per target.)
 - Writing into the project without an explicit user-chosen destination —
   output goes to an untitled editor by default, or to a file the user picks
   in the save dialog (F18-FR-11); the extension never chooses a path itself.
+- Runtime validator code generation (Ajv standalone) — future work. This and
+  further languages are tracked in
+  [#248](https://github.com/samdidos/vscode-json-schema-preview/issues/248).
 
 ## Acceptance Criteria
 
@@ -204,7 +203,7 @@ engine supporting them.
   original lean, following the F16 precedent. After evaluating output
   quality and multi-language reach, the decision is **`quicktype-core`**
   instead — accurate, actively used, and its other language backends mean
-  future languages (F18-FR-13) are a picker/spec change rather
+  future languages (Out of Scope, above) are a picker/spec change rather
   than a new codegen engine. Its `$ref` resolution and network access are
   avoided entirely by pre-resolving with F14 (see F18-FR-06, F18-NFR-01;
   originally worded as pre-*dereferencing*, later refined to pre-*bundling*
@@ -224,8 +223,3 @@ engine supporting them.
   reads workspace files and the network, so `jsonschema.generateTypes` MUST
   be blocked in untrusted workspaces, exactly like F14's own bundle/dereference
   command (same rule, same reason: both run this step).
-
-## History
-
-- **2026-12-05** — Added F18-FR-12/13 (planned, #248): runtime validator
-  output, and the rule for adding languages.

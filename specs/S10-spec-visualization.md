@@ -215,25 +215,6 @@ top of the existing artifacts.
   hand-maintained, and a spec with no tagged section shows its expected word
   count as the gap to fill.
 
-### Upcoming Releases Page
-
-- **S10-SR-25** The Specs section MUST include an **Upcoming releases** page
-  built from the S11-SR-10 planning fields. It MUST show one section per
-  scheduled release, versions in ascending order and `later` last. Within a
-  release it MUST group the `planned` requirements by spec, each spec linking
-  to its page, and list for each requirement its ID, the opening sentence of
-  its definition in the spec file, and links to its `issues` on the
-  repository host. Each release section MUST also state its requirement count
-  and the distinct issues it closes. A release whose version is not newer than
-  the latest published release MUST be marked as overdue rather than shown as
-  upcoming. A planned requirement with no `plannedRelease` MUST be listed in a
-  separate "Not scheduled" section, so nothing planned is hidden. With nothing
-  scheduled, the page MUST say so instead of rendering empty sections.
-- **S10-SR-26** Each spec page's traceability table (S10-SR-07) MUST show an
-  entry's `issues` as links to the repository host and its `plannedRelease`
-  beside its status, so a spec page and the Upcoming releases page always
-  agree.
-
 ### Changes Over Time
 
 - **S10-SR-14** Each spec page MUST render a **changes over time** section
@@ -325,17 +306,9 @@ top of the existing artifacts.
     commit on the repository host; a spec with no discoverable history shows
     "no history available" for both, sorting after every dated row in either
     direction.
-15. Setting `plannedRelease` on a planned requirement adds it to that
-    release's section of the Upcoming releases page on the next build, with
-    its definition's opening sentence and issue links, and the same issues
-    appear in its spec page's traceability table — with no edit under
-    `docs/`.
 
 ## History
 
-- 2026-12-05 — Added S10-SR-25/26: an Upcoming releases page and issue /
-  planned-release columns on spec pages, both built from the matrix's new
-  planning fields (S11-SR-10), in place of a GitHub Projects board.
 - 2026-07-26 — Added S10-SR-24: Created and Updated columns on the matrix,
   showing the oldest and newest commit dates from each spec file's own git
   history (S10-SR-14's commit list), each linking to that commit — reusing

@@ -1,14 +1,12 @@
 <script setup lang="ts">
 // Per-spec requirement traceability table (S10-SR-07), rendered at the bottom
 // of every generated spec page: each requirement's status, implementing
-// files (linked to the repository), and matrix note — plus, from the S11-SR-10
-// planning fields, its tracking issues and planned release (S10-SR-26).
+// files (linked to the repository), and matrix note.
 import InlineCode from './InlineCode.vue'
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useData } from 'vitepress'
 import { data } from '../specs.data'
 import SpecStatusBadge from './SpecStatusBadge.vue'
-import IssueLinks from './IssueLinks.vue'
 import { REPO_BLOB_URL } from './repo'
 
 const { params } = useData()
@@ -37,22 +35,13 @@ const spec = computed(() => data.specs.find((s) => s.id === params.value?.id))
             <th>Requirement</th>
             <th>Status</th>
             <th>Implementation</th>
-            <th>Issues</th>
             <th>Note</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="req in spec.requirements" :key="req.id">
             <td><code>{{ req.id }}</code></td>
-            <td>
-              <SpecStatusBadge :status="req.status" />
-              <a
-                v-if="req.plannedRelease"
-                class="spec-traceability-release"
-                :href="withBase(`/specs/roadmap#release-${req.plannedRelease.replace(/\./g, '-')}`)"
-                >{{ req.plannedRelease === 'later' ? 'later' : `for ${req.plannedRelease}` }}</a
-              >
-            </td>
+            <td><SpecStatusBadge :status="req.status" /></td>
             <td>
               <template v-for="(file, i) in req.impl" :key="file">
                 <a :href="`${REPO_BLOB_URL}/${file}`" target="_blank" rel="noreferrer">{{
@@ -62,7 +51,6 @@ const spec = computed(() => data.specs.find((s) => s.id === params.value?.id))
               </template>
               <span v-if="req.impl.length === 0">—</span>
             </td>
-            <td><IssueLinks :issues="req.issues" /></td>
             <td class="spec-traceability-note"><InlineCode :text="req.note" /></td>
           </tr>
         </tbody>
@@ -85,12 +73,6 @@ const spec = computed(() => data.specs.find((s) => s.id === params.value?.id))
 }
 .spec-traceability-table td {
   vertical-align: top;
-}
-.spec-traceability-release {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  white-space: nowrap;
 }
 .spec-traceability-note {
   font-size: 13px;

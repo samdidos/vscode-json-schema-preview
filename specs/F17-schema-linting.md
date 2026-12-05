@@ -91,42 +91,6 @@ severities in parentheses.
   `"additionalProperties": false`, and de-duplicating an `enum`. Rules without
   a safe mechanical fix MUST NOT offer one.
 
-### Correctness rules
-
-- **F17-FR-17** A rule `no-unresolved-ref` (default severity warning) MUST
-  report a local `$ref` — a `#/…` pointer or a `#name` anchor — that has no
-  target in the document, and a relative file `$ref` whose file does not
-  exist, positioned on the `$ref` value. Remote references MUST NOT be fetched
-  for this rule.
-- **F17-FR-18** A rule `required-declared` MUST report each `required` name
-  that no `properties` entry declares and no `patternProperties` pattern
-  matches, at error severity when `additionalProperties` is `false` (no
-  document can then be valid) and warning otherwise, with a quick fix renaming
-  it to the nearest declared property when one is within the F21 near-miss
-  distance. It MUST NOT report a node combined with `allOf`, `anyOf`, `oneOf`,
-  `$ref` or `if`, whose subschemas may declare the name.
-- **F17-FR-19** A rule `keyword-applies-to-type` (default severity warning)
-  MUST report a keyword that applies to none of the instance types the node's
-  `type` allows — `minimum` beside `"type": "string"`, `minLength` beside
-  `"type": "number"`, `properties` beside `"type": "array"` — naming the
-  keyword and the type. A node without `type` MUST NOT be reported.
-- **F17-FR-20** A rule `no-contradiction` (default severity warning) MUST
-  report bounds that exclude every value — `minimum` above `maximum` (or equal
-  to it with an exclusive bound), `minLength` above `maxLength`, `minItems`
-  above `maxItems`, `minProperties` above `maxProperties`, `minContains` above
-  `maxContains` — and an `enum` or `const` value that the sibling `type`
-  rejects.
-
-### YAML sources
-
-- **F17-FR-21** Lint code actions (F17-FR-12) MUST apply to YAML schema
-  sources, keeping comments, block or flow style and indentation.
-
-### Custom dialects
-
-- **F17-FR-22** `no-unknown-keywords` MUST NOT report a keyword that the
-  schema's custom meta-schema (F03-FR-24) declares.
-
 ## Non-Functional Requirements
 
 - **F17-NFR-01** Linting MUST run in-process; a 500 KB schema SHOULD lint in
@@ -174,14 +138,6 @@ severities in parentheses.
 
 ## History
 
-- **2026-12-05** — Added F17-FR-17..20 (planned, #329): rules for schemas that
-  pass their meta-schema but cannot be what the author meant — unresolved
-  references, undeclared `required` names, inert keywords and contradictory
-  bounds.
-- **2026-12-05** — Added F17-FR-21 (planned, #242): lint quick fixes on YAML
-  schemas.
-- **2026-12-05** — Added F17-FR-22 (planned, #331): custom vocabularies are
-  not unknown keywords.
 - **2026-12-04** — Added F17-FR-16: `valid-schema`. Before, `"type": "strnig"`
   or `required: [a, a]` passed lint, and validation then ignored or misread
   them.

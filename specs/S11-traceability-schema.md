@@ -71,27 +71,6 @@ code consumes, so neither can silently drift from it.
   tracking" — the same honesty the `untracked` status already encodes — and
   MUST NOT infer a date for it.
 
-### Planning
-
-- **S11-SR-10** A requirement entry MAY carry two optional planning fields:
-  `issues`, the numbers of the GitHub issues in this repository that track
-  it (a non-empty array of unique positive integers), and `plannedRelease`,
-  the release it is scheduled for — a `MAJOR.MINOR.PATCH` version, or
-  `later` for work that is scheduled but not yet given a release. Both MUST
-  be declared in the schema and preserved by any rewrite of the matrix, like
-  the S11-SR-07 stamps. The matrix is the single place a schedule is
-  recorded: specs, docs and GitHub milestones MUST NOT be read as a second
-  source for it.
-- **S11-SR-11** `scripts/check-traceability.mjs` MUST fail on a
-  `plannedRelease` carried by an entry whose status is not `planned` — a
-  schedule describes work still to do, so promoting a requirement means
-  removing it, and `issues` stays as the record of where the work was
-  tracked. It MUST **warn**, never fail, when a `plannedRelease` version is
-  not newer than the version in `package.json`: release-please bumps that
-  version as the release merges, so the release has shipped without the
-  requirement and it needs rescheduling, which a merged release commit must
-  not be blocked on.
-
 ### Generated Types
 
 - **S11-SR-03** The matrix's TypeScript types MUST be generated from
@@ -147,19 +126,9 @@ code consumes, so neither can silently drift from it.
    still exits 0.
 8. Entries with no `specifiedAt` are reported as predating lifecycle tracking
    and are never assigned a date by any tool.
-9. An entry with `plannedRelease` and a status other than `planned` fails
-   `npm run check:traceability`; one whose `plannedRelease` is not newer than
-   `package.json`'s version produces a warning and the check still exits 0.
-10. Running `--init` preserves every entry's `issues` and `plannedRelease`.
 
 ## History
 
-- 2026-12-05 — Added S11-SR-10/11: optional `issues` and `plannedRelease`
-  fields, so the matrix also records which issues track a requirement and
-  which release it is planned for. They feed the docs site's Upcoming
-  releases page (S10-SR-25), which replaced a GitHub Projects board: agents
-  in this project can edit the repository but not a user-owned project, and
-  a schedule kept next to the requirements cannot drift from them.
 - 2026-07-25 — Added S11-SR-07/08/09: optional `specifiedAt`/`implementedAt`
   stamps on requirement entries, maintained by `--init` and warned about (never
   enforced) by validation. Backfilling them was explicitly rejected — replaying

@@ -29,9 +29,6 @@ export interface SpecRequirement {
    *  MUST NOT be treated as a zero-day cycle (S11-SR-09, S10-SR-21). */
   specifiedAt?: string
   implementedAt?: string
-  /** S11-SR-10 planning fields: tracking issues and the scheduled release. */
-  issues?: number[]
-  plannedRelease?: string
 }
 
 /** Advisory estimates joined onto a spec for the matrix and insights page
@@ -175,8 +172,6 @@ export default defineLoader({
         note: entry.note,
         specifiedAt: entry.specifiedAt,
         implementedAt: entry.implementedAt,
-        issues: entry.issues,
-        plannedRelease: entry.plannedRelease,
       })
       bySpec.set(spec, list)
     }

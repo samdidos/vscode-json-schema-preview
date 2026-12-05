@@ -108,13 +108,6 @@ existing consumers).
   ships them. Dependabot MUST watch the action's own pinned actions
   (`directories` including `/compat-gate`).
 
-### Deep comparison
-
-- **F26-FR-13** The compatibility gate (`schema:compat` and the compat-gate
-  action) MUST offer the F15-FR-14 deep mode. Both sides MUST be resolved
-  before the comparison runs, so the comparator itself still reads no file and
-  makes no request (F26-NFR-02).
-
 ## Non-Functional Requirements
 
 - **F26-NFR-01** The verdict and report renderer (`schemaCompat`) MUST be a pure,
@@ -128,7 +121,11 @@ existing consumers).
 
 ## Out of Scope
 
-- Publishing the action to the GitHub Marketplace (a release step).
+- Deep comparison across external `$ref` targets (bundle via F14 first) — the
+  same limitation F15 documents, tracked in
+  [#249](https://github.com/samdidos/vscode-json-schema-preview/issues/249).
+- Publishing the action to the GitHub Marketplace (a release step), and
+  comparing schemas that changed only through a referenced file (#249).
 - Changing F15's classification rules; F26 only *aggregates* them.
 
 ## Acceptance Criteria
@@ -154,8 +151,6 @@ existing consumers).
 
 ## History
 
-- **2026-12-05** — Added F26-FR-13 (planned, #249): the gate can run F15's
-  deep diff, resolving references before the pure comparison.
 - **2026-09-02** — Added F26-FR-07/08: the verdict as a passive CodeLens on the
   schema's first line, counting breaking changes against Git `HEAD`. Debounced
   and computed in the background from the same classifier as the command, so

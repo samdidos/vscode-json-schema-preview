@@ -112,9 +112,6 @@ function saveMatrix(matrix, specReqs) {
     // every entry from scratch, so a field not copied here is a field deleted.
     if (e.specifiedAt) sorted[id].specifiedAt = e.specifiedAt;
     if (e.implementedAt) sorted[id].implementedAt = e.implementedAt;
-    // Planning fields (S11-SR-10) survive the rewrite for the same reason.
-    if (e.issues) sorted[id].issues = e.issues;
-    if (e.plannedRelease) sorted[id].plannedRelease = e.plannedRelease;
   }
   const out = {
     // Inline binding to the matrix's JSON Schema (S11): kept first here so a
@@ -144,18 +141,6 @@ matrix.requirements ??= {};
 
 /** Statuses that mean the requirement is built (S11-SR-07). */
 const DONE_STATUSES = new Set(['implemented', 'manual']);
-/** The released version a plannedRelease must be newer than (S11-SR-11). */
-const CURRENT_VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')).version;
-
-/** Compare two MAJOR.MINOR.PATCH versions numerically. */
-function compareVersions(a, b) {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] - pb[i];
-  }
-  return 0;
-}
 const today = () => new Date().toISOString().slice(0, 10);
 
 if (init) {
@@ -248,14 +233,6 @@ for (const [id, entry] of Object.entries(matrix.requirements)) {
     if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== v) {
       errors.push(`${id} has an invalid ${field} date "${v}"`);
     }
-  }
-  // 4c. Planning fields (S11-SR-11): a schedule is for work still to do.
-  if (entry.plannedRelease && entry.status !== 'planned') {
-    errors.push(`${id} is "${entry.status}" but still carries plannedRelease "${entry.plannedRelease}" — remove it (keep issues as the record)`);
-  }
-  if (entry.plannedRelease && entry.status === 'planned' && entry.plannedRelease !== 'later'
-    && compareVersions(entry.plannedRelease, CURRENT_VERSION) <= 0) {
-    warnings.push(`${id} is planned for ${entry.plannedRelease}, but ${CURRENT_VERSION} is already released — reschedule it`);
   }
   if (entry.implementedAt && !entry.specifiedAt) {
     errors.push(`${id} has implementedAt but no specifiedAt — a lifecycle stamp cannot start mid-way`);

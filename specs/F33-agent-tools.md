@@ -148,23 +148,6 @@ consumes it.
   environment, so its OIDC token cannot satisfy the npm trusted publisher
   (S21-SR-07).
 
-### MCP server confinement
-
-- **F33-FR-20** `jstk mcp` MUST resolve every file argument against a root —
-  its working directory, or each directory named by a repeatable
-  `--root <dir>` option — and MUST refuse, as a tool error naming the
-  argument, any path that resolves outside every root. The check MUST compare
-  real paths, with symlinks resolved, so a link inside a root cannot reach a
-  file outside it.
-- **F33-FR-21** `jstk mcp` MUST NOT make network requests unless it was
-  started with `--allow-network`. Without it, a schema URL MUST be a tool
-  error and a remote `$ref` MUST be reported as unresolved, as the editor's
-  tools do (F33-FR-09).
-- **F33-FR-22** The editor's language-model tools MUST accept files in any
-  folder of a multi-root workspace, resolving a relative argument against the
-  first folder, and MUST compare real paths, so a symlink inside a workspace
-  folder that points outside the workspace is refused (F33-FR-08).
-
 ## Non-Functional Requirements
 
 - **F33-NFR-01** The descriptor table, every handler, and the MCP message
@@ -213,10 +196,6 @@ The first three are tracked in [#252](https://github.com/samdidos/vscode-json-sc
 
 ## History
 
-- **2026-12-05** — Added F33-FR-20/21/22 (planned, #323): the MCP server gets
-  the confinement the editor's tools already have (F33-FR-08/09), and both
-  compare real paths. Found in the 0.24.0 pre-release review: a tool argument
-  could read any file and fetch any URL through `jstk mcp`.
 - **2026-12-04** — Added F33-FR-19 and pointed F33-FR-02 at the toolkit layer
   (F27-NFR-04). Each handler used to build the argv of its `jstk` subcommand
   and run the CLI's parser on it, so model-supplied input was re-read as

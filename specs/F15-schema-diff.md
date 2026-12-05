@@ -86,19 +86,6 @@ leaving the editor.
 - **F15-FR-11** When the two versions are structurally identical the command
   MUST say so and MUST NOT open an empty report.
 
-### Deep comparison
-
-- **F15-FR-14** Diff MUST offer an opt-in deep mode — a `jsonschema.diff.deep`
-  setting for the command and the compatibility CodeLens, and `--deep` for
-  `jstk diff` — in which the external `$ref` targets of both sides are
-  resolved through the F14 resolver before comparing, so a change inside a
-  referenced document is classified where it is referenced, as F15-FR-12 does
-  for a local `$ref`.
-- **F15-FR-15** In deep mode, a reference that cannot be resolved on either
-  side MUST be reported as an unclassified change naming the reference, never
-  as unchanged. Remote references MUST follow the same cache and network rules
-  as bundling (F14).
-
 ## Non-Functional Requirements
 
 - **F15-NFR-01** Comparison MUST run in-process; 500 KB schemas SHOULD
@@ -112,6 +99,9 @@ leaving the editor.
 
 - Full semantic equivalence/subsumption checking (undecidable in general) —
   classification is rule-based and conservative, hence **unclassified**.
+- Diffing external `$ref` targets (refs are compared by their ref string;
+  bundle first via F14 for a deep compare) — tracked in
+  [#249](https://github.com/samdidos/vscode-json-schema-preview/issues/249).
 - CI enforcement — pairs with the long-term companion-CLI idea.
 
 ## Acceptance Criteria
@@ -141,9 +131,6 @@ leaving the editor.
 
 ## History
 
-- **2026-12-05** — Added F15-FR-14/15 (planned, #249): an opt-in deep diff
-  that resolves external `$ref` targets before comparing, so a breaking change
-  inside a referenced file is no longer invisible.
 - **2026-12-04** — Added F15-FR-12/13. Before, adding `enum`, `type`, `anyOf`
   or `oneOf` where there was none was classified non-breaking, a new
   `dependentRequired` informational, and a retargeted `$ref` informational —

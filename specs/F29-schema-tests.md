@@ -112,18 +112,6 @@ A suite is a JSON (or JSONC) document whose file name ends in
   when every case passes, `1` when any case fails, and `65` when a suite is
   malformed. `--json` MUST emit the machine-readable result.
 
-### Tests on save
-
-- **F29-FR-15** A setting `jsonschema.tests.onSave` (default off) MUST, when a
-  schema file is saved, re-run the suites whose `schema` is that file or
-  references it, publishing their results as F29-FR-11 diagnostics, debounced.
-
-### YAML suites
-
-- **F29-FR-16** A suite MAY be written as `*.schema.test.yaml` or
-  `*.schema.test.yml`, and MUST then be discovered, run and reported like a
-  JSON suite by the command, the workspace sweep and `jstk test`.
-
 ## Non-Functional Requirements
 
 - **F29-NFR-01** Parsing (`parseTestSuite`) and running (`runTestSuite`) MUST be
@@ -142,6 +130,11 @@ A suite is a JSON (or JSONC) document whose file name ends in
   messages, paths, or counts) — the format stays reviewable data.
 - Generating suites from existing data — inference (F06) and coverage (F23)
   already cover the "start from data" direction.
+- Watch mode / test-on-save. The sweep (F20) and CI (F27) are the automation
+  points; an editor watcher is a future spec if it proves wanted — tracked in
+  [#246](https://github.com/samdidos/vscode-json-schema-preview/issues/246).
+- YAML suites. The format is JSON/JSONC only for now, mirroring F30's scope —
+  tracked in [#242](https://github.com/samdidos/vscode-json-schema-preview/issues/242).
 
 ## Acceptance Criteria
 
@@ -168,8 +161,6 @@ A suite is a JSON (or JSONC) document whose file name ends in
 
 ## History
 
-- **2026-12-05** — Added F29-FR-15 (planned, #246): schema tests on save.
-- **2026-12-05** — Added F29-FR-16 (planned, #242): YAML test suites.
 - **2026-12-04** — F29-FR-14: the CLI now confines a suite's local `schema`
   path too; before, only the fixtures were confined there.
 

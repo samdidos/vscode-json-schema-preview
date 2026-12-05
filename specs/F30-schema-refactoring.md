@@ -119,13 +119,6 @@ span survive untouched — a reserialise-the-whole-document approach would not.
   exports, referenced from other files, so none MUST be reported unused or
   offered for removal.
 
-### YAML sources
-
-- **F30-FR-17** Every refactoring MUST apply to YAML schema sources, producing
-  `TextEdit`s that keep comments, block or flow style and indentation, and
-  MUST refuse (F30-FR-02) when the edited range holds an anchor, alias or
-  merge key.
-
 ## Non-Functional Requirements
 
 - **F30-NFR-01** The refactoring engine MUST be a pure, `vscode`-free module
@@ -140,6 +133,10 @@ span survive untouched — a reserialise-the-whole-document approach would not.
 
 ## Out of Scope
 
+- YAML sources. Offset-accurate structural edits over YAML's block/flow forms,
+  anchors and comment attachment are a materially different problem; JSON/JSONC
+  only, as with F17's autofixes. Tracked in
+  [#242](https://github.com/samdidos/vscode-json-schema-preview/issues/242).
 - Cross-file refactorings (renaming a definition another file `$ref`s, moving a
   definition to another document). Workspace-wide `$ref` rewriting needs F14's
   resolution machinery and is a candidate follow-up.
@@ -170,8 +167,6 @@ span survive untouched — a reserialise-the-whole-document approach would not.
 
 ## History
 
-- **2026-12-05** — Added F30-FR-17 (planned, #242): refactorings on YAML
-  schemas.
 - **2026-12-04** — Amended F30-FR-04/09/10/11/14, added F30-FR-15/16. Remove
   unused offered to empty definitions-only library files and deleted
   definitions reached by `$anchor` or the file's own `$id`; rename turned
