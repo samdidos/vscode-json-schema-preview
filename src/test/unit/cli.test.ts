@@ -618,6 +618,20 @@ suite('[F27-FR-15] runCli validate --workspace', () => {
     assert.match(r.stdout, /❌ errors `bad\.json`/);
   });
 
+  test('a YAML file bound by the yaml-language-server comment is validated too', async () => {
+    // The form the editor itself writes when the YAML extension is installed
+    // (F10-FR-09): no `$schema` key exists in the parsed document.
+    const io = makeIO({
+      '/w/proj/schema.json': SCHEMA,
+      '/w/proj/bad.yaml': '# yaml-language-server: $schema=./schema.json\nage: 1\n',
+      '/w/proj/good.yml': '# yaml-language-server: $schema=./schema.json\nname: Ada\n',
+    });
+    const r = await runCli(['validate', 'proj', '--workspace'], io);
+    assert.strictEqual(r.code, EXIT.finding);
+    assert.match(r.stdout, /❌ errors `bad\.yaml`/);
+    assert.match(r.stdout, /✅ valid `good\.yml`/);
+  });
+
   test('a missing bound schema is a binding failure (exit 1)', async () => {
     const io = makeIO({ '/w/proj/data.json': JSON.stringify({ $schema: './gone.json', name: 'Ada' }) });
     const r = await runCli(['validate', 'proj', '--workspace'], io);

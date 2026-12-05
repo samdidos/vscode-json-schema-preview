@@ -99,8 +99,9 @@ re-implement the logic.
   every record of every file, matching JSONL's existing per-file record
   union.
 - **F27-FR-15** `validate <dir> --workspace` MUST scan a directory for supported
-  data files, validate each file that carries an inline `$schema` binding (F10)
-  against that schema (F03/F20), and print the F20 grouped Markdown report. It
+  data files, validate each file that carries an inline `$schema` binding in
+  any F10 form (the `$schema` key, or YAML's `# yaml-language-server: $schema=`
+  comment) against that schema (F03/F20), and print the F20 grouped Markdown report. It
   MUST exit `1` when any file has a validation or binding error, else `0`. Files
   whose `$schema` is a meta-schema (i.e. schema files, F20-FR-02) MUST NOT be
   treated as data bindings.
