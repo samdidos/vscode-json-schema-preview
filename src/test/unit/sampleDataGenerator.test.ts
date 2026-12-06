@@ -1,6 +1,7 @@
 import * as assert from 'assert';
 import * as fc from 'fast-check';
 import { generateSample, generateAndValidate } from '../../core/sampleDataGenerator';
+import { parseJsonPointer, resolvePointer } from '../../core/schemaPointer';
 
 suite('[F16-FR-03] generateSample() — value selection priority', () => {
   test('const wins over everything', () => {
@@ -101,6 +102,108 @@ suite('[F16-FR-06][F16-FR-07] generateSample() — refs and recursion', () => {
     };
     const resolveRef = () => person;
     assert.doesNotThrow(() => generateSample(person, { resolveRef, maxDepth: 3 }));
+  });
+});
+
+suite('[F16-FR-12][F16-FR-13] recursion and containment', () => {
+  test('[F16-FR-12] a required recursive property ends in a valid instance', () => {
+    const schema = {
+      $defs: {
+        node: {
+          type: 'object',
+          required: ['name', 'next'],
+          properties: {
+            name: { type: 'string', minLength: 2 },
+            next: { anyOf: [{ type: 'null' }, { $ref: '#/$defs/node' }] },
+            tags: { type: 'array', items: { type: 'string' } },
+          },
+        },
+      },
+      type: 'object',
+      required: ['root'],
+      properties: { root: { $ref: '#/$defs/node' }, nested: { type: 'object', required: ['self'], properties: { self: { $ref: '#' } } } },
+    };
+    // `next` always takes its recursive branch with variant 1.
+    const resolveRef = (ref: string): unknown => resolvePointer(schema, parseJsonPointer(ref.slice(1)));
+    const res = generateAndValidate(schema, { maxDepth: 3, variant: 1, resolveRef });
+    assert.ok(res.ok, JSON.stringify(res));
+  });
+
+  test('[F16-FR-12] past the cap an array stops growing and an object keeps its required properties', () => {
+    const tree: Record<string, unknown> = {
+      type: 'object',
+      required: ['id', 'children'],
+      properties: {
+        id: { type: 'integer', minimum: 1 },
+        label: { type: 'string' },
+        children: { type: 'array', items: { $ref: '#/$defs/tree' } },
+        pair: { type: 'array', minItems: 2, items: { type: 'string' } },
+      },
+    };
+    const out = generateSample(tree, { resolveRef: () => tree, maxDepth: 1 }) as any;
+    assert.deepStrictEqual(out.children, [], 'minItems is zero: no items past the cap');
+    assert.ok(!('label' in out), 'optional properties are dropped');
+    const deeper = generateSample({ ...tree, required: ['id', 'pair'] }, { resolveRef: () => tree, maxDepth: 0 }) as any;
+    assert.deepStrictEqual(Object.keys(deeper).sort(), ['id', 'pair']);
+    assert.strictEqual(deeper.pair.length, 2, 'minItems minimal items');
+    assert.strictEqual(deeper.id, 1, 'each with its own minimal value');
+  });
+
+  test('[F16-FR-12] a schema with no finite instance still terminates', () => {
+    const loop: Record<string, unknown> = { type: 'object', required: ['again'], properties: { again: { $ref: '#' } } };
+    assert.doesNotThrow(() => generateSample(loop, { resolveRef: () => loop }));
+  });
+
+  test('[F16-FR-12] required properties that each recurse do not grow exponentially', () => {
+    const fork: Record<string, unknown> = {
+      type: 'object', required: ['left', 'right'], properties: { left: { $ref: '#' }, right: { $ref: '#' } },
+    };
+    const started = Date.now();
+    const out = generateSample(fork, { resolveRef: () => fork });
+    assert.ok(Date.now() - started < 2000, 'bounded by the node budget, not 2^37 nodes');
+    assert.ok(JSON.stringify(out).length < 1_000_000);
+  });
+
+  test('[F16-FR-12] past the cap an object still meets minProperties', () => {
+    const node: Record<string, unknown> = {
+      type: 'object', minProperties: 2, required: ['next'],
+      properties: { next: { anyOf: [{ type: 'null' }, { $ref: '#' }] }, a: { type: 'string' }, b: { type: 'string' } },
+    };
+    const res = generateAndValidate(node, { resolveRef: () => node, maxDepth: 1, variant: 1 });
+    assert.ok(res.ok, JSON.stringify(res));
+  });
+
+  test('[F16-FR-13] contains items come after the prefixItems positions', () => {
+    const schema = {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'boolean' }],
+      items: { type: 'integer' },
+      contains: { type: 'integer', minimum: 10 },
+      minContains: 2,
+    };
+    const res = generateAndValidate(schema);
+    assert.ok(res.ok, JSON.stringify(res));
+    const value = (res as { value: unknown[] }).value;
+    assert.strictEqual(value.length, 4);
+    assert.strictEqual(typeof value[0], 'string');
+    assert.strictEqual(typeof value[1], 'boolean');
+    assert.ok((value[2] as number) >= 10 && (value[3] as number) >= 10);
+  });
+
+  test('[F16-FR-13] at most maxContains matching items are produced', () => {
+    const schema = {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'array',
+      items: { type: 'integer' },
+      contains: { const: 7 },
+      minContains: 1,
+      maxContains: 1,
+      minItems: 3,
+    };
+    const res = generateAndValidate(schema);
+    assert.ok(res.ok, JSON.stringify(res));
+    assert.strictEqual((res as { value: unknown[] }).value.filter(v => v === 7).length, 1);
   });
 });
 
