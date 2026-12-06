@@ -39,6 +39,7 @@ const USAGE = [
   '  graph <schema-file> [--svg]               Print the $ref dependency graph',
   '  test <suite-file...>                      Run *.schema.test.json suites',
   '  mcp                                       Serve the tool surface over MCP (stdio)',
+  '      [--root <dir>]... [--no-network]      …confined to these dirs, or kept off the network',
   '',
   'Global options:',
   '  --json        Machine-readable output',

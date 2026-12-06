@@ -137,45 +137,45 @@ export interface McpOptions {
   /** Absolute directories file arguments must stay inside; the first is the
    *  directory relative arguments resolve against. Default: the working directory. */
   roots?: string[];
-  /** Allow schema URLs and remote `$ref`s to be fetched. Default: no network. */
-  allowNetwork?: boolean;
+  /** `--no-network`: fetch nothing — no schema URL, no remote `$ref`. Default: fetch. */
+  noNetwork?: boolean;
   /** Resolves symlinks; injected for tests. */
   realpath?: (p: string) => string;
 }
 
 /**
  * Parse `jstk mcp`'s own options: a repeatable `--root <dir>` (or
- * `--root=<dir>`, relative to `cwd`) and `--allow-network`. Anything else is
+ * `--root=<dir>`, relative to `cwd`) and `--no-network`. Anything else is
  * an error, since a mistyped option would silently widen or narrow the server.
  */
 export function parseMcpArgs(argv: string[], cwd: string): McpOptions | { error: string } {
   const roots: string[] = [];
-  let allowNetwork = false;
+  let noNetwork = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--allow-network') { allowNetwork = true; continue; }
+    if (arg === '--no-network') { noNetwork = true; continue; }
     const value = arg === '--root' ? argv[++i] : arg.startsWith('--root=') ? arg.slice('--root='.length) : undefined;
     if (value === undefined && arg !== '--root') { return { error: `Unknown option for mcp: ${arg}` }; }
-    // `--root --allow-network` must not silently confine to a directory named
-    // "--allow-network" and leave the network off.
+    // `--root --no-network` must not silently confine to a directory named
+    // "--no-network" and leave the network on.
     if (!value || (arg === '--root' && value.startsWith('--'))) { return { error: '--root requires a directory.' }; }
     roots.push(path.resolve(cwd, value));
   }
-  return { roots: roots.length ? roots : [cwd], allowNetwork };
+  return { roots: roots.length ? roots : [cwd], noNetwork };
 }
 
 /**
  * Bind the tool set to the server's I/O. Every tool runs the toolkit operation
  * its `jstk` subcommand does, so it answers exactly as the command line would —
  * confined to the server's roots, compared as real paths, and without network
- * access unless `allowNetwork` (F33-FR-20/21).
+ * access when started with `--no-network` (F33-FR-20/21).
  */
 export function createInvoker(io: ToolkitIO, opts: McpOptions = {}): ToolInvoker {
   const roots = opts.roots?.length ? opts.roots : [io.cwd];
   const scope = createToolScope(roots, roots.length === 1 ? `the server's root (${roots[0]})` : "every one of the server's roots", opts.realpath);
   const confined = confineIo({ ...io, cwd: roots[0] }, scope, {
-    allowNetwork: opts.allowNetwork === true,
-    networkRefusal: 'network access is off: start jstk mcp with --allow-network to fetch remote schemas',
+    allowNetwork: opts.noNetwork !== true,
+    networkRefusal: 'network access is off (jstk mcp --no-network): cache the schema locally, or start the server without --no-network',
   });
   return (name, input) => invokeAgentTool(name, input, confined, scope);
 }

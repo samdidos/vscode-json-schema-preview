@@ -113,8 +113,9 @@ on stdio, for any agent that speaks it:
 ```
 
 Tools read only files inside the server's roots — its working directory, or each
-`--root <dir>` — compared as real paths, and fetch nothing unless the server was
-started with `--allow-network`.
+`--root <dir>` — compared as real paths. They fetch schema URLs and remote
+`$ref`s unless the server is started with `--no-network`, which keeps them to
+local files.
 
 The package carries a `server.json` for the open
 [MCP Registry](https://registry.modelcontextprotocol.io), where each release is

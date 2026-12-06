@@ -156,10 +156,12 @@ consumes it.
   argument, any path that resolves outside every root. The check MUST compare
   real paths, with symlinks resolved, so a link inside a root cannot reach a
   file outside it.
-- **F33-FR-21** `jstk mcp` MUST NOT make network requests unless it was
-  started with `--allow-network`. Without it, a schema URL MUST be a tool
-  error and a remote `$ref` MUST be reported as unresolved, as the editor's
-  tools do (F33-FR-09).
+- **F33-FR-21** `jstk mcp` MUST accept a `--no-network` option and, when
+  started with it, MUST NOT make network requests: a schema URL MUST be a
+  tool error and a remote `$ref` MUST be reported as unresolved, as the
+  editor's tools do (F33-FR-09). Without it the server fetches schema URLs and
+  remote `$ref`s as `jstk validate` does, so existing setups keep working; the
+  documentation MUST say what the option blocks and when to use it.
 - **F33-FR-22** The editor's language-model tools MUST accept files in any
   folder of a multi-root workspace, resolving a relative argument against the
   first folder, and MUST compare real paths, so a symlink inside a workspace
@@ -212,6 +214,11 @@ The first three are tracked in [#252](https://github.com/samdidos/vscode-json-sc
 - **S15 (cross-platform tooling)** — the server is Node-only, no shell.
 
 ## History
+
+- **2026-12-06** — Amended F33-FR-21 before release: network access stays on
+  by default, and `--no-network` turns it off (it was opt-in through
+  `--allow-network`), so upgrading does not break a setup that relies on
+  remote schemas.
 
 - **2026-12-05** — Added F33-FR-20/21/22 (planned, #323): the MCP server gets
   the confinement the editor's tools already have (F33-FR-08/09), and both
