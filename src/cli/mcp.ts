@@ -173,7 +173,11 @@ export function parseMcpArgs(argv: string[], cwd: string): McpOptions | { error:
 export function createInvoker(io: ToolkitIO, opts: McpOptions = {}): ToolInvoker {
   const roots = opts.roots?.length ? opts.roots : [io.cwd];
   const scope = createToolScope(roots, roots.length === 1 ? `the server's root (${roots[0]})` : "every one of the server's roots", opts.realpath);
-  const confined = confineIo({ ...io, cwd: roots[0] }, scope, {
+  // F33-FR-20 — a relative argument resolves against the working directory
+  // when it lies inside a root, as it would on the command line; otherwise
+  // against the first root.
+  const cwd = scope.admits(io.cwd) ? io.cwd : roots[0];
+  const confined = confineIo({ ...io, cwd }, scope, {
     allowNetwork: opts.noNetwork !== true,
     networkRefusal: 'network access is off (jstk mcp --no-network): cache the schema locally, or start the server without --no-network',
   });

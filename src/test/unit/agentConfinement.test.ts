@@ -92,6 +92,17 @@ suite('[F33-FR-20] jstk mcp — file arguments stay inside the roots', () => {
     assert.match(refused.text, /outside every one of the server's roots/);
   });
 
+  test('a relative argument resolves against the working directory when it is inside a root', async () => {
+    // cwd = base, which is a root but not the first: `root/…` must not be read as `other/root/…`.
+    const invoke = createInvoker(nodeIo(tree.base), { roots: [tree.other, tree.base] });
+    const ok = await invoke('jsonschema_validate', { dataFile: 'root/good.json', schemaFile: 'root/schema.json' });
+    assert.strictEqual(ok.isError, false, ok.text);
+    // cwd outside every root: relative arguments resolve against the first root.
+    const first = createInvoker(nodeIo(tree.outside), { roots: [tree.root] });
+    const r = await first('jsonschema_validate', { dataFile: 'good.json', schemaFile: 'schema.json' });
+    assert.strictEqual(r.isError, false, r.text);
+  });
+
   test('parseMcpArgs reads --root (repeatable) and --no-network', () => {
     assert.deepStrictEqual(parseMcpArgs([], '/w'), { roots: ['/w'], noNetwork: false });
     assert.deepStrictEqual(

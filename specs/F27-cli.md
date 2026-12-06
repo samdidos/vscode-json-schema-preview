@@ -143,7 +143,9 @@ re-implement the logic.
   itself over the directory walk every front end shares (F27-FR-15), so a
   quoted pattern behaves the same on every platform. They MUST report each
   file, then one summary, and exit with the most severe outcome across files.
-  A pattern that matches no file MUST be a usage error (`64`).
+  A pattern that matches no file MUST be a usage error (`64`). The walk MUST
+  list a symbolic link to a file as a file, as a shell glob would, and MUST
+  NOT follow a link to a directory, so a link cannot loop the scan.
 - **F27-FR-22** `validate`, `lint`, `diff --check` and `test` MUST accept
   `--format <text|json|github|sarif|junit>`: `text` is the current report;
   `json` is the F27-FR-09 payload, with `--json` kept as its alias; `github`
@@ -219,6 +221,9 @@ re-implement the logic.
 
 ## History
 
+- **2026-12-06** — Amended F27-FR-21 before release: the shared walk lists a
+  symbolic link to a file (a glob used to skip it silently) and still never
+  follows a link to a directory.
 - **2026-12-05** — Added F27-FR-21/22/23 (planned, #330): several files and
   globs per command, CI-native output formats (GitHub annotations, SARIF,
   JUnit), and pre-commit hooks.

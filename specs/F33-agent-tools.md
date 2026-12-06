@@ -154,10 +154,12 @@ consumes it.
 
 ### MCP server confinement
 
-- **F33-FR-20** `jstk mcp` MUST resolve every file argument against a root —
+- **F33-FR-20** `jstk mcp` MUST confine every file argument to its roots —
   its working directory, or each directory named by a repeatable
   `--root <dir>` option — and MUST refuse, as a tool error naming the
-  argument, any path that resolves outside every root. The check MUST compare
+  argument, any path that resolves outside every root. A relative argument
+  MUST resolve against the working directory when that lies inside a root,
+  as it would on the command line, and against the first root otherwise. The check MUST compare
   real paths, with symlinks resolved, so a link inside a root cannot reach a
   file outside it.
 - **F33-FR-21** `jstk mcp` MUST accept a `--no-network` option and, when
@@ -218,6 +220,12 @@ The first three are tracked in [#252](https://github.com/samdidos/vscode-json-sc
 - **S15 (cross-platform tooling)** — the server is Node-only, no shell.
 
 ## History
+
+- **2026-12-06** — Amended F33-FR-20 before release: a relative argument
+  resolved against the first `--root`, so `jstk mcp --root ./schemas --root
+  ./config` run from the repository read `config/a.json` as
+  `schemas/config/a.json`. It now resolves against the working directory
+  when that is inside a root.
 
 - **2026-12-06** — Amended F33-FR-15: the definition passes every workspace
   folder as `--root` and is provided again when the folders change. Without

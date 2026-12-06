@@ -159,7 +159,9 @@ jstk graph api.schema.json --svg > api-refs.svg
 `*` and `?` match within one path segment, `**` matches any number of
 segments, and `{a,b}` either alternative. `jstk` expands the patterns itself,
 over the same directory walk `validate --workspace` uses (skipping
-`node_modules`, `.git`, `dist`, `out`, `coverage`), so **quote them** and they
+`node_modules`, `.git`, `dist`, `out`, `coverage`, and never following a
+symbolic link to a directory — a link to a file is matched like the file), so
+**quote them** and they
 behave the same in every shell, Windows included. Each file is reported, then
 one summary line, and the exit code is the most severe outcome across the files
 (a file that cannot be read outranks a finding). A pattern that matches no file
@@ -177,11 +179,17 @@ is a usage error (`64`), so a mistyped path cannot pass a CI step vacuously.
 | `sarif` | A SARIF 2.1.0 log, one result per finding — upload it with `github/codeql-action/upload-sarif` for code scanning. |
 | `junit` | A JUnit XML report: one test case per file, or per suite case for `test`. |
 
-The exit code never depends on the format.
+The exit code never depends on the format: a run with findings still exits
+`1`, so a step that writes a report fails the job as well. To upload the
+SARIF log of a failing run, give the upload step `if: always()`.
 
 ```yaml
 - run: npx json-schema-toolkit validate 'config/**/*.json' --schema config.schema.json --format github
 - run: npx json-schema-toolkit lint 'schemas/*.json' --format sarif > lint.sarif
+- if: always()
+  uses: github/codeql-action/upload-sarif@<sha> # pin by SHA
+  with:
+    sarif_file: lint.sarif
 ```
 
 ## pre-commit hooks
@@ -189,7 +197,10 @@ The exit code never depends on the format.
 The repository publishes a `.pre-commit-hooks.yaml` for the
 [pre-commit](https://pre-commit.com) framework, with `jstk-validate` and
 `jstk-lint` hooks that run the CLI release matching the tag on the staged files
-(through `npx`, so Node.js must be on `PATH`):
+(through `npx`, so Node.js 20+ must be on `PATH`). `jstk-validate` checks every
+staged JSON, JSONC, YAML and TOML file except schema files (`*schema.json`,
+`*schema.yaml`), so narrow it with `files:` to the data the schema describes;
+`jstk-lint` checks the schema files:
 
 ```yaml
 repos:
@@ -254,9 +265,12 @@ jstk mcp --root ./schemas --root ./config   # confine to these directories
 jstk mcp --no-network                        # fetch nothing: local files only
 ```
 
-Every file argument a tool receives resolves against the server's roots — its
+Every file argument a tool receives must lie inside the server's roots — its
 working directory, or each `--root` — and a path outside all of them is
-refused as a tool error, comparing real paths so a symlink cannot lead out.
+refused as a tool error, comparing real paths so a symlink cannot lead out. A
+relative path resolves against the working directory when that is inside a
+root, so the example above reads `config/a.json` from `./config`, and against
+the first `--root` otherwise.
 By default the server fetches schema URLs and remote `$ref`s, as `jstk validate`
 does. Start it with `--no-network` to fetch nothing: a schema URL becomes a tool
 error and a remote `$ref` reports as unresolved. Use it when the agent should
