@@ -177,11 +177,17 @@ is a usage error (`64`), so a mistyped path cannot pass a CI step vacuously.
 | `sarif` | A SARIF 2.1.0 log, one result per finding — upload it with `github/codeql-action/upload-sarif` for code scanning. |
 | `junit` | A JUnit XML report: one test case per file, or per suite case for `test`. |
 
-The exit code never depends on the format.
+The exit code never depends on the format: a run with findings still exits
+`1`, so a step that writes a report fails the job as well. To upload the
+SARIF log of a failing run, give the upload step `if: always()`.
 
 ```yaml
 - run: npx json-schema-toolkit validate 'config/**/*.json' --schema config.schema.json --format github
 - run: npx json-schema-toolkit lint 'schemas/*.json' --format sarif > lint.sarif
+- if: always()
+  uses: github/codeql-action/upload-sarif@<sha> # pin by SHA
+  with:
+    sarif_file: lint.sarif
 ```
 
 ## pre-commit hooks
@@ -189,7 +195,10 @@ The exit code never depends on the format.
 The repository publishes a `.pre-commit-hooks.yaml` for the
 [pre-commit](https://pre-commit.com) framework, with `jstk-validate` and
 `jstk-lint` hooks that run the CLI release matching the tag on the staged files
-(through `npx`, so Node.js must be on `PATH`):
+(through `npx`, so Node.js 20+ must be on `PATH`). `jstk-validate` checks every
+staged JSON, JSONC, YAML and TOML file except schema files (`*schema.json`,
+`*schema.yaml`), so narrow it with `files:` to the data the schema describes;
+`jstk-lint` checks the schema files:
 
 ```yaml
 repos:
