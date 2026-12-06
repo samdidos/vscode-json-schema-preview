@@ -3,6 +3,7 @@
 // relative files, fetching remote refs with auth/cache) is delegated to a
 // caller-supplied async resolver. Reuses the RFC 6901 helpers from schemaPointer.
 
+import * as path from 'path';
 import { parseRef, parseJsonPointer, resolvePointer, isObject } from './schemaPointer';
 
 /** A resolved external document. `id` is a canonical identifier for dedup. */
@@ -19,6 +20,11 @@ export type DocResolver = (uri: string, baseId: string) => Promise<ResolvedDoc>;
 export interface BundleOptions {
   /** Maximum distinct external documents before aborting (F14-NFR-01). */
   maxDocs?: number;
+  /** The root schema's own id — its absolute path or URL, as the resolver
+   *  spells ids. Origin comments are written relative to its directory
+   *  (F14-FR-11), and a `$ref` resolving to it points into the root rather
+   *  than embedding a copy (F14-FR-12). */
+  rootId?: string;
 }
 
 const DEFAULT_MAX_DOCS = 100;
@@ -80,6 +86,9 @@ export async function bundleSchema(
       return selfKey === undefined ? ref : `#/$defs/${selfKey}${fragBody(fragment)}`;
     }
     const resolved = await resolve(uri, baseId); // may throw → propagates (F14-FR-08)
+    // F14-FR-12: a back-reference to the root is a pointer into the root; the
+    // root is never copied into its own $defs.
+    if (opts.rootId !== undefined && resolved.id === opts.rootId) { return `#${fragBody(fragment)}`; }
     let key = idToKey.get(resolved.id);
     if (key === undefined) {
       if (docCount >= maxDocs) {
@@ -115,10 +124,27 @@ export async function bundleSchema(
   const defs: Record<string, unknown> = isObject(newRoot.$defs) ? { ...newRoot.$defs } : {};
   while (queue.length) {
     const { schema, key, id } = queue.shift()!;
-    defs[key] = withOriginComment(await transform(clone(schema), id, key, true), id);
+    defs[key] = withOriginComment(await transform(clone(schema), id, key, true), originLabel(id, opts.rootId));
   }
   if (Object.keys(defs).length) { newRoot.$defs = defs; }
   return { schema: newRoot, strippedIds: [...new Set(strippedIds)] };
+}
+
+/**
+ * How an origin comment names a bundled document (F14-FR-11): a remote one by
+ * its URL; a local one by its path relative to the root schema's directory,
+ * with `/` separators — never an absolute path, so the same sources bundle to
+ * the same bytes on every machine. Without a known local root, an absolute
+ * path is reduced to its file name.
+ */
+function originLabel(id: string, rootId: string | undefined): string {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(id)) { return id; }
+  const absolute = path.isAbsolute(id) || path.win32.isAbsolute(id);
+  if (!absolute) { return id.replace(/\\/g, '/'); }
+  const rootIsLocal = rootId !== undefined && (path.isAbsolute(rootId) || path.win32.isAbsolute(rootId));
+  const relative = rootIsLocal ? path.relative(path.dirname(rootId), id) : '';
+  // Another drive (Windows) has no relative path: fall back to the file name.
+  return (relative && !path.isAbsolute(relative) ? relative : path.basename(id)).replace(/\\/g, '/');
 }
 
 /** F14-FR-10: record where an embedded `$defs` entry came from in a

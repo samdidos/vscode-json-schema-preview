@@ -56,6 +56,42 @@ suite('[F14-FR-05][F14-NFR-02] bundleSchema()', () => {
     assert.strictEqual(schema.$defs.a.$comment, 'hand-authored note — Bundled from a.json');
   });
 
+  test('[F14-FR-11] names a local source relative to the root, and a remote one by URL', async () => {
+    const path = require('path') as typeof import('path');
+    const rootId = path.resolve('/work/schemas/root.json');
+    const ids: Record<string, string> = {
+      'defs/a.json': path.resolve('/work/schemas/defs/a.json'),
+      '../shared/b.json': path.resolve('/work/shared/b.json'),
+      'https://example.com/c.json': 'https://example.com/c.json',
+    };
+    const resolve: DocResolver = async (uri) => ({ id: ids[uri], schema: { type: 'string' } });
+    const root = { properties: { a: { $ref: 'defs/a.json' }, b: { $ref: '../shared/b.json' }, c: { $ref: 'https://example.com/c.json' } } };
+    const { schema } = await bundleSchema(root, resolve, { rootId }) as any;
+    assert.strictEqual(schema.$defs.a.$comment, 'Bundled from defs/a.json');
+    assert.strictEqual(schema.$defs.b.$comment, 'Bundled from ../shared/b.json');
+    assert.strictEqual(schema.$defs.c.$comment, 'Bundled from https://example.com/c.json');
+    assert.ok(!JSON.stringify(schema).includes(path.resolve('/work')), 'no absolute path in the output');
+    const { schema: noRoot } = await bundleSchema({ $ref: 'defs/a.json' }, resolve) as any;
+    assert.strictEqual(noRoot.$defs.a.$comment, 'Bundled from a.json', 'without a root, the file name only');
+  });
+
+  test('[F14-FR-12] a back-reference to the root points into it instead of copying it', async () => {
+    const rootId = '/work/root.json';
+    const root = { $defs: { name: { type: 'string' } }, properties: { child: { $ref: 'child.json' } } };
+    const docs: Record<string, unknown> = {
+      '/work/child.json': { properties: { parent: { $ref: 'root.json' }, name: { $ref: 'root.json#/$defs/name' } } },
+      '/work/root.json': root,
+    };
+    const resolve: DocResolver = async (uri) => {
+      const id = `/work/${uri}`;
+      return { id, schema: docs[id] };
+    };
+    const { schema } = await bundleSchema(root, resolve, { rootId }) as any;
+    assert.deepStrictEqual(Object.keys(schema.$defs).sort(), ['child', 'name']);
+    assert.strictEqual(schema.$defs.child.properties.parent.$ref, '#');
+    assert.strictEqual(schema.$defs.child.properties.name.$ref, '#/$defs/name');
+  });
+
   test('embeds each distinct document exactly once (dedup)', async () => {
     const root = { properties: { a: { $ref: 'x.json' }, b: { $ref: 'x.json#/foo' } } };
     const docs = { 'x.json': { foo: { type: 'string' } } };
