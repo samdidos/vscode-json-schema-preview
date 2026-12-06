@@ -76,10 +76,11 @@ Register it with any MCP-speaking client — Claude Code, an IDE, a CI bot:
 }
 ```
 
-The server gives its tools the same confinement: file arguments resolve against
-its working directory, or each directory named by a repeatable `--root <dir>`,
-and a path outside every root — compared with symlinks resolved — is a tool
-error. Unlike the editor's own tools, it fetches schema URLs and remote `$ref`s
+The server gives its tools the same confinement: its roots are its working
+directory, or each directory named by a repeatable `--root <dir>`, and a path
+outside every root — compared with symlinks resolved — is a tool error. A
+relative path resolves against the working directory when that is inside a
+root, as on the command line, and against the first `--root` otherwise. Unlike the editor's own tools, it fetches schema URLs and remote `$ref`s
 by default, as `jstk validate` does.
 
 #### `--no-network`

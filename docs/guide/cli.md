@@ -159,7 +159,9 @@ jstk graph api.schema.json --svg > api-refs.svg
 `*` and `?` match within one path segment, `**` matches any number of
 segments, and `{a,b}` either alternative. `jstk` expands the patterns itself,
 over the same directory walk `validate --workspace` uses (skipping
-`node_modules`, `.git`, `dist`, `out`, `coverage`), so **quote them** and they
+`node_modules`, `.git`, `dist`, `out`, `coverage`, and never following a
+symbolic link to a directory — a link to a file is matched like the file), so
+**quote them** and they
 behave the same in every shell, Windows included. Each file is reported, then
 one summary line, and the exit code is the most severe outcome across the files
 (a file that cannot be read outranks a finding). A pattern that matches no file
@@ -263,9 +265,12 @@ jstk mcp --root ./schemas --root ./config   # confine to these directories
 jstk mcp --no-network                        # fetch nothing: local files only
 ```
 
-Every file argument a tool receives resolves against the server's roots — its
+Every file argument a tool receives must lie inside the server's roots — its
 working directory, or each `--root` — and a path outside all of them is
-refused as a tool error, comparing real paths so a symlink cannot lead out.
+refused as a tool error, comparing real paths so a symlink cannot lead out. A
+relative path resolves against the working directory when that is inside a
+root, so the example above reads `config/a.json` from `./config`, and against
+the first `--root` otherwise.
 By default the server fetches schema URLs and remote `$ref`s, as `jstk validate`
 does. Start it with `--no-network` to fetch nothing: a schema URL becomes a tool
 error and a remote `$ref` reports as unresolved. Use it when the agent should
