@@ -98,7 +98,7 @@ suite('[F27-FR-04] runCli validate', () => {
   test('[F27-FR-10] missing --schema is a usage error (64)', async () => {
     const r = await runCli(['validate', 'good.json'], makeIO({ '/w/good.json': '{}' }));
     assert.strictEqual(r.code, EXIT.usage);
-    assert.match(r.stderr, /requires a data file and --schema/);
+    assert.match(r.stderr, /requires one or more data files and --schema/);
   });
 
   test('[F27-FR-10] an unreadable data file is a data error (65)', async () => {

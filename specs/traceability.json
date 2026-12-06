@@ -3797,30 +3797,43 @@
       "release": "0.24.0"
     },
     "F27-FR-21": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/glob.ts",
+        "src/toolkit/commands.ts",
+        "src/cli/cli.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         330
       ],
       "release": "0.25.0"
     },
     "F27-FR-22": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/reportFormats.ts",
+        "src/toolkit/commands.ts",
+        "src/cli/cli.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         330
       ],
       "release": "0.25.0"
     },
     "F27-FR-23": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        ".pre-commit-hooks.yaml"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         330
       ],
