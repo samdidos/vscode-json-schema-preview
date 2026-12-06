@@ -565,10 +565,13 @@
       "release": "0.26.0"
     },
     "F03-FR-25": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/ajvFactory.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         327
       ],
@@ -4867,7 +4870,7 @@
         "src/editor/McpServerDefinition.ts",
         "package.json"
       ],
-      "note": "feature-detected MCP server definition provider launching the published CLI; unit-tested on both host kinds",
+      "note": "feature-detected MCP server definition provider launching the published CLI with every workspace folder as --root, re-provided on folder changes; unit-tested on both host kinds",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },
