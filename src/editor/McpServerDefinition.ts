@@ -38,13 +38,22 @@ interface McpStdioServerDefinitionCtor {
 interface McpCapableLm {
   registerMcpServerDefinitionProvider?(
     id: string,
-    provider: { provideMcpServerDefinitions(): object[] },
+    provider: { provideMcpServerDefinitions(): object[]; onDidChangeMcpServerDefinitions?: vscode.Event<void> },
   ): vscode.Disposable;
 }
 
-/** The stdio definition: `npx -y json-schema-toolkit@<pinned> mcp`. */
-export function serverDefinitionSpec(version: string): { label: string; command: string; args: string[]; version: string } {
-  return { label: MCP_SERVER_LABEL, command: 'npx', args: ['-y', `${MCP_PACKAGE}@${MCP_PACKAGE_VERSION}`, 'mcp'], version };
+/**
+ * The stdio definition: `npx -y json-schema-toolkit@<pinned> mcp`, with one
+ * `--root` per workspace folder (F33-FR-15/20), so the server's tools may read
+ * any folder of the workspace and nothing else. With no folder open the server
+ * is confined to its working directory.
+ */
+export function serverDefinitionSpec(
+  version: string,
+  roots: readonly string[] = [],
+): { label: string; command: string; args: string[]; version: string } {
+  const rootArgs = roots.flatMap((root) => ['--root', root]);
+  return { label: MCP_SERVER_LABEL, command: 'npx', args: ['-y', `${MCP_PACKAGE}@${MCP_PACKAGE_VERSION}`, 'mcp', ...rootArgs], version };
 }
 
 /**
@@ -58,10 +67,16 @@ export function registerMcpServerDefinition(context: vscode.ExtensionContext): b
   if (!lm?.registerMcpServerDefinitionProvider || !Definition) { return false; }
 
   const version = context.extension?.packageJSON?.version ?? '0.0.0';
+  // A folder added or removed changes the roots: the host asks again (F33-FR-15).
+  const changed = new vscode.EventEmitter<void>();
   context.subscriptions.push(
+    changed,
+    vscode.workspace.onDidChangeWorkspaceFolders(() => changed.fire()),
     lm.registerMcpServerDefinitionProvider(MCP_PROVIDER_ID, {
+      onDidChangeMcpServerDefinitions: changed.event,
       provideMcpServerDefinitions: () => {
-        const spec = serverDefinitionSpec(version);
+        const roots = (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
+        const spec = serverDefinitionSpec(version, roots);
         const definition = new Definition(spec.label, spec.command, spec.args, undefined, spec.version);
         // Tools resolve relative file arguments against the server's working
         // directory; left unset it is the editor's own, not the workspace.

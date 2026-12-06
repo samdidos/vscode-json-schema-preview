@@ -79,7 +79,7 @@ export function generateTypesCommand(auth: SchemaAuthManager, cache: SchemaCache
       { location: vscode.ProgressLocation.Notification, title: 'Generating types…', cancellable: true },
       async (progress, token) => {
         try {
-          const { schema } = await bundleSchema(source.root, trackProgress(resolve, progress, token));
+          const { schema } = await bundleSchema(source.root, trackProgress(resolve, progress, token), { rootId: source.baseId });
           files = await generateCodeFiles(schema, source.stem, target);
         } catch (e) {
           failure = e;

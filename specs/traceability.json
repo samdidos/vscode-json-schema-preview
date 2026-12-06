@@ -565,10 +565,13 @@
       "release": "0.26.0"
     },
     "F03-FR-25": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/ajvFactory.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         327
       ],
@@ -1991,20 +1994,27 @@
       "note": "withOriginComment() appends 'Bundled from <id>' to each embedded $defs entry's $comment."
     },
     "F14-FR-11": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaBundler.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         325
       ],
       "release": "0.25.0"
     },
     "F14-FR-12": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaBundler.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         325
       ],
@@ -4866,7 +4876,7 @@
         "src/editor/McpServerDefinition.ts",
         "package.json"
       ],
-      "note": "feature-detected MCP server definition provider launching the published CLI; unit-tested on both host kinds",
+      "note": "feature-detected MCP server definition provider launching the published CLI with every workspace folder as --root, re-provided on folder changes; unit-tested on both host kinds",
       "specifiedAt": "2026-09-02",
       "implementedAt": "2026-09-02"
     },

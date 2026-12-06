@@ -244,7 +244,7 @@ export async function bundle(request: BundleRequest, io: ToolkitIO): Promise<Com
   try {
     bundled = request.dereference
       ? await dereferenceSchema(loaded.schema, resolver)
-      : await bundleSchema(loaded.schema, resolver);
+      : await bundleSchema(loaded.schema, resolver, { rootId: rootAbs });
   } catch (e) {
     return err(`Cannot bundle ${schemaFile}: ${(e as Error).message}\n`, EXIT.data);
   }
@@ -368,7 +368,7 @@ export async function types(request: TypesRequest, io: ToolkitIO): Promise<Comma
   const stem = path.basename(schemaFile).replace(/\.[^.]+$/, '');
   let code: string;
   try {
-    const bundled = await bundleSchema(loaded.schema, makeResolver(io, rootAbs));
+    const bundled = await bundleSchema(loaded.schema, makeResolver(io, rootAbs), { rootId: rootAbs });
     code = await generateCode(bundled.schema, stem, target);
   } catch (e) {
     return err(`Cannot generate ${target.label} types for ${schemaFile}: ${(e as Error).message}\n`, EXIT.data);

@@ -108,7 +108,11 @@ consumes it.
   bundle the CLI into the extension, so the .vsix stays within its size budget
   (S03) and the two ship independently. The definition MUST start the server
   in the first workspace folder when one is open, so relative file arguments
-  resolve against the workspace as F33-FR-08 does for the editor's own tools.
+  resolve against the workspace as F33-FR-08 does for the editor's own tools,
+  and MUST pass every workspace folder as a `--root` (F33-FR-20), so the
+  server's tools may read any folder of the workspace and nothing outside it;
+  when a folder is added or removed, the provider MUST signal that its
+  definitions changed.
   Registration MUST be feature-detected:
   on a host without the API the extension MUST behave exactly as before.
 - **F33-FR-16** The CLI package MUST carry the metadata the open MCP Registry
@@ -215,6 +219,10 @@ The first three are tracked in [#252](https://github.com/samdidos/vscode-json-sc
 
 ## History
 
+- **2026-12-06** — Amended F33-FR-15: the definition passes every workspace
+  folder as `--root` and is provided again when the folders change. Without
+  it the server was confined to whatever directory the host started it in,
+  which in a multi-root workspace left out every folder but the first.
 - **2026-12-06** — Amended F33-FR-21 before release: network access stays on
   by default, and `--no-network` turns it off (it was opt-in through
   `--allow-network`), so upgrading does not break a setup that relies on
