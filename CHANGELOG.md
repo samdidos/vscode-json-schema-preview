@@ -2,6 +2,24 @@
 
 All notable changes to the "json-schema-preview" extension will be documented in this file.
 
+## [0.25.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.24.0...v0.25.0) (2026-12-06)
+
+
+### Features
+
+* **cli:** several files, globs and CI report formats for validate and lint ([#340](https://github.com/samdidos/vscode-json-schema-preview/issues/340)) ([343b74d](https://github.com/samdidos/vscode-json-schema-preview/commit/343b74d68592919dec05a70bd11c4279d5b10a13)), closes [#330](https://github.com/samdidos/vscode-json-schema-preview/issues/330)
+* **outline:** optionally expand $ref targets in the schema outline ([#335](https://github.com/samdidos/vscode-json-schema-preview/issues/335)) ([33fde06](https://github.com/samdidos/vscode-json-schema-preview/commit/33fde06932b21bec5157bae0a0a8eaf14aff3c40))
+
+
+### Bug Fixes
+
+* **bundle:** no absolute paths in bundles, and point back-references into the root ([#337](https://github.com/samdidos/vscode-json-schema-preview/issues/337)) ([34d7971](https://github.com/samdidos/vscode-json-schema-preview/commit/34d797147d3e64bd0f11267db3ca4f6293785edb)), closes [#325](https://github.com/samdidos/vscode-json-schema-preview/issues/325)
+* **mcp:** confine jstk mcp tools to their roots, with --no-network to keep them offline ([#336](https://github.com/samdidos/vscode-json-schema-preview/issues/336)) ([6ce760e](https://github.com/samdidos/vscode-json-schema-preview/commit/6ce760ece8cb184636c8d02145f553c087b08e17))
+* **mcp:** start the editor's MCP server with every workspace folder as a root ([#341](https://github.com/samdidos/vscode-json-schema-preview/issues/341)) ([03cb3e0](https://github.com/samdidos/vscode-json-schema-preview/commit/03cb3e0e7c3b37f70a54882e9737e3609b341a7a))
+* review fixes for 0.25.0 (multi-file names, symlinked files in globs, mcp relative paths) ([#346](https://github.com/samdidos/vscode-json-schema-preview/issues/346)) ([84c1295](https://github.com/samdidos/vscode-json-schema-preview/commit/84c1295ad312ae47d8f18b7d5fef753bee120bf1))
+* **sample:** sample required recursive properties, and contains beside prefixItems ([#338](https://github.com/samdidos/vscode-json-schema-preview/issues/338)) ([91910b0](https://github.com/samdidos/vscode-json-schema-preview/commit/91910b0c5578775a8ec52dcbcc0b952d7c259946)), closes [#326](https://github.com/samdidos/vscode-json-schema-preview/issues/326)
+* **validation:** give \s, \S and . their ECMA-262 meaning on RE2 ([#339](https://github.com/samdidos/vscode-json-schema-preview/issues/339)) ([e9b8fec](https://github.com/samdidos/vscode-json-schema-preview/commit/e9b8fec18d65b14e2812f9a9cc36d30d0d717e95)), closes [#327](https://github.com/samdidos/vscode-json-schema-preview/issues/327)
+
 ## [0.24.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.23.0...v0.24.0) (2026-12-05)
 
 
