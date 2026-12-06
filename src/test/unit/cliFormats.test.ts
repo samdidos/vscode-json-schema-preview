@@ -77,12 +77,22 @@ suite('[F27-FR-21] glob patterns', () => {
   test('validate takes several files and globs, reports each file then a summary', async () => {
     const r = await runCli(['validate', 'data/**/*.{json,yaml}', 'data/a.json', '--schema', 'schema.json'], makeIO(FILES));
     assert.strictEqual(r.code, EXIT.finding, 'the most severe outcome: one file has a finding');
-    assert.match(r.stdout, /a\.json is valid/);
-    assert.match(r.stdout, /validation error in b\.json/);
-    assert.match(r.stdout, /c\.json is valid/);
-    assert.match(r.stdout, /d\.yaml is valid/);
+    assert.match(r.stdout, /✓ data\/a\.json is valid/, 'several files: each named by its path');
+    assert.match(r.stdout, /validation error in data\/b\.json/);
+    assert.match(r.stdout, /✓ data\/deep\/c\.json is valid/);
+    assert.match(r.stdout, /✓ data\/deep\/d\.yaml is valid/);
     assert.match(r.stdout, /4 files: 3 passed, 1 with findings\./, 'data/a.json is matched once');
     assert.doesNotMatch(r.stdout, /notes/);
+  });
+
+  test('files sharing a base name stay apart in the report', async () => {
+    const io = makeIO({ ...FILES, '/w/data/deep/a.json': '{"name":2}' });
+    const r = await runCli(['validate', 'data/**/a.json', '--schema', 'schema.json'], io);
+    assert.match(r.stdout, /✓ data\/a\.json is valid/);
+    assert.match(r.stdout, /validation error in data\/deep\/a\.json/);
+    const l = await runCli(['lint', 'schemas/*.json'], makeIO(FILES));
+    assert.match(l.stdout, /✓ schemas\/clean\.json: no schema-quality findings/);
+    assert.match(l.stdout, /schemas\/odd\.json: \d+ finding/);
   });
 
   test('an unreadable file is a data error that outranks findings', async () => {

@@ -221,7 +221,7 @@ When an **unbound** data file's name matches a cached catalog entry (say, a fres
 |------|---------|
 | `boolean` | `false` |
 
-Shows the contents of a `$ref` target under the symbol that holds it — in the Outline view, breadcrumbs, Go to Symbol and sticky scroll — as if the target were written inline. Same-document targets (`#/$defs/Address`) and relative files (`./address.schema.json`) are expanded, at most three levels deep; a target already being expanded higher on the same path stays a plain `$ref`, so a recursive schema still has a finite outline. Relative files are read in-process under a small time budget; a file that cannot be read in time, and every remote reference, stays a plain `$ref` — nothing is fetched.
+Shows the contents of a `$ref` target under the symbol that holds it — in the Outline view, breadcrumbs, Go to Symbol and sticky scroll — as if the target were written inline. Same-document targets (`#/$defs/Address`) and relative files (`./address.schema.json`) are expanded, at most three levels deep; a target already being expanded higher on the same path stays a plain `$ref`, so a recursive schema still has a finite outline. Relative files are read in-process under a small time budget; a file that cannot be read in time or is over 1 MiB, and every remote reference, stays a plain `$ref` — nothing is fetched. A schema with very many references stops expanding after 2000 added symbols, so the outline stays responsive.
 
 ```json
 {

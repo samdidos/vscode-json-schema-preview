@@ -75,6 +75,10 @@ suite('[F31-FR-10][F31-FR-11] SchemaOutlineProvider — jsonschema.outline.expan
       const on = new SchemaOutlineProvider().provideDocumentSymbols(doc(text, { path: file }));
       assert.deepStrictEqual(childNames(on, 'home'), ['street']);
       assert.deepStrictEqual(childNames(on, 'where'), ['lat', 'lon']);
+      // A file read in several chunks, but under the limit, is still expanded.
+      fs.writeFileSync(pathMod.join(dir, 'geo.schema.json'), JSON.stringify({ properties: { lat: {}, lon: {} }, pad: 'x'.repeat(200 * 1024) }));
+      const chunked = new SchemaOutlineProvider().provideDocumentSymbols(doc(text, { path: file }));
+      assert.deepStrictEqual(childNames(chunked, 'where'), ['lat', 'lon']);
       // A file too large to read inside the budget is not read at all.
       fs.writeFileSync(pathMod.join(dir, 'geo.schema.json'), JSON.stringify({ properties: { lat: {} }, pad: 'x'.repeat(1024 * 1024) }));
       const big = new SchemaOutlineProvider().provideDocumentSymbols(doc(text, { path: file }));

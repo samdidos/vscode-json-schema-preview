@@ -126,6 +126,15 @@ function reportChecks(checks: FileCheck[], format: ReportFormat, command: string
   return out(`${checks.filter((c) => c.item.error === undefined).map((c) => c.text).join('')}\n${summary}`, code, stderr);
 }
 
+/**
+ * How a text report names each file (F27-FR-21): one file by its base name, as
+ * before; several by the path as given or matched, since `config/a.json` and
+ * `config/sub/a.json` share a base name.
+ */
+function fileLabel(files: string[]): (file: string) => string {
+  return files.length > 1 ? (file) => file.split(path.sep).join('/') : (file) => path.basename(file);
+}
+
 /** A file that could not be read or parsed, as a check (F27-FR-10). */
 function unreadableCheck(file: string, message: string): FileCheck {
   return { item: { file, findings: [], error: message.trimEnd() }, code: EXIT.data, text: message, payload: {} };
@@ -254,11 +263,14 @@ export async function validateFiles(request: ValidateFilesRequest, io: ToolkitIO
   const loaded = await loadSchemaSource(io, schemaFile);
   if ('fail' in loaded) { return loaded.fail; }
   const compile = await compileOptions(io, loaded.schema, loaded.source);
-  const checks = expanded.files.map((dataFile) => checkDataFile(io, dataFile, schemaFile, loaded.schema, compile));
+  const label = fileLabel(expanded.files);
+  const checks = expanded.files.map((dataFile) => checkDataFile(io, dataFile, schemaFile, loaded.schema, compile, label(dataFile)));
   return reportChecks(checks, formatOf(request), 'validate');
 }
 
-function checkDataFile(io: ToolkitIO, dataFile: string, schemaFile: string, schema: unknown, compile: CompileOptions): FileCheck {
+function checkDataFile(
+  io: ToolkitIO, dataFile: string, schemaFile: string, schema: unknown, compile: CompileOptions, name: string,
+): FileCheck {
   const dataAbs = path.resolve(io.cwd, dataFile);
   let dataText: string;
   try {
@@ -285,13 +297,13 @@ function checkDataFile(io: ToolkitIO, dataFile: string, schemaFile: string, sche
   };
   let text: string;
   if (!issues.length) {
-    text = `✓ ${path.basename(dataFile)} is valid against ${path.basename(schemaFile)}.\n`;
+    text = `✓ ${name} is valid against ${path.basename(schemaFile)}.\n`;
   } else {
     const lines = issues.map((i) => {
       const at = i.line === undefined ? '' : `line ${i.line + 1}: `;
       return `  ${at}${i.message}`;
     });
-    text = `✗ ${issues.length} validation error${issues.length === 1 ? '' : 's'} in ${path.basename(dataFile)}:\n${lines.join('\n')}\n`;
+    text = `✗ ${issues.length} validation error${issues.length === 1 ? '' : 's'} in ${name}:\n${lines.join('\n')}\n`;
   }
   return { item: { file: dataFile, findings }, code, text, payload };
 }
@@ -316,12 +328,13 @@ export function lint(request: LintRequest, io: ToolkitIO): CommandResult {
 export function lintFiles(request: LintFilesRequest, io: ToolkitIO): CommandResult {
   const expanded = request.globs ? expandFileArgs(request.schemaFiles, io) : { files: request.schemaFiles };
   if ('fail' in expanded) { return expanded.fail; }
-  return reportChecks(expanded.files.map((file) => checkSchemaQuality(io, file)), formatOf(request), 'lint');
+  const label = fileLabel(expanded.files);
+  return reportChecks(expanded.files.map((file) => checkSchemaQuality(io, file, label(file))), formatOf(request), 'lint');
 }
 
 const LINT_LEVEL = { warning: 'warning', info: 'note' } as const;
 
-function checkSchemaQuality(io: ToolkitIO, schemaFile: string): FileCheck {
+function checkSchemaQuality(io: ToolkitIO, schemaFile: string, name: string): FileCheck {
   const abs = path.resolve(io.cwd, schemaFile);
   let text: string;
   try {
@@ -344,8 +357,8 @@ function checkSchemaQuality(io: ToolkitIO, schemaFile: string): FileCheck {
     findings: found.map((f) => ({ ruleId: f.ruleId, message: f.message, line: f.line, severity: f.defaultSeverity })),
   };
   const report = found.length
-    ? `${path.basename(schemaFile)}: ${found.length} finding(s)\n${found.map((f) => `  line ${f.line} [${f.ruleId}] ${f.message}`).join('\n')}\n`
-    : `✓ ${path.basename(schemaFile)}: no schema-quality findings.\n`;
+    ? `${name}: ${found.length} finding(s)\n${found.map((f) => `  line ${f.line} [${f.ruleId}] ${f.message}`).join('\n')}\n`
+    : `✓ ${name}: no schema-quality findings.\n`;
   return { item: { file: schemaFile, findings }, code, text: report, payload };
 }
 

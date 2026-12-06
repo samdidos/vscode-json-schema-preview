@@ -34,16 +34,24 @@ function fileLoader(document: vscode.TextDocument): (ref: string, fromId: string
  * `max + 1` bytes are read — never by a separate `stat`, which the file could
  * outgrow between the check and the read.
  */
+const READ_CHUNK_BYTES = 64 * 1024;
+
 function readCapped(file: string, max: number): string | undefined {
   const fd = openSync(file, 'r');
   try {
-    const buffer = Buffer.alloc(max + 1);
+    // Read in small chunks, so a small file costs a small buffer: the outline
+    // is rebuilt as the user types.
+    const chunks: Buffer[] = [];
     let length = 0;
-    for (let n = -1; n !== 0 && length < buffer.length;) {
-      n = readSync(fd, buffer, length, buffer.length - length, null);
+    for (;;) {
+      const chunk = Buffer.alloc(Math.min(READ_CHUNK_BYTES, max + 1 - length));
+      const n = readSync(fd, chunk, 0, chunk.length, null);
+      if (n === 0) { break; }
+      chunks.push(chunk.subarray(0, n));
       length += n;
+      if (length > max) { return undefined; }
     }
-    return length > max ? undefined : buffer.toString('utf-8', 0, length);
+    return Buffer.concat(chunks, length).toString('utf-8');
   } finally {
     closeSync(fd);
   }
