@@ -283,6 +283,8 @@ export function resetAll(): void {
   window.activeTextEditor = undefined;
   window.visibleTextEditors = [];
   workspace.workspaceFolders = undefined;
+  workspaceFoldersChanged.dispose();
+  workspaceFoldersChanged = new EventEmitter<void>();
   workspace.isTrusted = true;
   Object.keys(configStore).forEach(k => delete configStore[k]);
   Object.keys(scopedStore).forEach(k => delete scopedStore[k]);
@@ -355,6 +357,7 @@ export const workspace = {
   findFiles:                _findFiles,
   openTextDocument:         _openTextDocument,
   onDidChangeConfiguration: _onDidChangeConfiguration,
+  onDidChangeWorkspaceFolders: (listener: () => void) => workspaceFoldersChanged.event(listener),
   onDidSaveTextDocument:    _onDidSaveTextDocument,
   onDidOpenTextDocument:    _onDidOpenTextDocument,
   onDidChangeTextDocument:  _onDidChangeTextDocument,
@@ -535,6 +538,9 @@ export class EventEmitter<T = void> {
   fire(value?: T): void { for (const l of [...this.listeners]) { l(value as T); } }
   dispose(): void { this.listeners.length = 0; }
 }
+
+/** Fire to simulate a folder being added to or removed from the workspace. */
+export let workspaceFoldersChanged = new EventEmitter<void>();
 
 export class CancellationTokenSource {
   token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose: () => undefined }) };
