@@ -16,7 +16,7 @@
 - id: jstk-validate
   name: jstk validate
   description: "Validate staged data files against the schema given with `args: [--schema, <schema>]`."
-  entry: npx --yes json-schema-toolkit@0.24.0 validate # x-release-please-version
+  entry: npx --yes json-schema-toolkit@0.25.0 validate # x-release-please-version
   language: system
   files: \.(json|jsonc|ya?ml|toml)$
   # Schema files are not data: they are linted, not validated against the schema.
@@ -25,7 +25,7 @@
 - id: jstk-lint
   name: jstk lint
   description: Report schema-quality findings in staged JSON Schema files.
-  entry: npx --yes json-schema-toolkit@0.24.0 lint # x-release-please-version
+  entry: npx --yes json-schema-toolkit@0.25.0 lint # x-release-please-version
   language: system
   files: (^|/)[^/]*schema\.(json|ya?ml)$
   require_serial: true
