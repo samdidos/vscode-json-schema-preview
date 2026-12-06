@@ -43,8 +43,10 @@ explicitly in a prompt by its short name (`#schemadiff`, `#schemavalidate`, …)
 
 Two guarantees apply to every invocation:
 
-- **Workspace-confined.** File arguments resolve against the workspace folder,
-  and a read outside it is refused.
+- **Workspace-confined.** A file in any workspace folder may be named; a
+  relative argument resolves against the first folder, and a read outside the
+  workspace is refused — paths are compared with symlinks resolved, so a link
+  inside a folder that points elsewhere is refused too.
 - **No network.** A tool never fetches. A remote `$ref` resolves through the
   local schema cache ([authentication](/guide/authentication)) or is reported as
   unresolved — which is the honest answer rather than a silent request.
@@ -73,6 +75,28 @@ Register it with any MCP-speaking client — Claude Code, an IDE, a CI bot:
   }
 }
 ```
+
+The server gives its tools the same confinement: file arguments resolve against
+its working directory, or each directory named by a repeatable `--root <dir>`,
+and a path outside every root — compared with symlinks resolved — is a tool
+error. Unlike the editor's own tools, it fetches schema URLs and remote `$ref`s
+by default, as `jstk validate` does.
+
+#### `--no-network`
+
+Start the server with `--no-network` to keep it off the network entirely: a
+schema URL becomes a tool error and a remote `$ref` reports as unresolved, the
+way the editor's tools behave.
+
+```jsonc
+{ "mcpServers": { "json-schema": { "command": "npx", "args": ["-y", "json-schema-toolkit", "mcp", "--no-network"] } } }
+```
+
+Use it when the agent should work only from files on disk: in an offline or
+sandboxed environment, in CI, or whenever you don't want text the agent reads
+(a prompt, a document, a schema's `$ref`) to be able to make the server
+request an arbitrary URL. Remote schemas the tools need can still be used if
+you download them into the workspace first.
 
 The server implements `initialize`, `tools/list` and `tools/call`. A tool that
 fails comes back as a result marked `isError`, not as a protocol error, so the

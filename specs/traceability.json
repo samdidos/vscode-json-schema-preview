@@ -4905,30 +4905,43 @@
       "release": "0.24.0"
     },
     "F33-FR-20": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/confinement.ts",
+        "src/toolkit/agentTools.ts",
+        "src/cli/mcp.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         323
       ],
       "release": "0.25.0"
     },
     "F33-FR-21": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/confinement.ts",
+        "src/cli/mcp.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         323
       ],
       "release": "0.25.0"
     },
     "F33-FR-22": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/toolkit/confinement.ts",
+        "src/editor/LanguageModelTools.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-05",
       "issues": [
         323
       ],
