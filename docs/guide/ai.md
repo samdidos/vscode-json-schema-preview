@@ -212,6 +212,12 @@ access; after that it is cached. The pin means a later release under that name
 is never picked up behind your back. On an older VS Code the provider is
 simply not registered and nothing else changes.
 
+The server is started with every workspace folder as a `--root`, so its tools
+read files in any folder of the workspace and nothing outside it; adding or
+removing a folder restarts it with the new list. Like `jstk mcp` itself, it
+fetches schema URLs and remote `$ref`s; to keep it off the network
+([`--no-network`](#no-network)), configure the server by hand (below).
+
 This is how "publishing an MCP server to the Marketplace" works today: the
 Marketplace has no server category of its own — an extension carries the
 definition, and installing the extension is what publishes the server to that
@@ -225,6 +231,26 @@ from its own configuration:
 ```jsonc
 { "mcpServers": { "json-schema": { "command": "npx", "args": ["-y", "json-schema-toolkit", "mcp"] } } }
 ```
+
+In VS Code itself, a server configured in `.vscode/mcp.json` is how you start it
+with options the built-in definition does not pass, such as `--no-network`:
+
+```jsonc
+// .vscode/mcp.json
+{
+  "servers": {
+    "json-schema-offline": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "json-schema-toolkit@<version>", "mcp", "--root", "${workspaceFolder}", "--no-network"]
+    }
+  }
+}
+```
+
+Pin `<version>` as the built-in definition does, and stop the built-in "JSON
+Schema Toolkit" server in the MCP servers list so the agent sees one set of
+tools.
 
 ### 3. The open MCP Registry
 
