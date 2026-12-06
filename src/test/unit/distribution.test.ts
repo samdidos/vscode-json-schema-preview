@@ -67,7 +67,7 @@ suite('[F33-FR-15] MCP server definition provider — the Marketplace route', ()
     assert.ok(definition instanceof vscodeMock.McpStdioServerDefinition);
     assert.strictEqual(definition.command, 'npx');
     assert.strictEqual(definition.version, '1.2.3');
-    assert.strictEqual(context.subscriptions.length, 1);
+    assert.strictEqual(context.subscriptions.length, 3, 'the provider, the change event and its folder listener');
   });
 
   test('the server starts in the workspace folder, so relative paths resolve there', () => {
@@ -81,6 +81,20 @@ suite('[F33-FR-15] MCP server definition provider — the Marketplace route', ()
     const uri = { fsPath: '/ws' };
     vscodeMock.workspace.workspaceFolders = [{ uri, name: 'ws' }, { uri: { fsPath: '/other' }, name: 'other' }];
     assert.strictEqual(provide().cwd, uri);
+  });
+
+  test('[F33-FR-20] every workspace folder is a --root, and a folder change re-provides', () => {
+    const context = { subscriptions: [] as unknown[], extension: { packageJSON: { version: '1.2.3' } } };
+    registerMcpServerDefinition(context as never);
+    const [, provider] = vscodeMock.lm.registerMcpServerDefinitionProvider.lastCall.args;
+    const args = (): string[] => provider.provideMcpServerDefinitions()[0].args;
+    assert.deepStrictEqual(args().slice(2), ['mcp'], 'no folder open: confined to the working directory');
+    vscodeMock.workspace.workspaceFolders = [{ uri: { fsPath: '/ws' }, name: 'ws' }, { uri: { fsPath: '/other dir' }, name: 'other' }];
+    assert.deepStrictEqual(args().slice(2), ['mcp', '--root', '/ws', '--root', '/other dir'], 'each folder its own argument, spaces kept');
+    let fired = 0;
+    provider.onDidChangeMcpServerDefinitions(() => { fired++; });
+    vscodeMock.workspaceFoldersChanged.fire();
+    assert.strictEqual(fired, 1);
   });
 
   test('is a no-op on a host without the API', () => {
