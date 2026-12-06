@@ -22,11 +22,12 @@ npx json-schema-toolkit --help
 
 ## Commands
 
-### `validate <data-file> --schema <schema>`
+### `validate <data-file...> --schema <schema>`
 
-Validate a JSON / JSONC / JSONL / YAML / TOML data file against a schema, using
+Validate JSON / JSONC / JSONL / YAML / TOML data files against a schema, using
 the same draft-aware Ajv pipeline as the editor. Exits `0` when valid, `1` when
 there is at least one violation (each printed with its line when locatable).
+Pass several files or glob patterns — see [Several files and globs](#several-files-and-globs).
 
 The schema may be a path or an `http(s)` URL. External `$ref`s — to a sibling
 file or to another URL — are loaded before validating, `format`s such as
@@ -36,9 +37,10 @@ YAML file (`---`) is validated, each error naming its document.
 ```sh
 jstk validate config.yaml --schema config.schema.json
 jstk validate package.json --schema https://json.schemastore.org/package.json
+jstk validate 'config/**/*.{json,yaml}' --schema config.schema.json
 ```
 
-### `lint <schema-file>`
+### `lint <schema-file...>`
 
 Report schema-quality findings — missing `description`/`$schema`, unknown
 keywords, duplicate enums, and more. Exits `1` only when a finding is at
@@ -149,6 +151,55 @@ truncated `description` when known; a `$defs` entry produced by `bundle`
 ```sh
 jstk graph api.schema.json          # adjacency list + summary
 jstk graph api.schema.json --svg > api-refs.svg
+```
+
+## Several files and globs
+
+`validate --schema` and `lint` take any number of files and glob patterns:
+`*` and `?` match within one path segment, `**` matches any number of
+segments, and `{a,b}` either alternative. `jstk` expands the patterns itself,
+over the same directory walk `validate --workspace` uses (skipping
+`node_modules`, `.git`, `dist`, `out`, `coverage`), so **quote them** and they
+behave the same in every shell, Windows included. Each file is reported, then
+one summary line, and the exit code is the most severe outcome across the files
+(a file that cannot be read outranks a finding). A pattern that matches no file
+is a usage error (`64`), so a mistyped path cannot pass a CI step vacuously.
+
+## CI report formats
+
+`validate`, `lint`, `diff --check` and `test` accept `--format <text|json|github|sarif|junit>`:
+
+| Format | Output |
+|--------|--------|
+| `text` | The human report (default). |
+| `json` | The `--json` payload (`--json` is an alias). |
+| `github` | One [workflow command](https://docs.github.com/actions/reference/workflow-commands-for-github-actions) per finding (`::error file=…,line=…::message`, or `::warning`), so findings show inline on a pull request. |
+| `sarif` | A SARIF 2.1.0 log, one result per finding — upload it with `github/codeql-action/upload-sarif` for code scanning. |
+| `junit` | A JUnit XML report: one test case per file, or per suite case for `test`. |
+
+The exit code never depends on the format.
+
+```yaml
+- run: npx json-schema-toolkit validate 'config/**/*.json' --schema config.schema.json --format github
+- run: npx json-schema-toolkit lint 'schemas/*.json' --format sarif > lint.sarif
+```
+
+## pre-commit hooks
+
+The repository publishes a `.pre-commit-hooks.yaml` for the
+[pre-commit](https://pre-commit.com) framework, with `jstk-validate` and
+`jstk-lint` hooks that run the CLI release matching the tag on the staged files
+(through `npx`, so Node.js must be on `PATH`):
+
+```yaml
+repos:
+  - repo: https://github.com/samdidos/vscode-json-schema-preview
+    rev: v0.25.0
+    hooks:
+      - id: jstk-validate
+        args: [--schema, schemas/config.schema.json]
+        files: ^config/.*\.json$
+      - id: jstk-lint
 ```
 
 ## Global options & exit codes

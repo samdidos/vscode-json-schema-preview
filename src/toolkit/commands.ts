@@ -39,6 +39,11 @@ import { loadExternalRefs, fileUri, type DocumentLoader } from '../core/external
 import type { CompileOptions } from '../core/ajvFactory';
 import { fileURLToPath } from 'url';
 import { EXIT, out, err, jsonOut, type ToolkitIO, type CommandResult } from './io';
+import { isGlob, splitGlobBase, globToRegExp } from '../core/glob';
+import {
+  renderGithub, renderSarif, renderJunit,
+  type ReportFormat, type CheckedItem, type Finding,
+} from './reportFormats';
 
 /** The drafts `migrate` and `infer` can target. */
 export const TARGET_DRAFTS: readonly TargetDraft[] = ['2020-12', '2019-09', 'draft-07'];
@@ -46,6 +51,115 @@ export const TARGET_DRAFTS: readonly TargetDraft[] = ['2020-12', '2019-09', 'dra
 /** Present on every request: emit the machine-readable payload instead of the report. */
 interface Output {
   json?: boolean;
+}
+
+/** Present on the checking requests (F27-FR-22): the report format. `json`
+ *  is the same as `json: true`; without either the report is `text`. */
+interface Formatted extends Output {
+  format?: ReportFormat;
+}
+
+const formatOf = (request: Formatted): ReportFormat => request.format ?? (request.json ? 'json' : 'text');
+
+/** How severe an exit code is, so several files exit with the worst (F27-FR-21). */
+function severity(code: number): number {
+  switch (code) {
+    case EXIT.ok: return 0;
+    case EXIT.finding: return 1;
+    case EXIT.unknown: return 2;
+    case EXIT.data: return 3;
+    default: return 4;
+  }
+}
+
+const worst = (codes: number[]): number => codes.reduce((a, b) => (severity(b) > severity(a) ? b : a), EXIT.ok);
+
+/** A report in one of the CI formats, for items a command checked (F27-FR-22). */
+function ciReport(format: 'github' | 'sarif' | 'junit', items: CheckedItem[], command: string, code: number, stderr = ''): CommandResult {
+  const stdout = format === 'github' ? renderGithub(items)
+    : format === 'sarif' ? renderSarif(items, command)
+      : renderJunit(items, command);
+  return out(stdout, code, stderr);
+}
+
+/** What checking one file produced, in every form a format needs. */
+interface FileCheck {
+  item: CheckedItem;
+  code: number;
+  /** The text report (stdout) — or, for a file that could not be checked, the stderr message. */
+  text: string;
+  /** The JSON payload for the file, without `exitCode`. */
+  payload: object;
+}
+
+/**
+ * Report several checked files (F27-FR-21/22). One file reports exactly as it
+ * always has; several report each file, then one summary, and exit with the
+ * most severe outcome. A file that could not be checked prints to stderr
+ * (F27-FR-10) whatever the format.
+ */
+function reportChecks(checks: FileCheck[], format: ReportFormat, command: string): CommandResult {
+  const code = worst(checks.map((c) => c.code));
+  const failedChecks = checks.filter((c) => c.item.error !== undefined);
+  const stderr = failedChecks.map((c) => c.text).join('');
+  if (format === 'github' || format === 'sarif' || format === 'junit') {
+    return ciReport(format, checks.map((c) => c.item), command, code, stderr);
+  }
+  if (checks.length === 1) {
+    const [only] = checks;
+    if (only.item.error !== undefined) { return err(only.text, only.code); }
+    return format === 'json' ? jsonOut(only.payload, only.code) : out(only.text, only.code);
+  }
+  const unreadable = failedChecks.length;
+  const withFindings = checks.filter((c) => c.item.error === undefined && c.code !== EXIT.ok).length;
+  const passed = checks.length - unreadable - withFindings;
+  if (format === 'json') {
+    return jsonOut({
+      files: checks.map((c) => (c.item.error !== undefined
+        ? { file: c.item.file, error: c.item.error }
+        : { file: c.item.file, ...c.payload })),
+      summary: { files: checks.length, passed, withFindings, unreadable },
+    }, code);
+  }
+  const summary = `${checks.length} files: ${passed} passed, ${withFindings} with findings`
+    + `${unreadable ? `, ${unreadable} could not be checked` : ''}.\n`;
+  return out(`${checks.filter((c) => c.item.error === undefined).map((c) => c.text).join('')}\n${summary}`, code, stderr);
+}
+
+/** A file that could not be read or parsed, as a check (F27-FR-10). */
+function unreadableCheck(file: string, message: string): FileCheck {
+  return { item: { file, findings: [], error: message.trimEnd() }, code: EXIT.data, text: message, payload: {} };
+}
+
+/**
+ * F27-FR-21 — expand file arguments: a glob pattern (`*`, `**`, `?`, `{a,b}`)
+ * is matched by the toolkit over the directory walk every front end shares
+ * (F27-FR-15), so a quoted pattern means the same on every platform; a plain
+ * path is kept as given. Matches are sorted and de-duplicated. A pattern that
+ * matches nothing is a usage error.
+ */
+function expandFileArgs(args: string[], io: ToolkitIO): { files: string[] } | { fail: CommandResult } {
+  const files: string[] = [];
+  const seen = new Set<string>();
+  const add = (file: string): void => {
+    const key = path.resolve(io.cwd, file);
+    if (!seen.has(key)) { seen.add(key); files.push(file); }
+  };
+  for (const arg of args) {
+    if (!isGlob(arg)) { add(arg); continue; }
+    const pattern = arg.replace(/\\/g, '/').replace(/^\.\//, '');
+    const { base, rest } = splitGlobBase(pattern);
+    const matcher = globToRegExp(rest);
+    const baseAbs = path.resolve(io.cwd, base);
+    const matches = io.walk(baseAbs)
+      .map((abs) => path.relative(baseAbs, abs).split(path.sep).join('/'))
+      .filter((rel) => matcher.test(rel))
+      .map((rel) => (base === '.' ? rel : `${base.replace(/\/$/, '')}/${rel}`))
+      .sort(byCodeUnit);
+    if (!matches.length) { return { fail: err(`No file matches ${arg}.\n`, EXIT.usage) }; }
+    matches.forEach(add);
+  }
+  return { files };
 }
 
 // ── Shared file loading ──────────────────────────────────────────────────────
@@ -107,92 +221,137 @@ function loadSchema(io: ToolkitIO, file: string): { schema: unknown } | { fail: 
 
 // ── validate (F27-FR-04) ─────────────────────────────────────────────────────
 
-export interface ValidateRequest extends Output {
+export interface ValidateRequest extends Formatted {
   dataFile: string;
   /** The schema to validate against: a path, or an `http(s)` URL. */
   schema: string;
 }
 
-export async function validate(request: ValidateRequest, io: ToolkitIO): Promise<CommandResult> {
-  const { dataFile, schema: schemaFile } = request;
+/** Present on the multi-file requests (F27-FR-21). */
+interface FileList {
+  /** Expand glob patterns among the file arguments. Only the command line
+   *  sets it: a tool argument is a file name, never syntax (F33-FR-19). */
+  globs?: boolean;
+}
+
+export interface ValidateFilesRequest extends Formatted, FileList {
+  /** Data files, and glob patterns when `globs` (F27-FR-21). */
+  dataFiles: string[];
+  /** The schema to validate against: a path, or an `http(s)` URL. */
+  schema: string;
+}
+
+export function validate(request: ValidateRequest, io: ToolkitIO): Promise<CommandResult> {
+  const { dataFile, ...rest } = request;
+  return validateFiles({ ...rest, dataFiles: [dataFile] }, io);
+}
+
+/** Validate each data file (and each glob's matches) against one schema (F27-FR-04/21). */
+export async function validateFiles(request: ValidateFilesRequest, io: ToolkitIO): Promise<CommandResult> {
+  const { schema: schemaFile } = request;
+  const expanded = request.globs ? expandFileArgs(request.dataFiles, io) : { files: request.dataFiles };
+  if ('fail' in expanded) { return expanded.fail; }
   const loaded = await loadSchemaSource(io, schemaFile);
   if ('fail' in loaded) { return loaded.fail; }
   const compile = await compileOptions(io, loaded.schema, loaded.source);
+  const checks = expanded.files.map((dataFile) => checkDataFile(io, dataFile, schemaFile, loaded.schema, compile));
+  return reportChecks(checks, formatOf(request), 'validate');
+}
 
+function checkDataFile(io: ToolkitIO, dataFile: string, schemaFile: string, schema: unknown, compile: CompileOptions): FileCheck {
   const dataAbs = path.resolve(io.cwd, dataFile);
   let dataText: string;
   try {
     dataText = io.readFile(dataAbs);
   } catch {
-    return err(`Cannot read file: ${dataFile}\n`, EXIT.data);
+    return unreadableCheck(dataFile, `Cannot read file: ${dataFile}\n`);
   }
   const languageId = languageIdForPath(dataAbs) ?? 'json';
   let issues;
   try {
     const items = parseDataText(dataText, languageId);
-    issues = validateInstances(items, loaded.schema, dataText, languageId, compile);
+    issues = validateInstances(items, schema, dataText, languageId, compile);
   } catch (e) {
-    return err(`Cannot validate ${dataFile}: ${(e as Error).message}\n`, EXIT.data);
+    return unreadableCheck(dataFile, `Cannot validate ${dataFile}: ${(e as Error).message}\n`);
   }
 
   const code = issues.length ? EXIT.finding : EXIT.ok;
-  if (request.json) {
-    return jsonOut({
-      valid: issues.length === 0,
-      issues: issues.map((i) => ({ message: i.message, line: i.line === undefined ? null : i.line + 1 })),
-    }, code);
-  }
+  const findings: Finding[] = issues.map((i) => ({
+    message: i.message, level: 'error', ruleId: 'validation-error', ...(i.line === undefined ? {} : { line: i.line + 1 }),
+  }));
+  const payload = {
+    valid: issues.length === 0,
+    issues: issues.map((i) => ({ message: i.message, line: i.line === undefined ? null : i.line + 1 })),
+  };
+  let text: string;
   if (!issues.length) {
-    return out(`✓ ${path.basename(dataFile)} is valid against ${path.basename(schemaFile)}.\n`);
+    text = `✓ ${path.basename(dataFile)} is valid against ${path.basename(schemaFile)}.\n`;
+  } else {
+    const lines = issues.map((i) => {
+      const at = i.line === undefined ? '' : `line ${i.line + 1}: `;
+      return `  ${at}${i.message}`;
+    });
+    text = `✗ ${issues.length} validation error${issues.length === 1 ? '' : 's'} in ${path.basename(dataFile)}:\n${lines.join('\n')}\n`;
   }
-  const lines = issues.map((i) => {
-    const at = i.line === undefined ? '' : `line ${i.line + 1}: `;
-    return `  ${at}${i.message}`;
-  });
-  return out(
-    `✗ ${issues.length} validation error${issues.length === 1 ? '' : 's'} in ${path.basename(dataFile)}:\n${lines.join('\n')}\n`,
-    EXIT.finding,
-  );
+  return { item: { file: dataFile, findings }, code, text, payload };
 }
 
 // ── lint (F27-FR-05) ─────────────────────────────────────────────────────────
 
-export interface LintRequest extends Output {
+export interface LintRequest extends Formatted {
   schemaFile: string;
 }
 
+export interface LintFilesRequest extends Formatted, FileList {
+  /** Schema files, and glob patterns when `globs` (F27-FR-21). */
+  schemaFiles: string[];
+}
+
 export function lint(request: LintRequest, io: ToolkitIO): CommandResult {
-  const { schemaFile } = request;
+  const { schemaFile, ...rest } = request;
+  return lintFiles({ ...rest, schemaFiles: [schemaFile] }, io);
+}
+
+/** Lint each schema file (and each glob's matches) (F27-FR-05/21). */
+export function lintFiles(request: LintFilesRequest, io: ToolkitIO): CommandResult {
+  const expanded = request.globs ? expandFileArgs(request.schemaFiles, io) : { files: request.schemaFiles };
+  if ('fail' in expanded) { return expanded.fail; }
+  return reportChecks(expanded.files.map((file) => checkSchemaQuality(io, file)), formatOf(request), 'lint');
+}
+
+const LINT_LEVEL = { warning: 'warning', info: 'note' } as const;
+
+function checkSchemaQuality(io: ToolkitIO, schemaFile: string): FileCheck {
   const abs = path.resolve(io.cwd, schemaFile);
   let text: string;
   try {
     text = io.readFile(abs);
   } catch {
-    return err(`Cannot read file: ${schemaFile}\n`, EXIT.data);
+    return unreadableCheck(schemaFile, `Cannot read file: ${schemaFile}\n`);
   }
   const languageId = languageForSchemaSource(abs);
-  const findings = lintSchema(text, languageId)
+  const found = lintSchema(text, languageId)
     .map((f) => ({ ...f, line: lineAt(text, f.offset) + 1 }))
     .sort((a, b) => a.offset - b.offset);
 
-  const hasWarning = findings.some((f) => f.defaultSeverity === 'warning');
+  const hasWarning = found.some((f) => f.defaultSeverity === 'warning');
   const code = hasWarning ? EXIT.finding : EXIT.ok;
-
-  if (request.json) {
-    return jsonOut({
-      findings: findings.map((f) => ({ ruleId: f.ruleId, message: f.message, line: f.line, severity: f.defaultSeverity })),
-    }, code);
-  }
-  if (!findings.length) {
-    return out(`✓ ${path.basename(schemaFile)}: no schema-quality findings.\n`);
-  }
-  const lines = findings.map((f) => `  line ${f.line} [${f.ruleId}] ${f.message}`);
-  return out(`${path.basename(schemaFile)}: ${findings.length} finding(s)\n${lines.join('\n')}\n`, code);
+  const findings: Finding[] = found.map((f) => ({
+    message: f.message, line: f.line, ruleId: f.ruleId,
+    level: LINT_LEVEL[f.defaultSeverity as keyof typeof LINT_LEVEL] ?? 'warning',
+  }));
+  const payload = {
+    findings: found.map((f) => ({ ruleId: f.ruleId, message: f.message, line: f.line, severity: f.defaultSeverity })),
+  };
+  const report = found.length
+    ? `${path.basename(schemaFile)}: ${found.length} finding(s)\n${found.map((f) => `  line ${f.line} [${f.ruleId}] ${f.message}`).join('\n')}\n`
+    : `✓ ${path.basename(schemaFile)}: no schema-quality findings.\n`;
+  return { item: { file: schemaFile, findings }, code, text: report, payload };
 }
 
 // ── diff (F27-FR-06) ─────────────────────────────────────────────────────────
 
-export interface DiffRequest extends Output {
+export interface DiffRequest extends Formatted {
   oldFile: string;
   newFile: string;
   /** Gate on backward-compatibility instead of listing the changes. */
@@ -212,14 +371,27 @@ export function diff(request: DiffRequest, io: ToolkitIO): CommandResult {
   const header = `${path.basename(newFile)} vs ${path.basename(oldFile)}`;
   const strict = request.strict === true;
 
+  const format = formatOf(request);
   if (request.check) {
     const verdict = compatibilityVerdict(entries, { strict });
     const code = verdictExitCode(verdict);
-    if (request.json) { return jsonOut({ verdict, header }, code); }
+    if (format === 'github' || format === 'sarif' || format === 'junit') {
+      // F27-FR-22 — a breaking change is an error; an unclassified one blocks
+      // (a warning) only in strict mode, and is a note otherwise.
+      const findings: Finding[] = entries
+        .filter((e) => e.kind === 'breaking' || e.kind === 'unclassified')
+        .map((e) => ({
+          message: `${e.path || '(root)'}: ${e.change}`,
+          level: e.kind === 'breaking' ? 'error' : strict ? 'warning' : 'note',
+          ruleId: e.kind,
+        }));
+      return ciReport(format, [{ file: newFile, findings }], 'diff --check', code);
+    }
+    if (format === 'json') { return jsonOut({ verdict, header }, code); }
     return out(`${renderCompatReport(entries, header, { strict })}\n`, code);
   }
 
-  if (request.json) {
+  if (format === 'json') {
     return jsonOut({ header, summary: summarise(entries), entries }, EXIT.ok);
   }
   return out(`${renderReport(entries, header)}\n`);
@@ -422,7 +594,7 @@ function loadInstanceFile(io: ToolkitIO, baseDir: string, relPath: string): unkn
   return parseDataText(io.readFile(abs), languageIdForPath(abs) ?? 'json')[0];
 }
 
-export interface TestRequest extends Output {
+export interface TestRequest extends Formatted {
   suiteFiles: string[];
 }
 
@@ -430,7 +602,7 @@ export async function test(request: TestRequest, io: ToolkitIO): Promise<Command
   const { suiteFiles } = request;
 
   const reports: string[] = [];
-  const payloads: Array<{ suite: string; result: SuiteResult }> = [];
+  const payloads: Array<{ suite: string; file: string; result: SuiteResult }> = [];
   let failed = 0;
 
   for (const suiteFile of suiteFiles) {
@@ -472,12 +644,22 @@ export async function test(request: TestRequest, io: ToolkitIO): Promise<Command
       loadInstance: (relPath: string) => loadInstanceFile(io, suiteDir, relPath),
     });
     failed += result.failed;
-    payloads.push({ suite: path.basename(suiteFile), result });
+    payloads.push({ suite: path.basename(suiteFile), file: suiteFile, result });
     reports.push(renderSuiteReport(result, path.basename(suiteFile)));
   }
 
   const code = failed ? EXIT.finding : EXIT.ok;
-  if (request.json) {
+  const format = formatOf(request);
+  if (format === 'github' || format === 'sarif' || format === 'junit') {
+    // F27-FR-22 — one item per suite case, named for the case.
+    const items: CheckedItem[] = payloads.flatMap(({ file, result }) => result.cases.map((c: CaseResult) => ({
+      file,
+      name: c.name,
+      findings: c.passed ? [] : [{ message: c.message ?? `expected ${c.expect}`, level: 'error' as const, ruleId: 'failing-case' }],
+    })));
+    return ciReport(format, items, 'test', code);
+  }
+  if (format === 'json') {
     return jsonOut({
       suites: payloads.map(({ suite, result }) => ({
         suite,
@@ -535,7 +717,7 @@ function inlineSchemaRef(parsed: unknown, text: string, languageId: string): str
   return ref;
 }
 
-export interface ValidateWorkspaceRequest extends Output {
+export interface ValidateWorkspaceRequest extends Formatted {
   /** Directory to scan (default: the invocation directory). */
   dir?: string;
 }
@@ -586,7 +768,18 @@ export async function validateWorkspace(request: ValidateWorkspaceRequest, io: T
   const meta: RunMeta = { truncated: false, maxFiles: files.length, untrusted: false, skippedLarge: 0 };
   const hasErrors = results.some((r) => r.status === 'errors' || r.status === 'binding-failed');
   const code = hasErrors ? EXIT.finding : EXIT.ok;
-  if (request.json) {
+  const format = formatOf(request);
+  if (format === 'github' || format === 'sarif' || format === 'junit') {
+    const items: CheckedItem[] = results.map((r) => ({
+      file: path.join(dirArg ?? '.', r.relPath).split(path.sep).join('/'),
+      findings: r.issues.map((i) => ({
+        message: i.message, level: 'error' as const, ruleId: r.status === 'binding-failed' ? 'binding-failed' : 'validation-error',
+        ...(i.line === undefined ? {} : { line: i.line + 1 }),
+      })),
+    }));
+    return ciReport(format, items, 'validate --workspace', code);
+  }
+  if (format === 'json') {
     return jsonOut({ results, checked: results.length }, code);
   }
   if (!results.length) {

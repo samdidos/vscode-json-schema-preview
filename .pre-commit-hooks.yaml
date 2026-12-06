@@ -1,0 +1,31 @@
+# F27-FR-23 — hooks for the pre-commit framework (https://pre-commit.com).
+# Each runs the published `json-schema-toolkit` CLI (`jstk`) through npx on the
+# staged files, so the hook installs nothing from this repository (whose root
+# is the VS Code extension). Needs Node.js 20+ and npx on PATH.
+#
+#   - repo: https://github.com/samdidos/vscode-json-schema-preview
+#     rev: v0.25.0
+#     hooks:
+#       - id: jstk-validate
+#         args: [--schema, schemas/config.schema.json]
+#         files: ^config/.*\.json$
+#       - id: jstk-lint
+#
+# The CLI version below is the release's own: release-please rewrites it in
+# every release PR (.github/release-please/config.json).
+- id: jstk-validate
+  name: jstk validate
+  description: "Validate staged data files against the schema given with `args: [--schema, <schema>]`."
+  entry: npx --yes json-schema-toolkit@0.24.0 validate # x-release-please-version
+  language: system
+  files: \.(json|jsonc|ya?ml|toml)$
+  # Schema files are not data: they are linted, not validated against the schema.
+  exclude: (^|/)[^/]*schema\.(json|ya?ml)$
+  require_serial: true
+- id: jstk-lint
+  name: jstk lint
+  description: Report schema-quality findings in staged JSON Schema files.
+  entry: npx --yes json-schema-toolkit@0.24.0 lint # x-release-please-version
+  language: system
+  files: (^|/)[^/]*schema\.(json|ya?ml)$
+  require_serial: true
