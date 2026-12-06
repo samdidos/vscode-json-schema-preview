@@ -54,6 +54,11 @@ export function getSyncScrollEnabled(): boolean {
   return cfg.get<boolean>('syncScroll') !== false;
 }
 
+/** Whether the outline expands `$ref` targets inline (F31-FR-10; default false). */
+export function getOutlineExpandRefs(): boolean {
+  return vscode.workspace.getConfiguration('jsonschema.outline').get<boolean>('expandRefs') === true;
+}
+
 /** Whether schema linting is enabled (F17-FR-03; default true). */
 export function getLintEnabled(): boolean {
   const cfg = vscode.workspace.getConfiguration('jsonschema.lint');

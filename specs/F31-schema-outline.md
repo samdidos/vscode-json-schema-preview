@@ -40,7 +40,8 @@ additional UI cost.
 - **F31-FR-04** A property whose schema is a `$ref` MUST show the reference
   target as its detail rather than an empty type, and MUST NOT be expanded
   in place — following it is F13's job, and expanding would make a recursive
-  schema's outline infinite.
+  schema's outline infinite — except by the opt-in, bounded expansion of
+  F31-FR-10/11.
 - **F31-FR-05** `$defs`/`definitions` MUST appear as one top-level section whose
   children are the definitions, each expanded like any other object schema, so
   a definition-heavy schema is navigable without scrolling to find them.
@@ -78,8 +79,9 @@ additional UI cost.
   an empty outline, and recursion MUST be depth-capped so a self-referential or
   pathologically nested schema cannot hang the extension host (S03).
 - **F31-NFR-03** Building the outline for a schema MUST stay well inside VS
-  Code's symbol-provider budget; it MUST NOT resolve refs, read other files, or
-  touch the network.
+  Code's symbol-provider budget; it MUST NOT touch the network, and MUST NOT
+  resolve refs or read other files except as the opt-in expansion of
+  F31-FR-10/11 does, within a fixed time budget.
 
 ## Out of Scope
 
@@ -109,6 +111,11 @@ additional UI cost.
 
 ## History
 
+- **2026-12-05** — Implemented F31-FR-10/11; F31-NFR-03 now allows the
+  opt-in expansion's bounded reads, which it previously forbade outright, and
+  F31-FR-04 names the opt-in as its one exception. Expansions also stop at a
+  fixed symbol budget, so a reference-dense schema cannot multiply them into
+  millions of symbols (F31-NFR-02).
 - **2026-12-05** — Added F31-FR-10/11 (planned, #239): an opt-in outline that
   expands same-document and relative-file `$ref` targets, bounded and
   cycle-safe; the flat outline stays the default.

@@ -3,9 +3,51 @@
 // breadcrumbs, Go-to-Symbol and sticky scroll from one contribution.
 
 import * as vscode from 'vscode';
-import { buildOutline, type OutlineKind, type OutlineNode } from '../core/schemaOutline';
+import * as path from 'path';
+import { closeSync, openSync, readSync } from 'fs';
+import { buildOutline, type OutlineFile, type OutlineKind, type OutlineNode } from '../core/schemaOutline';
 import { isJsonSchemaFile } from './schemaDocuments';
-import { ALL_LANGS } from '../core/languages';
+import { ALL_LANGS, languageForSchemaSource } from '../core/languages';
+import { getOutlineExpandRefs } from './settings';
+import { MAX_FILE_BYTES } from '../core/workspaceValidation';
+
+/**
+ * F31-FR-11 — read a relative-file `$ref` target named in `fromId` (or in the
+ * outlined document), synchronously and in-process: the builder stops asking
+ * once its budget is spent, but one read cannot be interrupted, so a file
+ * over {@link MAX_FILE_BYTES} is not used at all. Only `file:` documents
+ * have a directory to resolve against.
+ */
+function fileLoader(document: vscode.TextDocument): (ref: string, fromId: string | undefined) => OutlineFile | undefined {
+  return (ref, fromId) => {
+    if (fromId === undefined && document.uri.scheme !== 'file') { return undefined; }
+    const base = fromId ?? document.uri.fsPath;
+    const id = path.resolve(path.dirname(base), decodeURIComponent(ref));
+    const text = readCapped(id, MAX_FILE_BYTES);
+    return text === undefined ? undefined : { id, text, languageId: languageForSchemaSource(id) };
+  };
+}
+
+/**
+ * The file at `file` as UTF-8, or undefined when it holds more than `max`
+ * bytes. The size is judged by what one open handle actually yields — at most
+ * `max + 1` bytes are read — never by a separate `stat`, which the file could
+ * outgrow between the check and the read.
+ */
+function readCapped(file: string, max: number): string | undefined {
+  const fd = openSync(file, 'r');
+  try {
+    const buffer = Buffer.alloc(max + 1);
+    let length = 0;
+    for (let n = -1; n !== 0 && length < buffer.length;) {
+      n = readSync(fd, buffer, length, buffer.length - length, null);
+      length += n;
+    }
+    return length > max ? undefined : buffer.toString('utf-8', 0, length);
+  } finally {
+    closeSync(fd);
+  }
+}
 
 /** F31-FR-08 — schema types onto the editor's symbol icons. */
 const KIND_MAP: Record<OutlineKind, vscode.SymbolKind> = {
@@ -26,8 +68,11 @@ export class SchemaOutlineProvider implements vscode.DocumentSymbolProvider {
     // F31-FR-09 — data files keep the editor's own JSON outline.
     if (!isJsonSchemaFile(document)) { return []; }
     const fallback = document.uri.path.split('/').pop() || 'schema';
-    return buildOutline(document.getText(), document.languageId, fallback)
-      .map(node => toSymbol(node, document));
+    const expandRefs = getOutlineExpandRefs();
+    return buildOutline(document.getText(), document.languageId, fallback, {
+      expandRefs,
+      loadFile: expandRefs ? fileLoader(document) : undefined,
+    }).map(node => toSymbol(node, document));
   }
 }
 
