@@ -32,7 +32,10 @@ Pass several files or glob patterns — see [Several files and globs](#several-f
 The schema may be a path or an `http(s)` URL. External `$ref`s — to a sibling
 file or to another URL — are loaded before validating, `format`s such as
 `email` and `date-time` are checked, and every document of a multi-document
-YAML file (`---`) is validated, each error naming its document.
+YAML file (`---`) is validated, each error naming its document. A schema
+written in a custom dialect has its meta-schema loaded the same way and is
+validated under that meta-schema's draft; if it can't be loaded, one line on
+stderr says so and validation goes on under the draft the keywords imply.
 
 ```sh
 jstk validate config.yaml --schema config.schema.json
@@ -44,7 +47,9 @@ jstk validate 'config/**/*.{json,yaml}' --schema config.schema.json
 
 Report schema-quality findings — missing `description`/`$schema`, unknown
 keywords, duplicate enums, and more. Exits `1` only when a finding is at
-`warning` severity, so advisory hints don't fail your build.
+`warning` severity, so advisory hints don't fail your build. Keywords a custom
+meta-schema declares are not reported as unknown when that meta-schema is a
+local file (lint never fetches).
 
 ### `diff <old-schema> <new-schema>`
 

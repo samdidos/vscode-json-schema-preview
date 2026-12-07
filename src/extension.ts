@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { isJsonSchemaFile } from './editor/schemaDocuments';
+import { useCacheForDialects } from './editor/dialectSources';
 import {
   openJsonSchema,
   openJsonSchemaFiles,
@@ -54,6 +55,8 @@ export function activate(context: vscode.ExtensionContext) {
   // ── Auth infrastructure (created first; other components depend on these) ──
   const authManager = new SchemaAuthManager(context);
   const schemaCache = new SchemaCache(context, authManager);
+  // F34-FR-14 / F17-FR-22 — cached custom meta-schemas serve detection and lint.
+  useCacheForDialects(schemaCache);
 
   // ── Validation quick-fix provider (F21) — records fixes from each validation
   //    run and surfaces them as code actions on the validation diagnostics. ──

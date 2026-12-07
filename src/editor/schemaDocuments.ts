@@ -6,6 +6,7 @@
 import type * as vscode from 'vscode';
 import { getSchemaDetection } from './settings';
 import { isSchemaText, type SchemaDetection } from '../core/schemaDetection';
+import { isMetaSchemaTarget } from './dialectSources';
 
 interface Verdict {
   version: number;
@@ -27,7 +28,10 @@ export function isJsonSchemaFile(document?: vscode.TextDocument): boolean {
     && cached.path === path && cached.detection === detection) {
     return cached.isSchema;
   }
-  const isSchema = isSchemaText(document.getText(), languageId, path, detection);
+  // F34-FR-14 — a `$schema` naming a custom meta-schema (read from disk or
+  // the cache, never the network) also makes the document a schema.
+  const fsPath = document.uri?.fsPath ?? path;
+  const isSchema = isSchemaText(document.getText(), languageId, path, detection, ref => isMetaSchemaTarget(ref, fsPath));
   // Only a real document has a version that changes with its text; anything
   // else (a stub, a virtual document without one) is decided afresh each time.
   if (typeof version === 'number') {

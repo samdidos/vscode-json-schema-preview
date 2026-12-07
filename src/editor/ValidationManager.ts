@@ -126,6 +126,12 @@ export function validateCurrentFile(
     // F03-FR-19: load the documents the schema's external `$ref`s name — an
     // automatic run reads remote ones from the cache only.
     const externals = await loadExternalRefs(schema, baseUri, documentLoader(auth, cache, silent));
+    // F03-FR-24 — a custom meta-schema that could not be loaded: validation
+    // goes on with the inferred draft, and says so once per schema.
+    if (externals.metaSchemaNotice && !metaNoticeShown.has(baseUri)) {
+      metaNoticeShown.add(baseUri);
+      vscode.window.showWarningMessage(externals.metaSchemaNotice);
+    }
     // F03-FR-15: pick the AJV dialect matching the schema's draft so
     // newer-draft keywords are enforced, not silently ignored.
     let validate: ReturnType<typeof compileSchema>;
@@ -204,6 +210,9 @@ export function validateCurrentFile(
 }
 
 interface FindingRule { range: vscode.Range; message: string; schemaPath: string }
+
+/** Schemas whose unloadable custom meta-schema has already been reported (F03-FR-24). */
+const metaNoticeShown = new Set<string>();
 
 /** Per document: the schema of its last validation run and the rule behind each diagnostic. */
 const findingRules = new Map<string, { schema: unknown; rules: FindingRule[] }>();

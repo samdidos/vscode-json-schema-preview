@@ -190,6 +190,9 @@ Errors are reported as VS Code diagnostics in the Problems panel.
 
 ## History
 
+- **2026-12-07** — F03-FR-24 implemented (#331). The custom `$schema` is
+  dropped before compiling, so Ajv never refuses a meta-schema it cannot
+  validate against; OpenAPI 3.1's dialect is recognised offline as 2020-12.
 - **2026-12-05** — Added F03-FR-24 (planned, #331): custom meta-schemas and
   dialects.
 - **2026-12-05** — Added F03-FR-25 (planned, #327): ECMA-262 meaning for `\s`

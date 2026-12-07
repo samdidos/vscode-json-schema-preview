@@ -58,12 +58,25 @@ function yamlTopLevelKeys(text: string): Set<string> {
  * meta-schema means "this document is itself a schema" — the same rule
  * workspace validation and the CLI use (`isMetaSchemaUri`).
  *
+ * F34-FR-14 — `isMetaSchema` (supplied by the editor, which can read files)
+ * says whether any other `$schema` value names a custom meta-schema; the
+ * document is then a schema written in that dialect, not data bound to it.
+ *
  * F34-FR-13 — `detection` bounds how far past a meta-`$schema` declaration we
  * may infer. Both heuristics can take a working affordance away from a data
  * file that merely looks schema-shaped, so each is separately switchable; the
  * declaration itself is honoured at every level.
  */
-export function isSchemaText(text: string, languageId: string, filePath: string, detection: SchemaDetection): boolean {
+export function isSchemaText(
+  text: string,
+  languageId: string,
+  filePath: string,
+  detection: SchemaDetection,
+  isMetaSchema: (ref: string) => boolean = () => false,
+): boolean {
+  // F34-FR-14 — a `$schema` naming a custom meta-schema also declares a schema.
+  const declaresSchema = (value: unknown): boolean =>
+    isMetaSchemaUri(value) || (typeof value === 'string' && isMetaSchema(value));
   const byName = detection !== 'strict';
   const byShape = detection === 'auto';
   if (languageId === 'json' || languageId === 'jsonc') {
@@ -80,7 +93,7 @@ export function isSchemaText(text: string, languageId: string, filePath: string,
     // this document is *bound to* a schema (F10), so it is data whatever its
     // name or shape. The declaration always wins over the two heuristics, and
     // is honoured at every detection level (F34-FR-13).
-    if (declared !== undefined) { return isMetaSchemaUri(declared); }
+    if (declared !== undefined) { return declaresSchema(declared); }
     return (byName && looksLikeSchemaFileName(filePath)) || (byShape && hasSchemaShape(json));
   }
   if (isYaml(languageId)) {
@@ -88,7 +101,7 @@ export function isSchemaText(text: string, languageId: string, filePath: string,
     // (Sonar S8786); the captured value is trimmed below instead.
     const match = /^\$schema:(.+)$/m.exec(text);
     if (match) {
-      return isMetaSchemaUri(match[1].trim().replace(/^["']|["']$/g, ''));
+      return declaresSchema(match[1].trim().replace(/^["']|["']$/g, ''));
     }
     if (byName && looksLikeSchemaFileName(filePath)) { return true; }
     if (!byShape) { return false; }

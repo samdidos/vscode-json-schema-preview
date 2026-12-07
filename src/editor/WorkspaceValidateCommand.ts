@@ -25,6 +25,7 @@ import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } f
 import { lintSchema } from '../core/schemaLinter';
 import { lintOptionsFor, resolveSeverity, toVsSeverity } from './SchemaLintManager';
 import { isJsonSchemaFile } from './schemaDocuments';
+import { dialectKeywords, isMetaSchemaTarget } from './dialectSources';
 import { parseTestSuite, runTestSuite, isSuitePath } from '../core/schemaTests';
 import { resolveWithin, outsideRootMessage } from '../core/pathSafety';
 import { positionAt } from './textPositions';
@@ -61,12 +62,19 @@ export function registerWorkspaceValidation(
     revalidateDependents(diagnostics, auth, cache, changed));
 }
 
-/** The schema reference a data file is bound to, settings first (F20-FR-02). */
-function boundSchemaRef(doc: vscode.TextDocument): { ref: string; fromSettings: boolean } | undefined {
+/**
+ * The schema reference a data file is bound to, settings first (F20-FR-02).
+ * An inline `$schema` naming a meta-schema is no binding: a standard draft, or
+ * (F34-FR-14) a custom one `isDialect` recognises.
+ */
+function boundSchemaRef(
+  doc: vscode.TextDocument,
+  isDialect: (ref: string) => boolean = () => false,
+): { ref: string; fromSettings: boolean } | undefined {
   const settingsRef = findBoundSchemaPath(doc);
   if (settingsRef) { return { ref: settingsRef, fromSettings: true }; }
   const inlineRef = extractInlineSchemaUrl(doc);
-  return inlineRef && !isMetaSchemaRef(inlineRef) ? { ref: inlineRef, fromSettings: false } : undefined;
+  return inlineRef && !isMetaSchemaRef(inlineRef) && !isDialect(inlineRef) ? { ref: inlineRef, fromSettings: false } : undefined;
 }
 
 /**
@@ -308,7 +316,9 @@ class WorkspaceRun {
 
     // (a)+(b) Data files: settings binding first, else a non-meta inline
     // $schema (F20-FR-02).
-    const binding = boundSchemaRef(lightDoc);
+    // F34-FR-14 — a schema written in a custom dialect names its meta-schema in
+    // `$schema`; that is its dialect, not a binding to validate it against.
+    const binding = boundSchemaRef(lightDoc, isSchemaFile ? ref => isMetaSchemaTarget(ref, uri.fsPath) : undefined);
     if (binding) {
       await this.validateDataFile(uri, text, languageId, binding.ref, binding.fromSettings, relPath, folder, fileDiags);
     }
@@ -326,7 +336,9 @@ class WorkspaceRun {
   ): void {
     const overrides = getLintRuleSeverities();
     const issues: ValidationIssue[] = [];
-    for (const finding of lintSchema(text, languageId, lintOptionsFor(uri))) {
+    // F17-FR-22 — keywords a custom meta-schema declares are not unknown.
+    const declaredKeywords = dialectKeywords(text, languageId, uri.fsPath);
+    for (const finding of lintSchema(text, languageId, { ...lintOptionsFor(uri), declaredKeywords })) {
       const severity = resolveSeverity(finding.ruleId, finding.defaultSeverity, overrides);
       if (severity === 'off') { continue; }
       const start = positionAt(text, finding.offset);

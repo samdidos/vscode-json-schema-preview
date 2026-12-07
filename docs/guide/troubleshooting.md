@@ -28,6 +28,15 @@ something *other* than the meta-schema is a **data file bound to a schema**, not
 a schema. That is true regardless of its name or shape — it is what makes inline
 binding work.
 
+The exception is a **custom meta-schema** (a dialect). A `$schema` pointing at a
+meta-schema makes the document a schema written in that dialect. A meta-schema
+is a document written in a standard draft that declares `$vocabulary`, has
+`"$dynamicAnchor": "meta"`, or extends a standard meta-schema through `$ref` or
+`allOf`. This check runs as you type, so the meta-schema must be a local file
+or already in the schema cache: validating a file against the schema caches it.
+OpenAPI 3.1's dialect is recognised without reading anything. The linter's
+`no-unknown-keywords` rule also accepts the keywords the dialect declares.
+
 So if your schema isn't recognised, either rename it to `*.schema.json`, or add
 its `$schema` line — the linter offers **Insert $schema Declaration** as a quick
 fix.

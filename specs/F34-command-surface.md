@@ -122,7 +122,13 @@ and a grouped menu so the title bar stays legible as the command set grows.
 
 - **F34-FR-14** A document whose `$schema` resolves to a meta-schema — a
   document whose own `$schema` is a standard draft — MUST be classified as a
-  schema, so preview, lint, outline and refactorings apply to it.
+  schema, so preview, lint, outline and refactorings apply to it. Because an
+  ordinary schema also declares a standard `$schema`, the target MUST also
+  define a dialect — declare `$vocabulary`, be the `"meta"` dynamic anchor, or
+  extend a standard meta-schema through `$ref`/`allOf` — so a data file bound
+  to an ordinary schema stays data. Detection runs on every edit, so the target
+  MUST be read from disk or the schema cache only, never the network; a
+  dialect known offline (OpenAPI 3.1) needs no read at all.
 
 ## Non-Functional Requirements
 
@@ -167,6 +173,10 @@ and a grouped menu so the title bar stays legible as the command set grows.
 
 ## History
 
+- **2026-12-07** — F34-FR-14 implemented (#331) and made precise: a target
+  counts as a meta-schema only when it defines a dialect, since every ordinary
+  schema also declares a standard draft; the target is read from disk or the
+  cache only.
 - **2026-12-05** — Added F34-FR-14 (planned, #331): documents declaring a
   custom meta-schema are schemas.
 - **2026-09-02** — Initial specification.

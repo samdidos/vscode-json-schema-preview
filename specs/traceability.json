@@ -555,14 +555,21 @@
       "release": "0.24.0"
     },
     "F03-FR-24": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/dialects.ts",
+        "src/core/ajvFactory.ts",
+        "src/core/externalRefs.ts",
+        "src/editor/ValidationManager.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
       "issues": [
         331
       ],
-      "release": "0.26.0"
+      "release": "0.26.0",
+      "implementedAt": "2026-12-07"
     },
     "F03-FR-25": {
       "status": "implemented",
@@ -2584,14 +2591,22 @@
       "release": "0.27.0"
     },
     "F17-FR-22": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaLinter.ts",
+        "src/core/dialects.ts",
+        "src/editor/dialectSources.ts",
+        "src/editor/SchemaLintManager.ts",
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
       "issues": [
         331
       ],
-      "release": "0.26.0"
+      "release": "0.26.0",
+      "implementedAt": "2026-12-07"
     },
     "F17-NFR-01": {
       "status": "implemented",
@@ -5248,14 +5263,20 @@
       "implementedAt": "2026-09-09"
     },
     "F34-FR-14": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaDetection.ts",
+        "src/core/dialects.ts",
+        "src/editor/dialectSources.ts",
+        "src/editor/schemaDocuments.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
       "issues": [
         331
       ],
-      "release": "0.26.0"
+      "release": "0.26.0",
+      "implementedAt": "2026-12-07"
     },
     "F34-NFR-01": {
       "status": "implemented",
