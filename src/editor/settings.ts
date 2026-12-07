@@ -194,6 +194,11 @@ export function getCompatCodeLensEnabled(): boolean {
   return cfg.get<boolean>('codeLens') !== false;
 }
 
+/** F15-FR-14 — resolve external `$ref`s before comparing (default off). */
+export function getDiffDeep(): boolean {
+  return vscode.workspace.getConfiguration('jsonschema.diff').get<boolean>('deep') === true;
+}
+
 // ── Schema detection (F34-FR-13) ─────────────────────────────────────────────
 
 import type { SchemaDetection } from '../core/schemaDetection';

@@ -175,6 +175,7 @@ jobs:
       - uses: samdidos/vscode-json-schema-preview/compat-gate@v0.24.0 # or a commit SHA
         with:
           strict: true
+          # deep: true            # also compare what external $refs point at, at the base commit
           # node-version: '22'    # Node the action sets up (default 26); it stays on PATH for later steps
           # working-directory: repo  # if actions/checkout used `path: repo`
           # schemas: |            # which files count as schemas (these are the defaults)
@@ -191,10 +192,13 @@ schema that can't be compared at all fails the check (`verdict` = `breaking`). T
 so pinning the action pins the classifier: the CLI itself is never fetched from
 npm (its build dependencies are, and are cached between runs). Any release tag
 from `v0.24.0` on works as the ref — the action ships with the extension's
-releases — and a commit SHA pins it immutably, as OpenSSF Scorecard prefers. It
-compares each file on its own: a breaking change made inside a file another
-schema `$ref`s is caught only when that file is itself one of the changed
-schemas ([#249](https://github.com/samdidos/vscode-json-schema-preview/issues/249)).
+releases — and a commit SHA pins it immutably, as OpenSSF Scorecard prefers. By
+default it compares each file on its own: a breaking change made inside a file
+another schema `$ref`s is caught only when that file is itself one of the
+changed schemas. Set `deep: true` to resolve external references on both sides
+first. The base side reads them as they were at the base commit, so a new
+required property in a referenced file fails the schema that uses it. The same
+deep mode is `--deep` on the CLI and `jsonschema.diff.deep` in the editor.
 
 Schema tests and the compatibility verdict answer the same question from
 different directions and neither subsumes the other: the verdict is *structural*

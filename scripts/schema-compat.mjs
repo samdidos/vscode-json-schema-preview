@@ -4,7 +4,9 @@
 // exits 0 (compatible) / 1 (breaking) / 2 (strict "unknown"). It reuses the
 // compiled extension modules under out/ (no duplicated logic, no vscode import).
 // The `schema:compat` npm script builds those first, so run:
-//   npm run schema:compat -- <old> <new> [--strict] [--json]
+//   npm run schema:compat -- <old> <new> [--strict] [--deep] [--json]
+// --deep resolves each side's external $refs beside its own file first
+// (F26-FR-13), so the comparison itself still reads nothing.
 //
 // Usage errors and unreadable/unparseable files exit with a distinct non-zero
 // code (64 usage, 65 data) so a pipeline can tell them from a verdict.
@@ -18,7 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const load = (m) => require(path.join(here, '..', 'out', m));
 
 const USAGE =
-  'Usage: npm run schema:compat -- <old-schema> <new-schema> [--strict] [--json]\n' +
+  'Usage: npm run schema:compat -- <old-schema> <new-schema> [--strict] [--deep] [--json]\n' +
   '  Exit: 0 backward-compatible, 1 breaking, 2 strict-mode compatibility unknown.';
 
 function fail(code, message) {
@@ -33,7 +35,7 @@ function languageIdFor(file) {
   return 'json';
 }
 
-function main() {
+async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes('-h') || argv.includes('--help')) {
     process.stdout.write(`${USAGE}\n`);
@@ -41,17 +43,20 @@ function main() {
   }
   const strict = argv.includes('--strict');
   const json = argv.includes('--json');
+  const deep = argv.includes('--deep');
   const positionals = argv.filter((a) => !a.startsWith('--') && a !== '-h');
   if (positionals.length < 2) {
     fail(64, `Expected two schema files.\n${USAGE}`);
   }
   const [oldPath, newPath] = positionals;
 
-  let diffSchemas, parseSchemaText, compat;
+  let diffSchemas, parseSchemaText, compat, deepDiffSchemas, createRefResolver, isRemoteUrl;
   try {
     ({ diffSchemas } = load('core/schemaDiff.js'));
     ({ parseSchemaText } = load('core/schemaPointer.js'));
     compat = load('core/schemaCompat.js');
+    ({ deepDiffSchemas } = load('core/deepDiff.js'));
+    ({ createRefResolver, isRemoteUrl } = load('core/refTargets.js'));
   } catch (e) {
     fail(65, `Could not load compiled modules from out/ — run \`npm run compile-tests\` first.\n${(e && e.message) || e}`);
   }
@@ -71,7 +76,30 @@ function main() {
   const oldSchema = parseFile(oldPath);
   const newSchema = parseFile(newPath);
 
-  const entries = diffSchemas(oldSchema, newSchema);
+  // The F14 resolver: relative refs from disk, remote ones over the network.
+  const side = (file, schema) => {
+    const rootId = path.resolve(file);
+    const resolve = createRefResolver(rootId, async (id) => {
+      let text;
+      if (isRemoteUrl(id)) {
+        const response = await fetch(id);
+        if (!response.ok) { throw new Error(`HTTP ${response.status} ${id}`); }
+        text = await response.text();
+      } else {
+        text = readFileSync(id, 'utf-8');
+      }
+      return { id, schema: parseSchemaText(text, languageIdFor(id)) ?? {} };
+    });
+    return { schema, rootId, resolve };
+  };
+  let entries;
+  try {
+    entries = deep
+      ? await deepDiffSchemas(side(oldPath, oldSchema), side(newPath, newSchema))
+      : diffSchemas(oldSchema, newSchema);
+  } catch (e) {
+    fail(65, `Cannot resolve the schemas' references: ${(e && e.message) || e}`);
+  }
   const verdict = compat.compatibilityVerdict(entries, { strict });
   const exitCode = compat.verdictExitCode(verdict);
   const header = `${path.basename(newPath)} vs ${path.basename(oldPath)}`;
@@ -84,4 +112,4 @@ function main() {
   process.exit(exitCode);
 }
 
-main();
+await main();

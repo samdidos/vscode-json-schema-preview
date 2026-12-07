@@ -438,6 +438,11 @@
           "default": true,
           "markdownDescription": "Show a CodeLens on a schema's first line counting the breaking changes against its Git `HEAD` version. Uses the same classifier as **Diff Against Baseline**; computed in the background so typing is never blocked."
         },
+        "jsonschema.diff.deep": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Resolve external `$ref`s on both sides before **Diff Against Baseline** and the compatibility CodeLens compare, so a change inside a referenced file (a new required property in `address.schema.json`) is classified where it is used. Against Git `HEAD`, referenced files are read at `HEAD` too. A reference that cannot be resolved is reported as an unclassified change. The CodeLens reads remote references from the local cache only, never the network."
+        },
         "jsonschema.schemaDetection": {
           "type": "string",
           "default": "auto",
@@ -831,6 +836,10 @@
             "strict": {
               "type": "boolean",
               "description": "Also treat changes the classifier cannot prove safe as blocking."
+            },
+            "deep": {
+              "type": "boolean",
+              "description": "Resolve external $refs on both sides first, so a change inside a referenced file is classified too."
             }
           },
           "required": [

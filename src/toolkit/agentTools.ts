@@ -124,6 +124,10 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
           type: 'boolean',
           description: 'Also treat changes the classifier cannot prove safe as blocking.',
         },
+        deep: {
+          type: 'boolean',
+          description: 'Resolve external $refs on both sides first, so a change inside a referenced file is classified too.',
+        },
       },
       required: ['oldSchemaFile', 'newSchemaFile'],
       additionalProperties: false,
@@ -133,6 +137,7 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
       newFile: required(str(input, 'newSchemaFile'), 'newSchemaFile', 'jsonschema_diff'),
       check: true,
       strict: flag(input, 'strict'),
+      deep: flag(input, 'deep'),
       json: true,
     }, io),
   },

@@ -2146,20 +2146,32 @@
       "release": "0.24.0"
     },
     "F15-FR-14": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/deepDiff.ts",
+        "src/editor/SchemaDiffCommand.ts",
+        "src/editor/CompatCodeLensProvider.ts",
+        "src/editor/deepDiffSides.ts",
+        "src/toolkit/commands.ts",
+        "src/cli/cli.ts",
+        "src/toolkit/agentTools.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         249
       ],
       "release": "0.26.0"
     },
     "F15-FR-15": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/deepDiff.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         249
       ],
@@ -3640,10 +3652,16 @@
       "release": "0.24.0"
     },
     "F26-FR-13": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/deepDiff.ts",
+        "scripts/schema-compat.mjs",
+        "compat-gate/gate.mjs",
+        "compat-gate/action.yml"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         249
       ],

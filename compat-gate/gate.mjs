@@ -6,8 +6,9 @@
 //
 // Inputs (environment): GATE_BASE (explicit commit to compare against; empty →
 // derived from GATE_PR_BASE / GATE_PUSH_BEFORE, see resolveBase), GATE_SCHEMAS
-// (newline-separated globs), GATE_STRICT ('true'/'false'), GATE_CLI (path to the
-// built cli.js). Runs from any directory inside the checkout. Writes
+// (newline-separated globs), GATE_STRICT ('true'/'false'), GATE_DEEP
+// ('true'/'false': compare what external $refs point at, F26-FR-13), GATE_CLI
+// (path to the built cli.js). Runs from any directory inside the checkout. Writes
 // GITHUB_STEP_SUMMARY and GITHUB_OUTPUT when set.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -106,18 +107,43 @@ function tableCode(text) {
 
 const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function compare(cli, base, change, strict, scratch) {
+/**
+ * F26-FR-13 — deep mode needs the files a base schema references *as they
+ * were at the base*, so the whole base commit is checked out once into a
+ * detached worktree and each base schema is read in place there.
+ */
+function baseWorktree(base, scratch) {
+  const dir = join(scratch, 'base-tree');
+  worktreeGit('add', '--detach', '--quiet', dir, base);
+  return dir;
+}
+
+/** git for the worktree, without an inherited GIT_INDEX_FILE: a caller's index
+ *  (a hook's, often a relative path) must never become the new worktree's. */
+function worktreeGit(...args) {
+  const env = { ...process.env };
+  delete env.GIT_INDEX_FILE;
+  return execFileSync('git', ['worktree', ...args], { ...GIT_OPTS, encoding: 'utf-8', env });
+}
+
+function compare(cli, base, change, strict, scratch, tree) {
   if (change.kind === 'A') { return { ...change, verdict: 'new', report: 'New schema — nothing to compare against.' }; }
   if (change.kind === 'D') {
     return { ...change, verdict: 'breaking', report: 'Schema deleted — every document that relied on it loses its contract.' };
   }
   // Same basename as the original, so the report names the file and the CLI
   // picks the parser by its extension; one directory per file avoids clashes.
-  const dir = mkdtempSync(join(scratch, 'base-'));
-  const oldFile = join(dir, basename(change.oldPath));
-  writeFileSync(oldFile, gitShow(base, change.oldPath));
+  let oldFile;
+  if (tree) {
+    oldFile = join(tree, change.oldPath);
+  } else {
+    const dir = mkdtempSync(join(scratch, 'base-'));
+    oldFile = join(dir, basename(change.oldPath));
+    writeFileSync(oldFile, gitShow(base, change.oldPath));
+  }
   const args = [cli, 'diff', oldFile, change.path, '--check'];
   if (strict) { args.push('--strict'); }
+  if (tree) { args.push('--deep'); }
   const run = spawnSync(process.execPath, args, { encoding: 'utf-8', maxBuffer: MAX_BUFFER });
   if (run.error) { return { ...change, verdict: 'error', report: `Could not run the CLI: ${run.error.message}` }; }
   const report = (run.stdout || run.stderr || '').trim();
@@ -156,6 +182,7 @@ function renderSummary(results, verdict, base) {
 
 function main() {
   const strict = (process.env.GATE_STRICT ?? '').trim().toLowerCase() === 'true';
+  const deep = (process.env.GATE_DEEP ?? '').trim().toLowerCase() === 'true';
   const cli = process.env.GATE_CLI;
   const patterns = (process.env.GATE_SCHEMAS ?? '').split('\n').map(s => s.trim()).filter(Boolean);
   const globs = (patterns.length ? patterns : DEFAULT_SCHEMAS).map(globToRegExp);
@@ -188,16 +215,26 @@ function main() {
 
   const scratch = mkdtempSync(join(tmpdir(), 'compat-gate-'));
   let results;
+  let tree;
   try {
+    let treeError;
+    if (deep && changes.some(c => c.kind === 'M' || c.kind === 'R')) {
+      try { tree = baseWorktree(base, scratch); } catch (e) {
+        treeError = `Could not check out the base commit for a deep comparison: ${e instanceof Error ? e.message : String(e)}`;
+      }
+    }
     // One file that cannot be read is that file's error, not a crash that
     // loses every other file's verdict and the job summary.
     results = changes.map(c => {
-      try { return compare(cli, base, c, strict, scratch); } catch (e) {
+      if (treeError && (c.kind === 'M' || c.kind === 'R')) { return { ...c, verdict: 'error', report: treeError }; }
+      try { return compare(cli, base, c, strict, scratch, tree); } catch (e) {
         return { ...c, verdict: 'error', report: `Could not compare: ${e instanceof Error ? e.message : String(e)}` };
       }
     });
   } finally {
+    if (tree) { try { worktreeGit('remove', '--force', tree); } catch { /* removed with the scratch dir below */ } }
     rmSync(scratch, { recursive: true, force: true });
+    if (tree) { try { worktreeGit('prune'); } catch { /* best effort */ } }
   }
 
   const verdict = overall(results);

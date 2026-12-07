@@ -9,6 +9,15 @@ import * as os from 'os';
 import * as path from 'path';
 
 const ROOT = path.resolve(__dirname, '../../../');
+
+/**
+ * The environment every git command and gate run here gets: the caller's, minus
+ * the variables that tell git which repository to use. A test run from inside a
+ * git hook can inherit them (GIT_DIR, GIT_INDEX_FILE, …); kept, they would point
+ * the throwaway repositories' commits at this checkout's own .git.
+ */
+const ENV: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+  !/^GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE|PREFIX|CEILING_DIRECTORIES|DISCOVERY_ACROSS_FILESYSTEM)$/.test(key)));
 const GATE = path.join(ROOT, 'compat-gate', 'gate.mjs');
 const ACTION = path.join(ROOT, 'compat-gate', 'action.yml');
 
@@ -33,7 +42,7 @@ suite('[F26-FR-09] compat-gate action — changed schemas against the base', () 
   let base: string;
   const git = (...args: string[]) => execFileSync('git',
     ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
-    { cwd: repo, encoding: 'utf-8' }).trim();
+    { cwd: repo, encoding: 'utf-8', env: ENV }).trim();
   const write = (file: string, text: string) => {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     fs.writeFileSync(path.join(repo, file), text);
@@ -62,7 +71,7 @@ suite('[F26-FR-09] compat-gate action — changed schemas against the base', () 
     const r = spawnSync(process.execPath, [GATE], {
       cwd, encoding: 'utf-8',
       env: {
-        ...process.env, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GATE_SCHEMAS: '', GATE_STRICT: 'false',
+        ...ENV, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GATE_SCHEMAS: '', GATE_STRICT: 'false',
         GITHUB_STEP_SUMMARY: summaryFile, GITHUB_OUTPUT: outputFile, ...env,
       },
     });
@@ -193,7 +202,7 @@ suite('[F26-FR-10] compat-gate action — verdict, summary, exit code', () => {
   let base: string;
   const git = (...args: string[]) => execFileSync('git',
     ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
-    { cwd: repo, encoding: 'utf-8' }).trim();
+    { cwd: repo, encoding: 'utf-8', env: ENV }).trim();
 
   setup(() => {
     repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-'));
@@ -215,7 +224,7 @@ suite('[F26-FR-10] compat-gate action — verdict, summary, exit code', () => {
     fs.rmSync(output, { force: true });
     const r = spawnSync(process.execPath, [GATE], {
       cwd: repo, encoding: 'utf-8',
-      env: { ...process.env, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output, ...env },
+      env: { ...ENV, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output, ...env },
     });
     return { code: r.status, summary: fs.readFileSync(summary, 'utf-8'), output: fs.readFileSync(output, 'utf-8') };
   };
@@ -255,6 +264,83 @@ suite('[F26-FR-10] compat-gate action — verdict, summary, exit code', () => {
   test('escapes each file\'s report into the summary', () => {
     const r = change('{"fine":1}');
     assert.match(r.summary, /<pre>compatible &lt;&amp;&gt;<\/pre>/);
+  });
+});
+
+suite('[F26-FR-13] compat-gate action — deep mode reads the base side\'s references at the base', () => {
+  /** Stand-in for `jstk diff --check --deep`: breaking when the file beside the
+   *  old schema (as of the base) differs from the one beside the new schema. */
+  const DEEP_STUB = `
+const fs = require('fs'); const path = require('path');
+const [, , cmd, oldFile, newFile, ...flags] = process.argv;
+if (cmd !== 'diff' || !flags.includes('--deep')) { console.log('not deep'); process.exit(64); }
+const before = fs.readFileSync(path.join(path.dirname(oldFile), 'addr.json'), 'utf-8');
+const after = fs.readFileSync(path.join(path.dirname(newFile), 'addr.json'), 'utf-8');
+if (before !== after) { console.log('BREAKING via addr.json'); process.exit(1); }
+console.log('same');
+`;
+  let repo: string;
+  const git = (...args: string[]) => execFileSync('git',
+    ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+    { cwd: repo, encoding: 'utf-8', env: ENV }).trim();
+
+  setup(() => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-deep-'));
+    git('init', '-q');
+    fs.writeFileSync(path.join(repo, 'cli.js'), DEEP_STUB);
+    fs.mkdirSync(path.join(repo, 's'));
+    fs.writeFileSync(path.join(repo, 's', 'p.schema.json'), '{"$ref":"./addr.json"}');
+    fs.writeFileSync(path.join(repo, 's', 'addr.json'), '{"type":"object"}');
+    git('add', '-A');
+    git('commit', '-qm', 'base');
+  });
+  teardown(() => fs.rmSync(repo, { recursive: true, force: true }));
+
+  test('passes --deep and runs the base schema inside a worktree of the base commit, then removes it', () => {
+    const base = git('rev-parse', 'HEAD');
+    fs.writeFileSync(path.join(repo, 's', 'addr.json'), '{"type":"object","required":["street"]}');
+    fs.writeFileSync(path.join(repo, 's', 'p.schema.json'), '{"$ref":"./addr.json","title":"t"}');
+    git('commit', '-qam', 'change');
+    const summary = path.join(repo, '.summary');
+    const r = spawnSync(process.execPath, [GATE], {
+      cwd: repo, encoding: 'utf-8',
+      env: { ...ENV, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GATE_DEEP: 'true', GITHUB_STEP_SUMMARY: summary },
+    });
+    assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+    assert.match(fs.readFileSync(summary, 'utf-8'), /BREAKING via addr\.json/);
+    assert.strictEqual(git('worktree', 'list').split('\n').length, 1, 'the base worktree is removed');
+  });
+
+  test('a base that cannot be checked out fails the modified files with a message, never a crash', () => {
+    const base = git('rev-parse', 'HEAD');
+    fs.writeFileSync(path.join(repo, 's', 'p.schema.json'), '{"$ref":"./addr.json","title":"t"}');
+    git('commit', '-qam', 'change');
+    // A file where the worktree directory must go makes `git worktree add` fail.
+    const blocker = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-tmp-'));
+    const summary = path.join(repo, '.summary');
+    try {
+      const r = spawnSync(process.execPath, ['-e', `
+        const os = require('os'); const fs = require('fs'); const path = require('path');
+        const real = fs.mkdtempSync;
+        fs.mkdtempSync = (prefix) => { const d = real(prefix); fs.writeFileSync(path.join(d, 'base-tree'), 'x'); return d; };
+        require('module').syncBuiltinESMExports();
+        import(${JSON.stringify(GATE)});`], {
+        cwd: repo, encoding: 'utf-8',
+        env: { ...ENV, TMPDIR: blocker, GATE_BASE: base, GATE_CLI: path.join(repo, 'cli.js'), GATE_DEEP: 'true', GITHUB_STEP_SUMMARY: summary },
+      });
+      assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+      assert.match(fs.readFileSync(summary, "utf-8"), /Could not check out the base commit/, fs.readFileSync(summary, "utf-8"));
+    } finally {
+      fs.rmSync(blocker, { recursive: true, force: true });
+    }
+  });
+
+  test('the action passes its deep input to the gate, off by default', () => {
+    const YAML = require('yaml');
+    const action = YAML.parse(fs.readFileSync(ACTION, 'utf-8'));
+    assert.strictEqual(action.inputs.deep.default, 'false');
+    const gate = action.runs.steps.find((s: { id?: string }) => s.id === 'gate');
+    assert.strictEqual(gate.env.GATE_DEEP, '${{ inputs.deep }}');
   });
 });
 

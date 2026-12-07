@@ -379,6 +379,19 @@ its Git `HEAD` version. Computed in the background from the same classifier as
 **Diff Against Baseline**, so typing is never blocked. No Git baseline, or no
 changes, means no lens.
 
+## `jsonschema.diff.deep`
+
+**Type:** `boolean` · **Default:** `false`
+
+Resolve external `$ref`s on both sides before **Diff Against Baseline** and the
+compatibility CodeLens compare, so a change inside a referenced file (a new
+required property in `address.schema.json`) is classified where it is used, and
+the report names the file. Against Git `HEAD`, the referenced files are read at
+`HEAD` too. Against another file or a URL, they resolve beside that baseline. A
+reference that can't be resolved is reported as an unclassified change, never as
+unchanged. The CodeLens reads remote references from the local cache only, so a
+lens never waits on the network.
+
 <!-- spec:F34 start -->
 ## `jsonschema.schemaDetection`
 
