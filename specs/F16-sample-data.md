@@ -88,6 +88,16 @@ stable fixtures suitable for committing.
 - **F16-FR-13** For an array with `contains`, the items satisfying it MUST be
   placed after any `prefixItems` positions, and at least `minContains`
   (default 1) and at most `maxContains` of them MUST be produced.
+- **F16-FR-17** A `oneOf`/`anyOf` branch MUST be merged with the sibling
+  keywords of the schema that holds it, as `allOf` members are (F16-FR-05),
+  and a branch MUST be chosen only when the merged schema yields a valid
+  value: the keywords around a combinator are never dropped for the branch.
+- **F16-FR-18** When `maxContains` is set, the items generated outside the
+  `contains` ones (tuple positions and rest items) MUST be generated not to
+  match `contains` where a non-matching value can be derived (`const`,
+  `enum`, `type` and numeric bounds at least), so that no more than
+  `maxContains` items match; where none can be derived, generation falls back
+  to F16-FR-13 and the F16-FR-08 gate decides.
 
 ### Negative samples
 
@@ -146,6 +156,11 @@ stable fixtures suitable for committing.
 
 ## History
 
+- **2026-12-07** — Added F16-FR-17 (planned, #353): a combinator branch is
+  merged with the keywords around it. Before, the branch replaced them, the
+  F16-FR-08 gate rejected the result and no sample was produced. Added
+  F16-FR-18 (planned, #344): `maxContains` honoured exactly, rather than
+  only by the gate.
 - **2026-12-05** — Added F16-FR-12/13 (planned, #326): recursive schemas with
   required recursive properties, and `contains` beside
   `prefixItems`/`minContains`, which the F16-FR-08 gate rejected so no sample

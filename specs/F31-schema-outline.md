@@ -69,6 +69,12 @@ additional UI cost.
   the same way from the referenced file, read in-process within the F31-NFR-03
   budget. A file that cannot be read in time, and every remote reference, MUST
   stay a plain `$ref` leaf; nothing is fetched.
+- **F31-FR-12** A setting `jsonschema.outline.expandRefsAnchor`
+  (`"definition"` | `"reference"`, default `"definition"`) MUST choose where a
+  symbol expanded from a same-document `$ref` (F31-FR-10) points: at its
+  definition, as today, or at the `$ref` that led to it — as F31-FR-11's
+  other-file expansions already do — so that every expanded symbol lies
+  inside its parent's range, as breadcrumbs and sticky scroll expect.
 
 ## Non-Functional Requirements
 
@@ -111,6 +117,9 @@ additional UI cost.
 
 ## History
 
+- **2026-12-07** — Added F31-FR-12 (planned, #343): an option to anchor
+  expanded same-document `$ref` symbols at the `$ref`, keeping the outline
+  strictly nested.
 - **2026-12-05** — Implemented F31-FR-10/11; F31-NFR-03 now allows the
   opt-in expansion's bounded reads, which it previously forbade outright, and
   F31-FR-04 names the opt-in as its one exception. Expansions also stop at a

@@ -156,6 +156,12 @@ re-implement the logic.
 - **F27-FR-23** The repository MUST publish a `.pre-commit-hooks.yaml`
   exposing `jstk-validate` and `jstk-lint` hooks for the pre-commit framework,
   each running the published CLI package on the staged files.
+- **F27-FR-25** The F27-FR-23 hooks MUST install through pre-commit's own
+  Node provisioning (`language: node`), so a user needs neither Node nor npx
+  on `PATH`. Installing the hook repository MUST install only the CLI and its
+  dependencies, no native build. The CLI version the hooks run MUST stay
+  pinned by release-please, and `npm run verify`, the bootstrap step,
+  packaging and CI MUST keep working on the resulting layout.
 
 ### Graph
 
@@ -221,6 +227,8 @@ re-implement the logic.
 
 ## History
 
+- **2026-12-07** — Added F27-FR-25 (planned, #342): pre-commit hooks that
+  need no Node on `PATH`, replacing the interim `language: system` + `npx`.
 - **2026-12-06** — Amended F27-FR-21 before release: the shared walk lists a
   symbolic link to a file (a glob used to skip it silently) and still never
   follows a link to a directory.
