@@ -2482,40 +2482,59 @@
       "release": "0.24.0"
     },
     "F17-FR-17": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaLintCorrectness.ts",
+        "src/core/schemaLinter.ts",
+        "src/editor/SchemaLintManager.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         329
       ],
       "release": "0.26.0"
     },
     "F17-FR-18": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaLintCorrectness.ts",
+        "src/core/schemaLinter.ts",
+        "src/editor/SchemaLintManager.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         329
       ],
       "release": "0.26.0"
     },
     "F17-FR-19": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaLintCorrectness.ts",
+        "src/core/schemaLinter.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         329
       ],
       "release": "0.26.0"
     },
     "F17-FR-20": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaLintCorrectness.ts",
+        "src/core/schemaLinter.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         329
       ],

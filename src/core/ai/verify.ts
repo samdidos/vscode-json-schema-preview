@@ -65,10 +65,10 @@ export function verifySchemaResponse(response: string, opts: VerifyOptions = {})
     };
   }
 
-  // Stage 3 — quality gate: warnings only, so hints never block a draft.
+  // Stage 3 — quality gate: warnings and errors only, so hints never block a draft.
   try {
     for (const finding of lintSchema(text, 'json')) {
-      if (finding.defaultSeverity !== 'warning') { continue; }
+      if (finding.defaultSeverity !== 'warning' && finding.defaultSeverity !== 'error') { continue; }
       problems.push({ stage: 'lint', message: `${finding.ruleId}: ${finding.message}` });
     }
   } catch (e) {

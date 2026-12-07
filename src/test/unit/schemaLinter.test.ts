@@ -110,10 +110,15 @@ suite('[F17-FR-09] no-duplicate-enum', () => {
 
 suite('[F17-FR-10] no-empty-required', () => {
   test('flags a required name absent from properties when closed', () => {
-    const text = '{"$schema":"x","$id":"i","title":"T","type":"object","additionalProperties":false,"properties":{"a":{"type":"string","description":"d"}},"required":["a","ghost"]}';
+    // `allOf` keeps required-declared (F17-FR-18) silent, so this rule reports it.
+    const text = '{"$schema":"x","$id":"i","title":"T","type":"object","allOf":[{}],"additionalProperties":false,"properties":{"a":{"type":"string","description":"d"}},"required":["a","ghost"]}';
     const f = lintSchema(text, 'json').filter(x => x.ruleId === 'no-empty-required');
     assert.strictEqual(f.length, 1);
     assert.match(f[0].message, /ghost/);
+  });
+  test('leaves a name to required-declared when that rule reports it', () => {
+    const text = '{"$schema":"x","$id":"i","title":"T","type":"object","additionalProperties":false,"properties":{"a":{"type":"string","description":"d"}},"required":["a","ghost"]}';
+    assert.deepStrictEqual(ids(text).filter(id => id.includes('required')), ['required-declared']);
   });
   test('does not flag when additionalProperties is not false', () => {
     const text = '{"$schema":"x","$id":"i","title":"T","type":"object","properties":{"a":{"type":"string","description":"d"}},"required":["a","ghost"]}';

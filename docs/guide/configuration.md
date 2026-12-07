@@ -247,7 +247,7 @@ Reports schema-quality diagnostics — missing `description`/`$schema`, unknown 
 |------|---------|
 | `object` | `{}` |
 
-Per-rule severity overrides. Map a rule id to `off`, `hint`, `info`, or `warning`. Rule ids: `no-unknown-keywords`, `require-schema-declaration`, `require-root-id`, `require-descriptions`, `explicit-additional-properties`, `no-duplicate-enum`, `no-empty-required`.
+Per-rule severity overrides. Map a rule id to `off`, `hint`, `info`, `warning`, or `error`. Rule ids: `no-unknown-keywords`, `require-schema-declaration`, `require-root-id`, `require-descriptions`, `explicit-additional-properties`, `no-duplicate-enum`, `no-empty-required`, `valid-examples`, `valid-default`, `valid-schema`, `no-unresolved-ref`, `required-declared`, `keyword-applies-to-type`, `no-contradiction`.
 
 ```json
 {
@@ -449,5 +449,25 @@ Three rules check a schema against itself, which no language server does:
 - **`valid-default`** — a `default` value must satisfy its own subschema.
 
 The last two skip a subschema carrying a `$ref`, so an unresolved reference never
-produces a false positive. Override severity through
+produces a false positive.
+
+Four more catch a schema that is valid against its meta-schema and still cannot
+be what you meant:
+
+- **`no-unresolved-ref`** — a local `$ref` (`#/$defs/nope`, `#anchor`) with no
+  target in the document, or a relative file `$ref` whose file does not exist.
+  Remote references are never fetched for this rule.
+- **`required-declared`** — a `required` name that no `properties` entry
+  declares and no `patternProperties` pattern matches. It is an **error** when
+  `additionalProperties` is `false` (no document can then be valid), and offers
+  a rename to a near-miss property (`nmae` → `name`). A subschema combined with
+  `allOf`/`anyOf`/`oneOf`/`$ref`/`if`, or inside one of them, is not reported,
+  since another subschema may declare the name.
+- **`keyword-applies-to-type`** — a keyword the declared `type` makes inert:
+  `minimum` on a string, `minLength` on a number, `properties` on an array.
+- **`no-contradiction`** — bounds that exclude everything (`minimum` above
+  `maximum`, `minLength` above `maxLength`, `minItems` above `maxItems`, …) and
+  an `enum`/`const` value the sibling `type` rejects.
+
+Override severity through
 [`jsonschema.lint.rules`](#jsonschema-lint-rules) like any other rule.
