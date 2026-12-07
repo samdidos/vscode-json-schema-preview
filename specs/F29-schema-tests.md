@@ -168,6 +168,8 @@ A suite is a JSON (or JSONC) document whose file name ends in
 
 ## History
 
+- **2026-12-07** — F29-FR-15 implemented (#246): a save re-runs only the
+  suites whose schema is, or locally depends on, the saved file.
 - **2026-12-05** — Added F29-FR-15 (planned, #246): schema tests on save.
 - **2026-12-05** — Added F29-FR-16 (planned, #242): YAML test suites.
 - **2026-12-04** — F29-FR-14: the CLI now confines a suite's local `schema`

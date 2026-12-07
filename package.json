@@ -121,6 +121,11 @@
         "icon": "$(references)"
       },
       {
+        "command": "jsonschema.stopBundleSync",
+        "title": "JSON Schema: Stop Keeping Bundle in Sync",
+        "icon": "$(sync-ignored)"
+      },
+      {
         "command": "jsonschema.diffSchema",
         "title": "JSON Schema: Diff Against Baseline",
         "icon": "$(diff)"
@@ -433,6 +438,16 @@
           ],
           "markdownDescription": "Re-validate a data file when it is saved. Automatic runs are silent — diagnostics only, no notifications — and never fetch an uncached remote schema, so saving is never blocked on the network. This covers YAML, TOML, JSONL and authenticated schemas, which VS Code's own language servers do not validate live."
         },
+        "jsonschema.validation.onSchemaChange": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "When a schema file — or a document it references — is saved, re-validate every workspace data file bound to it, unopened files included, and replace only those files' diagnostics. Uses the same discovery as **JSON Schema: Validate Workspace**; runs debounced after the save, never while typing."
+        },
+        "jsonschema.tests.onSave": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "When a schema file — or a document it references — is saved, re-run the `*.schema.test.json` suites whose `schema` is that file or references it, and show failing cases as diagnostics. Runs debounced after the save."
+        },
         "jsonschema.compat.codeLens": {
           "type": "boolean",
           "default": true,
@@ -536,6 +551,9 @@
         {
           "command": "jsonschema.bundleSchema",
           "when": "jsonschema.isJsonSchema"
+        },
+        {
+          "command": "jsonschema.stopBundleSync"
         },
         {
           "command": "jsonschema.diffSchema",

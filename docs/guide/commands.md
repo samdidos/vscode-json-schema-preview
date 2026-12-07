@@ -181,6 +181,8 @@ The run shows cancellable progress and finishes with a summary — files checked
 
 Discovery respects `files.exclude`/`search.exclude`, skips files over 1 MiB, and caps the scan at `jsonschema.workspaceValidation.maxFiles` (default 2000, noted in the report when hit). Remote schemas are read cache-first and fetched at most once per run; in an untrusted workspace they're served from the local cache only.
 
+Turn on [`jsonschema.validation.onSchemaChange`](/guide/configuration#jsonschema-validation-onschemachange) to have a schema's data files re-validated automatically whenever you save that schema or a file it references.
+
 ![Sweeping the workspace and copying the per-folder Markdown report](/demo-workspace-validation.gif)
 
 | Toolbar | Command Palette |
@@ -239,6 +241,7 @@ Flattens a multi-file schema into one self-contained document, opened in a new e
 
 - **Bundle** — external refs are pulled into `$defs` and rewritten to local pointers (round-trippable). Each embedded entry also records where it came from in a `$comment` (`Bundled from <id>`), so the source isn't lost once the ref is flattened — the [`$ref` graph](#json-schema-view-ref-dependency-graph) reads this back to show it.
 - **Dereference** — refs are replaced inline by their targets (maximally portable); cyclic references are detected and kept as `$defs` refs so expansion always terminates.
+- **Bundle to a file, kept in sync…** — bundles as above, but asks where to save the result and keeps that file up to date: whenever the root schema or a local file it references is saved, the bundle is rebuilt (after a short pause, so a burst of saves rebuilds once) and written over the file. A status bar item shows the bundles being kept in sync; click it, or run **JSON Schema: Stop Keeping Bundle in Sync** (`jsonschema.stopBundleSync`), to stop. Syncing also stops when the window closes. Offered only for a schema saved on disk.
 
 Remote refs resolve using stored credentials and prefer an existing local cache entry over the network. Resolution runs under cancellable progress showing which document is currently being fetched. The root schema's `$schema`/`$id` are always preserved; any nested `$id` that would change resolution semantics after inlining is stripped and called out in the completion message. To bound memory on very large schema trees, the operation aborts with a clear error past a cap of 100 external documents.
 
@@ -406,6 +409,10 @@ the aggregate.
 
 Failing cases appear as errors on the failing case in the suite file, and each
 run replaces the previous run's diagnostics. The summary offers **Copy report**.
+
+Turn on [`jsonschema.tests.onSave`](/guide/configuration#jsonschema-tests-onsave)
+to re-run the guarding suites automatically whenever you save a schema or a
+file it references.
 
 ![Running a schema test suite and landing on the failing case](/demo-schema-tests.gif)
 

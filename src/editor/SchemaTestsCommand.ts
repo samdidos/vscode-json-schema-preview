@@ -20,6 +20,9 @@ import { resolveWithin, outsideRootMessage } from '../core/pathSafety';
 import { createRefLoader, refuseRemote } from './schemaSources';
 import { loadExternalRefs, fileUri } from '../core/externalRefs';
 import type { CompileOptions } from '../core/ajvFactory';
+import { dependencyChecker } from '../core/watchDeps';
+import { getTestsOnSave } from './settings';
+import { readSchemaFromDisk, watchSchemaSaves } from './watchModes';
 
 export const RUN_TESTS_COMMAND = 'jsonschema.runSchemaTests';
 
@@ -131,9 +134,73 @@ function offsetToPosition(text: string, offset: number): vscode.Position {
   return new vscode.Position(line, offset - (before.lastIndexOf('\n') + 1));
 }
 
+/** Totals, per-suite reports and load problems of one run. */
+interface RunOutcome {
+  total: number;
+  failed: number;
+  reports: string[];
+  problems: string[];
+}
+
+/** Run `targets`, replacing each suite's diagnostics with its result (F29-FR-11). */
+async function runSuites(diagnostics: vscode.DiagnosticCollection, targets: readonly vscode.Uri[]): Promise<RunOutcome> {
+  const outcome: RunOutcome = { total: 0, failed: 0, reports: [], problems: [] };
+  for (const uri of targets) {
+    const loaded = await loadSuite(uri);
+    if ('error' in loaded) { outcome.problems.push(loaded.error); continue; }
+
+    const suiteDir = path.dirname(uri.fsPath);
+    const suiteRoot = rootFor(uri);
+    const result = runTestSuite(loaded.suite, loaded.schema, {
+      compile: loaded.compile,
+      // F29-FR-14 — a case's `file` is document content; a fixture outside
+      // the workspace fails that case rather than being read.
+      loadInstance: (relPath: string) => {
+        const abs = suiteRoot && resolveWithin(suiteRoot, suiteDir, relPath);
+        if (!abs) { throw new Error(outsideRootMessage(relPath)); }
+        const text = readFileSync(abs, 'utf-8');
+        return parseDataText(text, languageIdForPath(abs) ?? 'json')[0];
+      },
+    });
+    outcome.total += result.total;
+    outcome.failed += result.failed;
+    outcome.reports.push(renderSuiteReport(result, path.basename(uri.fsPath)));
+    diagnostics.set(uri, suiteDiagnostics(await readText(uri), result));
+  }
+  return outcome;
+}
+
+/**
+ * F29-FR-15 — re-run the suites whose `schema` is, or depends on, one of the
+ * `changed` files, publishing their results as diagnostics. Other suites'
+ * diagnostics are left alone. Returns the suites run.
+ */
+export async function rerunSuitesFor(
+  diagnostics: vscode.DiagnosticCollection,
+  changed: readonly string[],
+): Promise<vscode.Uri[]> {
+  const candidates = await vscode.workspace.findFiles('**/*.schema.test.json', '**/node_modules/**', 200);
+  const checks = changed.map(file => dependencyChecker(file, readSchemaFromDisk));
+  const targets: vscode.Uri[] = [];
+  for (const candidate of candidates) {
+    const loaded = await loadSuite(candidate);
+    if ('error' in loaded) { continue; }
+    const root = rootFor(candidate);
+    const schemaPath = root && resolveWithin(root, path.dirname(candidate.fsPath), loaded.suite.schemaRef);
+    if (!schemaPath) { continue; }
+    for (const check of checks) {
+      if (await check(schemaPath)) { targets.push(candidate); break; }
+    }
+  }
+  if (targets.length) { await runSuites(diagnostics, targets); }
+  return targets;
+}
+
 export function registerSchemaTests(context: vscode.ExtensionContext): void {
   const diagnostics = vscode.languages.createDiagnosticCollection('jsonschema-tests');
   context.subscriptions.push(diagnostics);
+  // F29-FR-15 — opt-in re-run of the guarding suites on save.
+  watchSchemaSaves(context, getTestsOnSave, changed => rerunSuitesFor(diagnostics, changed));
 
   context.subscriptions.push(
     vscode.commands.registerCommand(RUN_TESTS_COMMAND, async () => {
@@ -159,33 +226,7 @@ export function registerSchemaTests(context: vscode.ExtensionContext): void {
 
       // F29-FR-11 — each run replaces the previous run's diagnostics.
       diagnostics.clear();
-      let total = 0;
-      let failed = 0;
-      const reports: string[] = [];
-      const problems: string[] = [];
-
-      for (const uri of targets) {
-        const loaded = await loadSuite(uri);
-        if ('error' in loaded) { problems.push(loaded.error); continue; }
-
-        const suiteDir = path.dirname(uri.fsPath);
-        const suiteRoot = rootFor(uri);
-        const result = runTestSuite(loaded.suite, loaded.schema, {
-          compile: loaded.compile,
-          // F29-FR-14 — a case's `file` is document content; a fixture outside
-          // the workspace fails that case rather than being read.
-          loadInstance: (relPath: string) => {
-            const abs = suiteRoot && resolveWithin(suiteRoot, suiteDir, relPath);
-            if (!abs) { throw new Error(outsideRootMessage(relPath)); }
-            const text = readFileSync(abs, 'utf-8');
-            return parseDataText(text, languageIdForPath(abs) ?? 'json')[0];
-          },
-        });
-        total += result.total;
-        failed += result.failed;
-        reports.push(renderSuiteReport(result, path.basename(uri.fsPath)));
-        diagnostics.set(uri, suiteDiagnostics(await readText(uri), result));
-      }
+      const { total, failed, reports, problems } = await runSuites(diagnostics, targets);
 
       for (const problem of problems) { vscode.window.showWarningMessage(problem); }
       if (!reports.length) { return; }

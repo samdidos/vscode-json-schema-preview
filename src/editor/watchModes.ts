@@ -1,0 +1,50 @@
+// #246 — the VS Code half shared by the watch modes (F14-FR-13, F20-FR-10,
+// F29-FR-15): reading schemas from disk for dependency checks, and a debounced
+// save listener. The dependency logic itself lives in core/watchDeps.
+import * as vscode from 'vscode';
+import * as fs from 'fs';
+import { parseSchemaText } from '../core/schemaPointer';
+import { languageForSchemaSource } from '../core/languages';
+import { isSuitePath } from '../core/schemaTests';
+import { createDebouncer, WATCH_DEBOUNCE_MS, type Timers } from '../core/watchDeps';
+
+/** Read and parse the schema at an absolute path; throws when it cannot. */
+export async function readSchemaFromDisk(absPath: string): Promise<unknown> {
+  const schema = parseSchemaText(await fs.promises.readFile(absPath, 'utf-8'), languageForSchemaSource(absPath));
+  if (schema === undefined) { throw new Error('the schema does not parse'); }
+  return schema;
+}
+
+const SCHEMA_LANGUAGES = new Set(['json', 'jsonc', 'yaml', 'yml']);
+
+/**
+ * Whether a saved document could be a schema or a document a schema
+ * references: a JSON/YAML file on disk that is not a test suite. Detection is
+ * deliberately loose — a referenced fragment rarely looks like a schema — the
+ * dependency check decides.
+ */
+export function mayBeSchemaSource(doc: vscode.TextDocument): boolean {
+  return doc.uri.scheme === 'file' && SCHEMA_LANGUAGES.has(doc.languageId) && !isSuitePath(doc.uri.fsPath);
+}
+
+/**
+ * React to saves of possible schema sources while `enabled()` holds: the
+ * paths saved within the debounce window are handed to `run` together, off
+ * the typing path. A failing run is swallowed — a watch never interrupts.
+ */
+export function watchSchemaSaves(
+  context: vscode.ExtensionContext,
+  enabled: () => boolean,
+  run: (changed: string[]) => Promise<unknown>,
+  timers?: Timers,
+): void {
+  const debouncer = createDebouncer<string>((_key, changed) => {
+    run(changed).catch(() => { /* a watch run never surfaces as an error */ });
+  }, WATCH_DEBOUNCE_MS, timers);
+  context.subscriptions.push(
+    vscode.workspace.onDidSaveTextDocument(doc => {
+      if (mayBeSchemaSource(doc) && enabled()) { debouncer.push('save', doc.uri.fsPath); }
+    }),
+    { dispose: () => debouncer.dispose() },
+  );
+}

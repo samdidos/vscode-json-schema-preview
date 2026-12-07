@@ -130,3 +130,6 @@ into a single committable file.
   absolute local paths, and a back-reference to the root points into it
   instead of copying it. Found in the 0.24.0 pre-release review.
 - **2026-12-05** — Added F14-FR-13 (planned, #246): re-bundling on change.
+- **2026-12-07** — F14-FR-13 implemented (#246): a third mode of the bundle
+  command writes the bundle to a chosen file and keeps it in sync; a status
+  bar item and **Stop Keeping Bundle in Sync** end it.
