@@ -378,6 +378,35 @@ suite('extension — command handlers', () => {
     assert.ok(!vscode.workspace.openTextDocument.called);
   });
 
+  test('[F16-FR-14][F16-FR-16] generateSampleData — invalid cases open as a test suite beside the schema', async () => {
+    const doc = {
+      languageId: 'json',
+      getText: () => JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['name'], properties: { name: { type: 'string', format: 'email' } }, allOf: [{}] }),
+      uri: { fsPath: '/ws/person.schema.json' },
+    };
+    vscode.window.activeTextEditor = { document: doc };
+    vscode.window.showQuickPick.resolves({ label: 'Invalid cases', id: 'invalid' });
+    await handler('jsonschema.generateSampleData')();
+    const arg = vscode.workspace.openTextDocument.lastCall.args[0];
+    assert.strictEqual(arg.language, 'json');
+    const suite = JSON.parse(arg.content);
+    assert.strictEqual(suite.schema, './person.schema.json');
+    assert.ok(suite.invalid.some((c: { errors: string[] }) => c.errors[0] === 'required'));
+    assert.ok(vscode.window.showInformationMessage.calledWithMatch(/Skipped 2 constraint\(s\)/));
+  });
+
+  test('[F16-FR-15] generateSampleData — invalid cases: an unsatisfiable schema, or nothing to break, opens nothing', async () => {
+    const make = (schema: object) => ({ languageId: 'json', getText: () => JSON.stringify(schema), uri: { fsPath: '/ws/s.json' } });
+    vscode.window.showQuickPick.resolves({ label: 'Invalid cases', id: 'invalid' });
+    vscode.window.activeTextEditor = { document: make({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'string', minLength: 5, maxLength: 2 }) };
+    await handler('jsonschema.generateSampleData')();
+    assert.ok(vscode.window.showErrorMessage.calledWithMatch(/Could not generate invalid samples/));
+    vscode.window.activeTextEditor = { document: make({ $schema: 'http://json-schema.org/draft-07/schema#', description: 'anything' }) };
+    await handler('jsonschema.generateSampleData')();
+    assert.ok(vscode.window.showWarningMessage.calledWithMatch(/No constraint/));
+    assert.ok(!vscode.workspace.openTextDocument.called);
+  });
+
   // ── jsonschema.configureSchemaAuth ────────────────────────────────────────
 
   test('configureSchemaAuth — no active editor shows info message', async () => {

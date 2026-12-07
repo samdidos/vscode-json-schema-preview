@@ -34,7 +34,7 @@ const USAGE = [
   '  bundle <schema-file> [--dereference]      Produce one self-contained schema',
   '  migrate <schema-file> --to <draft>        Convert to 2020-12 | 2019-09 | draft-07',
   '  infer <data-file> [--to <draft>] [--plain] Infer a schema from data (default 2020-12)',
-  '  sample <schema-file>                      Generate a valid sample instance',
+  '  sample <schema-file> [--invalid]          Generate a valid sample, or invalid cases as a test suite',
   '  types <schema-file> [--lang <id>]         Generate typed code (default typescript)',
   '  coverage <data-file...> --schema <schema> Report schema coverage from one or more data files',
   '  graph <schema-file> [--svg]               Print the $ref dependency graph',
@@ -198,11 +198,11 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
     },
   },
   sample: {
-    options: [],
+    options: ['invalid'],
     run: (args, io) => {
       const [schemaFile] = args.positionals;
       if (!schemaFile) { return usageError('sample requires a schema file.'); }
-      return toolkit.sample({ schemaFile, json: args.flags.has('json') }, io);
+      return toolkit.sample({ schemaFile, invalid: args.flags.has('invalid'), json: args.flags.has('json') }, io);
     },
   },
   types: {

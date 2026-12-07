@@ -898,7 +898,7 @@
       {
         "name": "jsonschema_sample",
         "displayName": "Generate a valid example instance from a JSON Schema",
-        "modelDescription": "Generate a valid example instance from a JSON Schema. The output is validated against the schema before being returned.",
+        "modelDescription": "Generate a valid example instance from a JSON Schema, or with invalid: true a test suite of invalid instances that each break exactly one constraint. Every output is checked by the validator before being returned.",
         "toolReferenceName": "schemasample",
         "canBeReferencedInPrompt": true,
         "icon": "$(json)",
@@ -908,6 +908,10 @@
             "schemaFile": {
               "type": "string",
               "description": "Path to the JSON Schema."
+            },
+            "invalid": {
+              "type": "boolean",
+              "description": "Generate invalid (negative) cases instead of one valid sample."
             }
           },
           "required": [

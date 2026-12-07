@@ -97,7 +97,7 @@ jstk infer config.json > config.schema.json
 jstk infer config.json --to draft-07 > config.schema.json
 ```
 
-### `sample <schema-file>`
+### `sample <schema-file> [--invalid]`
 
 Generate a valid sample instance from a schema, resolving same-document `$ref`s.
 If the schema is unsatisfiable, it reports the failing keyword(s) and exits with
@@ -105,6 +105,17 @@ the data-error code rather than emitting an invalid document.
 
 ```sh
 jstk sample config.schema.json
+```
+
+With `--invalid` it prints a schema test suite instead. Each `invalid` case
+breaks exactly one constraint, is named after the keyword and its schema
+location, and has its `errors` pre-filled. The constraints that cannot be broken
+in isolation are listed on stderr. The suite's `schema` names the schema file
+beside it:
+
+```sh
+jstk sample config.schema.json --invalid > config.schema.test.json
+jstk test config.schema.test.json
 ```
 
 ### `types <schema-file> [--lang <id>]`

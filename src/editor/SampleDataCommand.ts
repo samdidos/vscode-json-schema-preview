@@ -1,7 +1,9 @@
 // F16 — generate valid sample instances from a schema, in JSON, YAML, JSONL or
-// a JSON array, each gated by the validator before it is shown.
+// a JSON array, each gated by the validator before it is shown — or invalid
+// cases, each breaking one constraint, as a schema test suite (F16-FR-14..16).
 import * as vscode from 'vscode';
 import * as fs from 'fs';
+import * as path from 'path';
 import { isJsonSchemaFile } from './schemaDocuments';
 import { languageForSchemaSource } from '../core/languages';
 import { computeTargetId } from '../core/refTargets';
@@ -69,6 +71,7 @@ export function registerGenerateSampleData(schemaCache: SchemaCache): vscode.Dis
         { label: 'YAML', id: 'yaml' as const },
         { label: 'JSONL (many instances)', id: 'jsonl' as const },
         { label: 'JSON array (many instances)', id: 'array' as const },
+        { label: 'Invalid cases (schema test suite)', id: 'invalid' as const, description: 'each breaks exactly one constraint' },
       ],
       { title: 'Sample data format', placeHolder: 'Choose the output format' },
     );
@@ -113,7 +116,28 @@ export function registerGenerateSampleData(schemaCache: SchemaCache): vscode.Dis
 
     let content: string;
     let language: string;
-    if (count > 1) {
+    if (format.id === 'invalid') {
+      const { generateNegatives, negativeSuite } = await import('../core/negativeSamples');
+      const negative = generateNegatives(root, { resolveRef });
+      if (!negative.ok) {
+        vscode.window.showErrorMessage(`Could not generate invalid samples: ${negative.errors.slice(0, 5).join('; ')}`);
+        return;
+      }
+      if (!negative.cases.length) {
+        vscode.window.showWarningMessage('No constraint of this schema can be broken in isolation, so no invalid case was generated.');
+        return;
+      }
+      if (negative.skipped.length) {
+        const shown = negative.skipped.slice(0, 3).map(k => `${k.keyword} at ${k.schemaPath}`).join(', ');
+        vscode.window.showInformationMessage(
+          `Skipped ${negative.skipped.length} constraint(s) that cannot be broken in isolation: ${shown}${negative.skipped.length > 3 ? ', …' : ''}.`,
+        );
+      }
+      // The suite's `schema` resolves against the suite file: save it beside the schema.
+      const schemaRef = SchemaAuthManager.isRemoteUrl(baseRef) ? baseRef : `./${path.basename(baseRef)}`;
+      content = JSON.stringify(negativeSuite(schemaRef, negative.cases), null, 2);
+      language = 'json';
+    } else if (count > 1) {
       const { generateMany, renderJsonl } = await import('../core/sampleDataGenerator');
       const bulk = generateMany(root, count, { resolveRef });
       if (!bulk.instances.length) {

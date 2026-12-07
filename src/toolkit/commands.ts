@@ -24,6 +24,7 @@ import { bundleSchema, dereferenceSchema, type DocResolver, type ResolvedDoc } f
 import { createRefResolver, isRemoteUrl } from '../core/refTargets';
 import { migrateSchema, META_SCHEMA, type TargetDraft } from '../core/draftMigration';
 import { generateAndValidate } from '../core/sampleDataGenerator';
+import { generateNegatives, negativeSuite } from '../core/negativeSamples';
 import { computeCoverage, renderCoverageReport } from '../core/schemaCoverage';
 import { generateCode, type TargetLanguage } from '../core/typeGenerator';
 import { buildRefGraph, detectCycle, summarizeGraph, renderAdjacencyList, layoutGraph, renderGraphSvg } from '../core/refGraph';
@@ -362,6 +363,28 @@ function checkSchemaQuality(io: ToolkitIO, schemaFile: string, name: string): Fi
   return { item: { file: schemaFile, findings }, code, text: report, payload };
 }
 
+/**
+ * F16-FR-14..16 — `sample --invalid`: negative cases as an F29 suite on stdout
+ * (its `schema` names the schema file beside it), the constraints that could
+ * not be broken in isolation on stderr.
+ */
+function sampleInvalid(request: SampleRequest, schema: unknown, resolveRef: (ref: string) => unknown): CommandResult {
+  const name = path.basename(request.schemaFile);
+  const result = generateNegatives(schema, { resolveRef });
+  if (!result.ok) {
+    return err(`Cannot generate invalid samples for ${name}:\n${result.errors.map((e) => `  ${e}`).join('\n')}\n`, EXIT.data);
+  }
+  const suite = negativeSuite(`./${name}`, result.cases);
+  if (request.json) { return jsonOut({ suite, cases: result.cases, skipped: result.skipped }, EXIT.ok); }
+  const skipped = result.skipped.length
+    ? `Skipped ${result.skipped.length} constraint(s) that cannot be broken in isolation:\n${result.skipped.map((k) => `  ${k.keyword} at ${k.schemaPath}: ${k.reason}`).join('\n')}\n`
+    : '';
+  if (!result.cases.length) {
+    return err(`No constraint of ${name} can be broken in isolation.\n${skipped}`, EXIT.data);
+  }
+  return out(`${JSON.stringify(suite, null, 2)}\n`, EXIT.ok, skipped);
+}
+
 // ── diff (F27-FR-06) ─────────────────────────────────────────────────────────
 
 export interface DiffRequest extends Formatted {
@@ -514,6 +537,8 @@ export function infer(request: InferRequest, io: ToolkitIO): CommandResult {
 
 export interface SampleRequest extends Output {
   schemaFile: string;
+  /** Emit invalid (negative) cases as an F29 suite instead of one valid sample (F16-FR-14). */
+  invalid?: boolean;
 }
 
 export function sample(request: SampleRequest, io: ToolkitIO): CommandResult {
@@ -527,6 +552,7 @@ export function sample(request: SampleRequest, io: ToolkitIO): CommandResult {
     if (uri !== '') { return undefined; } // external refs are out of scope for sample
     return resolvePointer(loaded.schema, parseJsonPointer(fragment));
   };
+  if (request.invalid) { return sampleInvalid(request, loaded.schema, resolveRef); }
   const result = generateAndValidate(loaded.schema, { resolveRef });
   if (!result.ok) {
     return err(`Cannot generate a valid sample for ${path.basename(schemaFile)}:\n${result.errors.map((e) => `  ${e}`).join('\n')}\n`, EXIT.data);
