@@ -85,7 +85,7 @@ suite('[F03-FR-24] dialects — telling drafts, known dialects and meta-schemas 
       return target === 'https://example.com/meta/vocab' ? vocab : target === META_URI ? meta : undefined;
     });
     assert.deepStrictEqual([...keywords].sort(), ['precision', 'unit']);
-    assert.ok(!resolved.includes(DRAFT_2020), 'standard meta-schemas are never resolved');
+    assert.strictEqual(resolved.filter(target => target === DRAFT_2020).length, 0, 'standard meta-schemas are never resolved');
     assert.deepStrictEqual([...declaredKeywords(META_URI, { properties: { a: {} }, $id: '::bad' })], ['a']);
     assert.ok(declaredKeywords('https://spec.openapis.org/oas/3.1/dialect/base', undefined).has('xml'));
   });

@@ -56,15 +56,21 @@ export function readMetaSchema(ref: string, docPath: string): unknown {
     return doc;
   }
   if (isUrl(where)) { return undefined; }
+  // One descriptor for the check and the read, so what is read is the file
+  // whose modification time was checked (no stat-then-open race).
+  let fd: number | undefined;
   try {
-    const { mtimeMs } = fs.statSync(where);
+    fd = fs.openSync(where, 'r');
+    const { mtimeMs } = fs.fstatSync(fd);
     const hit = localMemo.get(where);
     if (hit && hit.mtimeMs === mtimeMs) { return hit.doc; }
-    const doc = parseSchemaText(fs.readFileSync(where, 'utf-8'), languageForSchemaSource(where));
+    const doc = parseSchemaText(fs.readFileSync(fd, 'utf-8'), languageForSchemaSource(where));
     localMemo.set(where, { mtimeMs, doc });
     return doc;
   } catch {
     return undefined;
+  } finally {
+    if (fd !== undefined) { fs.closeSync(fd); }
   }
 }
 
