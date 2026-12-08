@@ -57,6 +57,17 @@ them to a backward-compatibility verdict and adopt CI-friendly exit codes; add
 jstk diff api.v1.json api.v2.json --check --strict
 ```
 
+External `$ref`s are compared by their text by default, so a change inside a
+referenced file goes unnoticed. Add `--deep` to resolve each side's references
+first, beside its own file and over HTTP, as `bundle` does. A change inside
+`address.schema.json` is then classified like any other and names the file it
+came from. A reference that can't be resolved on either side is reported as an
+unclassified change, so `--check --strict` fails on it.
+
+```sh
+jstk diff v1/person.schema.json v2/person.schema.json --check --deep
+```
+
 ### `bundle <schema-file>`
 
 Resolve external `$ref`s — from the filesystem or over HTTP — into one

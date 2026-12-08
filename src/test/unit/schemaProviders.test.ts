@@ -249,26 +249,49 @@ suite('[F30-FR-14] registerSchemaRefactorings — providers and diagnostics', ()
 suite('[F26-FR-07] countBreaking — the lens value', () => {
   const base = JSON.stringify({ type: 'object', properties: { a: { type: 'string' } } });
 
-  test('counts breaking changes against the baseline', () => {
+  test('counts breaking changes against the baseline', async () => {
     const next = JSON.stringify({ type: 'object', required: ['a'], properties: { a: { type: 'string' } } });
-    assert.strictEqual(countBreaking(base, next, '/w/a.schema.json'), 1);
+    assert.strictEqual(await countBreaking(base, next, '/w/a.schema.json'), 1);
   });
 
-  test('reports zero for a compatible change', () => {
+  test('reports zero for a compatible change', async () => {
     const next = JSON.stringify({
       type: 'object',
       properties: { a: { type: 'string' }, b: { type: 'number' } },
     });
-    assert.strictEqual(countBreaking(base, next, '/w/a.schema.json'), 0);
+    assert.strictEqual(await countBreaking(base, next, '/w/a.schema.json'), 0);
   });
 
-  test('reports nothing when the schema is unchanged', () => {
-    assert.strictEqual(countBreaking(base, base, '/w/a.schema.json'), undefined);
+  test('reports nothing when the schema is unchanged', async () => {
+    assert.strictEqual(await countBreaking(base, base, '/w/a.schema.json'), undefined);
   });
 
-  test('reports nothing when either side does not parse', () => {
-    assert.strictEqual(countBreaking('not json', base, '/w/a.schema.json'), undefined);
-    assert.strictEqual(countBreaking(base, 'not json', '/w/a.schema.json'), undefined);
+  test('reports nothing when either side does not parse', async () => {
+    assert.strictEqual(await countBreaking('not json', base, '/w/a.schema.json'), undefined);
+    assert.strictEqual(await countBreaking(base, 'not json', '/w/a.schema.json'), undefined);
+  });
+
+  test('[F15-FR-14] in deep mode, reads references at HEAD for the baseline and on disk for the current text', async () => {
+    const fsMod = require('fs');
+    const os = require('os');
+    const pathMod = require('path');
+    const dir = fsMod.mkdtempSync(pathMod.join(os.tmpdir(), 'lens-deep-'));
+    try {
+      const root = pathMod.join(dir, 'a.schema.json');
+      fsMod.writeFileSync(pathMod.join(dir, 'addr.json'), JSON.stringify({ type: 'object', required: ['street'] }));
+      const person = JSON.stringify({ type: 'object', properties: { addr: { $ref: './addr.json' }, x: { $ref: 'https://e.com/x.json' } } });
+      const repo = { show: async (_ref: string, p: string) => {
+        if (p === pathMod.join(dir, 'addr.json')) { return JSON.stringify({ type: 'object' }); }
+        throw new Error('not at HEAD');
+      } };
+      const remote = async () => { throw new Error('not cached locally'); };
+      assert.strictEqual(await countBreaking(person, person, root), undefined, 'shallow: nothing changed');
+      assert.strictEqual(await countBreaking(person, person, root, { repo, remote }), 1);
+      const broken = { repo, remote: async () => { throw new Error('x'); } };
+      assert.strictEqual(await countBreaking(person, person, '/nowhere/a.schema.json', broken), 0, 'unresolvable refs are unclassified, not breaking');
+    } finally {
+      fsMod.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

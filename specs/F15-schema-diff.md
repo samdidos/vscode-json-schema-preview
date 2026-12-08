@@ -141,6 +141,16 @@ leaving the editor.
 
 ## History
 
+- **2026-12-08** — F15-FR-14: a referenced file keyed differently on each side
+  (the bundler suffixes a clashing name in the order it meets refs) is paired
+  by its origin, not reported as one document removed and another added.
+- **2026-12-07** — F15-FR-14/15 implemented (#249): `jsonschema.diff.deep`,
+  `jstk diff --deep` and the `jsonschema_diff` tool's `deep` flag bundle each
+  side's external references (F14) before the comparison. A Git HEAD baseline
+  reads its references at HEAD, and the CodeLens reads remote ones from the
+  cache only. Entries inside an embedded document name it; an unresolvable
+  reference stays as written and is reported once per side as unclassified.
+
 - **2026-12-05** — Added F15-FR-14/15 (planned, #249): an opt-in deep diff
   that resolves external `$ref` targets before comparing, so a breaking change
   inside a referenced file is no longer invisible.

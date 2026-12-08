@@ -211,7 +211,7 @@ export function activate(context: vscode.ExtensionContext) {
   new SchemaLintManager().register(context);
 
   // ── Schema diff (F15) ──────────────────────────────────────────────────────
-  registerSchemaDiff(context, authManager);
+  registerSchemaDiff(context, authManager, schemaCache);
 
   // ── Workspace validation report (F20) ──────────────────────────────────────
   registerWorkspaceValidation(context, authManager, schemaCache);
@@ -232,7 +232,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerSchemaTests(context);
 
   // ── Passive backward-compatibility lens (F26-FR-07) ─────────────────────────
-  registerCompatCodeLens(context);
+  registerCompatCodeLens(context, schemaCache);
 
   // ── Agent tools: the deterministic engines, callable by a model (F33) ───────
   registerLanguageModelTools(context);

@@ -290,7 +290,7 @@ npm run schema:compat -- path/to/old.schema.json path/to/new.schema.json
 # changes the classifier can't prove safe (exit 2), or --json for machine output.
 ```
 
-A typical PR check diffs the proposed schema against its base-branch version and fails the job on a non-zero exit. Comparison is in-process and reads only the two files you pass it — nothing is fetched (bundle first with **Bundle / Dereference** for a cross-`$ref` compare).
+A typical PR check diffs the proposed schema against its base-branch version and fails the job on a non-zero exit. Comparison is in-process and reads only the two files you pass it — nothing is fetched. Add `--deep` (or set `jsonschema.diff.deep` for the command and the CodeLens) to resolve each side's external `$ref`s first, so a change inside a referenced file is classified too.
 <!-- spec:F26 end -->
 
 ---

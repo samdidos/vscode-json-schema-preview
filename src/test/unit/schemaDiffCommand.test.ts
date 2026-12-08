@@ -141,3 +141,92 @@ suite('[F15-FR-09] diffSchema — report', () => {
     assert.match(content, /`\/required`/);
   });
 });
+
+suite('[F15-FR-14][F15-FR-15] diffSchema — deep mode', () => {
+  const PERSON = JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties: { a: { $ref: './addr.json' }, r: { $ref: 'https://e.com/r.json' } } });
+
+  function registerDeep(fetchText: (url: string) => Promise<string>, cached?: string) {
+    const context = { subscriptions: [] as any[] };
+    registerSchemaDiff(context, fakeAuth(fetchText), { readCached: () => cached } as any);
+    return vscode.commands.registerCommand.args.find((a: any[]) => a[0] === 'jsonschema.diffSchema')![1];
+  }
+
+  test('against Git HEAD, a referenced file is read at HEAD, so editing it is a breaking change', async () => {
+    vscode.setConfig('jsonschema.diff', 'deep', true);
+    fs.writeFileSync(path.join(dir, 'addr.json'), JSON.stringify({ type: 'object', required: ['street'] }));
+    const shown: string[] = [];
+    vscode.extensions.getExtension.callsFake(() => ({
+      isActive: true,
+      exports: { getAPI: () => ({ getRepository: () => ({ show: async (_ref: string, p: string) => {
+        shown.push(p);
+        if (p === path.join(dir, 's.json')) { return PERSON; }
+        if (p === path.join(dir, 'addr.json')) { return JSON.stringify({ type: 'object' }); }
+        throw new Error('not at HEAD');
+      } }) }) },
+    }));
+    const handler = registerDeep(async () => '{"type":"string"}');
+    activate(path.join(dir, 's.json'), PERSON);
+    vscode.window.showQuickPick.callsFake(async (items: any[]) => items.find((i: any) => i.id === 'head'));
+    vscode.window.showInformationMessage.resolves(undefined);
+    await handler();
+    assert.ok(shown.includes(path.join(dir, 'addr.json')), 'the reference was read at HEAD');
+    assert.ok(vscode.window.showInformationMessage.calledWithMatch(/1 breaking/));
+  });
+
+  test('against a workspace file, its references resolve beside it; the cache serves remote ones', async () => {
+    vscode.setConfig('jsonschema.diff', 'deep', true);
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), 'jspreview-diff-old-'));
+    try {
+      fs.writeFileSync(path.join(other, 'old.json'), PERSON);
+      fs.writeFileSync(path.join(other, 'addr.json'), JSON.stringify({ type: 'object' }));
+      fs.writeFileSync(path.join(dir, 'addr.json'), JSON.stringify({ type: 'object' }));
+      stubGit(undefined);
+      let fetched = 0;
+      const handler = registerDeep(async () => { fetched++; return '{}'; }, '{"type":"string"}');
+      activate(path.join(dir, 's.json'), PERSON);
+      vscode.window.showQuickPick.callsFake(async (items: any[]) => items.find((i: any) => i.id === 'file'));
+      vscode.window.showOpenDialog.resolves([{ fsPath: path.join(other, 'old.json') }]);
+      await handler();
+      assert.strictEqual(fetched, 0, 'cached remote references are not fetched');
+      assert.ok(vscode.window.showInformationMessage.calledWithMatch(/No structural changes/));
+    } finally {
+      fs.rmSync(other, { recursive: true, force: true });
+    }
+  });
+
+  test('an unresolvable reference is unclassified, and a remote baseline resolves relative to its URL', async () => {
+    vscode.setConfig('jsonschema.diff', 'deep', true);
+    stubGit(undefined);
+    const asked: string[] = [];
+    const handler = registerDeep(async (url: string) => {
+      asked.push(url);
+      if (url === 'https://e.com/base/s.json') { return PERSON; }
+      throw new Error('404');
+    });
+    activate(path.join(dir, 's.json'), PERSON);
+    vscode.window.showQuickPick.callsFake(async (items: any[]) => items.find((i: any) => i.id === 'url'));
+    vscode.window.showInputBox.resolves('https://e.com/base/s.json');
+    vscode.window.showInformationMessage.resolves(undefined);
+    await handler();
+    assert.ok(asked.includes('https://e.com/base/addr.json'), asked.join(', '));
+    assert.ok(vscode.window.showInformationMessage.calledWithMatch(/unclassified/));
+  });
+
+  test('a bundler abort is reported as an error, not a report', async () => {
+    vscode.setConfig('jsonschema.diff', 'deep', true);
+    stubGit(undefined);
+    const properties: Record<string, unknown> = {};
+    for (let i = 0; i < 101; i++) {
+      properties[`p${i}`] = { $ref: `./f${i}.json` };
+      fs.writeFileSync(path.join(dir, `f${i}.json`), '{}');
+    }
+    const big = JSON.stringify({ $schema: 'http://json-schema.org/draft-07/schema#', properties });
+    fs.writeFileSync(path.join(dir, 'old.json'), big);
+    const handler = registerDeep(async () => '{}');
+    activate(path.join(dir, 's.json'), big);
+    vscode.window.showQuickPick.callsFake(async (items: any[]) => items.find((i: any) => i.id === 'file'));
+    vscode.window.showOpenDialog.resolves([{ fsPath: path.join(dir, 'old.json') }]);
+    await handler();
+    assert.ok(vscode.window.showErrorMessage.calledWithMatch(/Cannot resolve the schemas' references/));
+  });
+});

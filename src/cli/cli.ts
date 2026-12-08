@@ -31,6 +31,7 @@ const USAGE = [
   '  lint <schema-file...>                     Report schema-quality findings for files or globs',
   '  diff <old-schema> <new-schema>            Show changes between two schemas',
   '      [--check] [--strict]                  …and gate on backward-compatibility',
+  '      [--deep]                              …comparing what external $refs point at',
   '  bundle <schema-file> [--dereference]      Produce one self-contained schema',
   '  migrate <schema-file> --to <draft>        Convert to 2020-12 | 2019-09 | draft-07',
   '  infer <data-file> [--to <draft>] [--plain] Infer a schema from data (default 2020-12)',
@@ -156,7 +157,7 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
     },
   },
   diff: {
-    options: ['check', 'strict', 'format'],
+    options: ['check', 'strict', 'format', 'deep'],
     run: (args, io) => {
       const format = reportFormat(args, 'diff');
       if (typeof format !== 'string') { return format; }
@@ -166,7 +167,7 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
       if (!check && format !== 'text' && format !== 'json') {
         return usageError(`diff --format ${format} requires --check: only a compatibility check has findings.`);
       }
-      return toolkit.diff({ oldFile, newFile, check, strict: args.flags.has('strict'), format }, io);
+      return toolkit.diff({ oldFile, newFile, check, strict: args.flags.has('strict'), deep: args.flags.has('deep'), format }, io);
     },
   },
   bundle: {

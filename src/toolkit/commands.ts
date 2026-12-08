@@ -18,7 +18,8 @@ import {
 import { parseSchemaText, parseRef, parseJsonPointer, resolvePointer } from '../core/schemaPointer';
 import { languageForSchemaSource } from '../core/languages';
 import { lintSchema } from '../core/schemaLinter';
-import { diffSchemas, summarise, renderReport } from '../core/schemaDiff';
+import { diffSchemas, summarise, renderReport, type DiffEntry } from '../core/schemaDiff';
+import { deepDiffSchemas } from '../core/deepDiff';
 import { compatibilityVerdict, verdictExitCode, renderCompatReport } from '../core/schemaCompat';
 import { bundleSchema, dereferenceSchema, type DocResolver, type ResolvedDoc } from '../core/schemaBundler';
 import { createRefResolver, isRemoteUrl } from '../core/refTargets';
@@ -396,16 +397,32 @@ export interface DiffRequest extends Formatted {
   check?: boolean;
   /** With `check`: also block on changes that cannot be proven safe. */
   strict?: boolean;
+  /** Resolve each side's external `$ref`s before comparing (F15-FR-14). */
+  deep?: boolean;
 }
 
-export function diff(request: DiffRequest, io: ToolkitIO): CommandResult {
+export function diff(request: DiffRequest, io: ToolkitIO): CommandResult | Promise<CommandResult> {
   const { oldFile, newFile } = request;
   const oldLoaded = loadSchema(io, oldFile);
   if ('fail' in oldLoaded) { return oldLoaded.fail; }
   const newLoaded = loadSchema(io, newFile);
   if ('fail' in newLoaded) { return newLoaded.fail; }
 
-  const entries = diffSchemas(oldLoaded.schema, newLoaded.schema);
+  if (!request.deep) { return renderDiff(request, diffSchemas(oldLoaded.schema, newLoaded.schema)); }
+  // F15-FR-14 / F26-FR-13 — each side's references resolve beside its own
+  // file, through the same resolver bundling uses (F14), before the pure
+  // comparison runs.
+  const side = (file: string, schema: unknown) => {
+    const rootId = path.resolve(io.cwd, file);
+    return { schema, rootId, resolve: makeResolver(io, rootId) };
+  };
+  return deepDiffSchemas(side(oldFile, oldLoaded.schema), side(newFile, newLoaded.schema))
+    .then((entries) => renderDiff(request, entries))
+    .catch((e: unknown) => err(`Cannot resolve the schemas' references: ${(e as Error).message}\n`, EXIT.data));
+}
+
+function renderDiff(request: DiffRequest, entries: DiffEntry[]): CommandResult {
+  const { oldFile, newFile } = request;
   const header = `${path.basename(newFile)} vs ${path.basename(oldFile)}`;
   const strict = request.strict === true;
 

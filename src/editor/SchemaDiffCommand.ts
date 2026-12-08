@@ -11,12 +11,18 @@ import { getAiEnabled } from './settings';
 import { parseSchemaText } from '../core/schemaPointer';
 import { isJsonSchemaFile } from './schemaDocuments';
 import { SchemaAuthManager, AuthRequiredError } from './SchemaAuthManager';
-import { getRemoteFetchTimeoutMs } from './settings';
+import { getDiffDeep, getRemoteFetchTimeoutMs } from './settings';
+import type { SchemaCache } from './SchemaCache';
+import { deepDiffSchemas } from '../core/deepDiff';
+import type { DiffEntry } from '../core/schemaDiff';
+import { gitRepository, readAtHead, readFromDisk, sideResolver, type GitRepository, type RemoteText } from './deepDiffSides';
 
 const SCHEME = 'jsonschema-diff';
 
 /** Register the read-only report content provider and the diff command. */
-export function registerSchemaDiff(context: vscode.ExtensionContext, auth: SchemaAuthManager): void {
+export function registerSchemaDiff(context: vscode.ExtensionContext, auth: SchemaAuthManager, cache: SchemaCache): void {
+  // Remote references prefer the cache, then fetch with stored credentials (F14-FR-04).
+  const remote: RemoteText = async (url) => cache.readCached(url) ?? auth.fetchText(url, getRemoteFetchTimeoutMs());
   const reports = new Map<string, string>();
   let seq = 0;
 
@@ -45,7 +51,22 @@ export function registerSchemaDiff(context: vscode.ExtensionContext, auth: Schem
         return;
       }
 
-      const entries = diffSchemas(oldSchema, newSchema);
+      let entries: DiffEntry[];
+      if (getDiffDeep()) {
+        // F15-FR-14 — each side's external references resolve where that side
+        // lives: the current schema beside it on disk, the baseline at its source.
+        try {
+          entries = await deepDiffSchemas(
+            { schema: oldSchema, rootId: baseline.rootId, resolve: sideResolver(baseline.rootId, baseline.readLocal, remote) },
+            { schema: newSchema, rootId: doc.uri.fsPath, resolve: sideResolver(doc.uri.fsPath, readFromDisk, remote) },
+          );
+        } catch (e) {
+          vscode.window.showErrorMessage(`Cannot resolve the schemas' references: ${(e as Error).message}`);
+          return;
+        }
+      } else {
+        entries = diffSchemas(oldSchema, newSchema);
+      }
       if (entries.length === 0) {
         vscode.window.showInformationMessage(`No structural changes between ${baseline.label} and the current schema.`);
         return;
@@ -79,10 +100,18 @@ export function registerSchemaDiff(context: vscode.ExtensionContext, auth: Schem
   );
 }
 
-interface Baseline { text: string; label: string; }
+interface Baseline {
+  text: string;
+  label: string;
+  /** The baseline's own id, which its relative references resolve against (F15-FR-14). */
+  rootId: string;
+  /** How the baseline's local references are read: at Git HEAD, or from disk. */
+  readLocal: (absPath: string) => Promise<string>;
+}
 
 async function pickBaseline(doc: vscode.TextDocument, auth: SchemaAuthManager): Promise<Baseline | undefined> {
-  const headText = await gitHeadContent(doc);
+  const repo = await gitRepository(doc.uri);
+  const headText = repo ? await gitHeadContent(repo, doc) : undefined;
 
   type Item = vscode.QuickPickItem & { id: 'head' | 'file' | 'url' };
   const items: Item[] = [];
@@ -98,7 +127,7 @@ async function pickBaseline(doc: vscode.TextDocument, auth: SchemaAuthManager): 
   if (!pick) { return undefined; }
 
   if (pick.id === 'head') {
-    return { text: headText!, label: 'Git HEAD' };
+    return { text: headText!, label: 'Git HEAD', rootId: doc.uri.fsPath, readLocal: readAtHead(repo!) };
   }
   if (pick.id === 'file') {
     const uris = await vscode.window.showOpenDialog({
@@ -108,7 +137,10 @@ async function pickBaseline(doc: vscode.TextDocument, auth: SchemaAuthManager): 
     });
     if (!uris?.length) { return undefined; }
     try {
-      return { text: fs.readFileSync(uris[0].fsPath, 'utf-8'), label: path.basename(uris[0].fsPath) };
+      return {
+        text: fs.readFileSync(uris[0].fsPath, 'utf-8'), label: path.basename(uris[0].fsPath),
+        rootId: uris[0].fsPath, readLocal: readFromDisk,
+      };
     } catch (e) {
       vscode.window.showErrorMessage(`Cannot read baseline: ${(e as Error).message}`);
       return undefined;
@@ -123,7 +155,7 @@ async function pickBaseline(doc: vscode.TextDocument, auth: SchemaAuthManager): 
   if (!url) { return undefined; }
   try {
     const text = await auth.fetchText(url.trim(), getRemoteFetchTimeoutMs());
-    return { text, label: SchemaAuthManager.hostOf(url) };
+    return { text, label: SchemaAuthManager.hostOf(url), rootId: url.trim(), readLocal: readFromDisk };
   } catch (e) {
     if (e instanceof AuthRequiredError) {
       await SchemaAuthManager.offerConfigureAuth('Baseline at', e.url);
@@ -138,14 +170,8 @@ async function pickBaseline(doc: vscode.TextDocument, auth: SchemaAuthManager): 
  * The file's content at Git HEAD via the built-in git extension API (F15-FR-03),
  * or undefined when git or a committed version is unavailable (option hidden).
  */
-async function gitHeadContent(doc: vscode.TextDocument): Promise<string | undefined> {
+async function gitHeadContent(repo: GitRepository, doc: vscode.TextDocument): Promise<string | undefined> {
   try {
-    const gitExt = vscode.extensions.getExtension('vscode.git');
-    if (!gitExt) { return undefined; }
-    if (!gitExt.isActive) { await gitExt.activate(); }
-    const api = gitExt.exports?.getAPI?.(1);
-    const repo = api?.getRepository?.(doc.uri);
-    if (!repo) { return undefined; }
     return await repo.show('HEAD', doc.uri.fsPath);
   } catch {
     return undefined;

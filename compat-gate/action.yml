@@ -33,6 +33,13 @@ inputs:
     description: Also fail when a change cannot be classified as safe ("compatibility unknown").
     required: false
     default: 'false'
+  deep:
+    description: >-
+      Resolve external $refs on both sides before comparing, so a change inside
+      a referenced file is classified too. The base side reads its references
+      as they were at the base commit.
+    required: false
+    default: 'false'
   working-directory:
     description: >-
       Directory of the checked-out repository, for a checkout into a
@@ -91,5 +98,6 @@ runs:
         GATE_PUSH_BEFORE: ${{ github.event.before }}
         GATE_SCHEMAS: ${{ inputs.schemas }}
         GATE_STRICT: ${{ inputs.strict }}
+        GATE_DEEP: ${{ inputs.deep }}
         GATE_CLI: ${{ github.action_path }}/../cli/dist/cli.js
       run: node "${{ github.action_path }}/gate.mjs"
