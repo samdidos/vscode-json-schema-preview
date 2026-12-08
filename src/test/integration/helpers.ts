@@ -81,6 +81,22 @@ export function readJsonFile(fsPath: string): any {
 }
 
 /**
+ * Reads a JSON file VS Code writes on its own schedule (a settings.json after
+ * `config.update()`), polling until `ready` holds or `timeoutMs` passes, and
+ * returns the last read either way so the caller's assertion reports it. A
+ * single read right after the command can land before the write.
+ */
+export async function readJsonFileWhen(fsPath: string, ready: (json: any) => boolean, timeoutMs = 5000): Promise<any> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    let json: any;
+    try { json = readJsonFile(fsPath); } catch { json = undefined; } // mid-write: try again
+    if ((json !== undefined && ready(json)) || Date.now() >= deadline) { return json ?? readJsonFile(fsPath); }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+}
+
+/**
  * Writes `content` to `fsPath`, retrying on Windows's transient EBUSY/EPERM
  * ("resource busy or locked") — seen in CI when a settings.json this same test
  * just had VS Code write/read is rewritten immediately in a setup/teardown

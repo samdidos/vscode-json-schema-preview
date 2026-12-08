@@ -121,7 +121,11 @@ suite('[F16-FR-10][S20-SR-09] generateMany() — bulk generation', () => {
     assert.ok(values.every(v => v % 5 === 0), `expected multiples of 5, got ${values.join(',')}`);
   });
 
-  test('never throws for arbitrary schemas', () => {
+  // `function`, not an arrow: mocha's `this.timeout()` needs its own `this`.
+  // 150 random schemas take ~1.3s alone; under the concurrent verify gate the
+  // default 2s limit was missed now and then, failing an unrelated commit.
+  test('never throws for arbitrary schemas', function () {
+    this.timeout(10_000);
     fc.assert(
       fc.property(fc.jsonValue(), schema => {
         generateMany(schema, 3);
