@@ -161,6 +161,20 @@ The wand appears for any data file, regardless of whether it already has a schem
 
 The inverse of inference: generates a valid example instance from the active JSON Schema, honouring `const`/`examples`/`default`/`enum` and common format/constraint keywords where present. Choose JSON or YAML output; the result opens in a new editor tab beside the schema. Useful for seeding fixtures or trying out a schema you just bound.
 
+Pick **Invalid cases (schema test suite)** to get the opposite: documents that
+should be *rejected*. Each one breaks exactly one constraint of an otherwise
+valid sample: a missing required property, a wrong type, an out-of-range
+number, a string that is too long or does not match its `pattern`, an extra
+property where `additionalProperties` is `false`, and so on. Each case is named
+after the keyword it breaks and where that keyword sits in the schema, e.g.
+`minimum at #/properties/age/minimum`. A case is kept only when the validator
+rejects it **for that keyword alone**. Constraints that cannot be broken in
+isolation are listed and skipped: a keyword under `allOf`/`anyOf`/`oneOf`/`if`,
+`contains`, `not`, or a `format`. The result is a
+[schema test suite](#json-schema-run-schema-tests) whose `invalid` cases already
+carry their expected `errors`. Save it as `<name>.schema.test.json` next to the
+schema and it runs as-is.
+
 ![Generating a valid sample instance from a schema](/demo-sample-data.gif)
 
 | Toolbar | Command Palette |

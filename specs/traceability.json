@@ -2295,30 +2295,45 @@
       "release": "0.25.0"
     },
     "F16-FR-14": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/negativeSamples.ts",
+        "src/editor/SampleDataCommand.ts",
+        "src/toolkit/commands.ts",
+        "src/cli/cli.ts",
+        "src/toolkit/agentTools.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         244
       ],
       "release": "0.26.0"
     },
     "F16-FR-15": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/negativeSamples.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         244
       ],
       "release": "0.26.0"
     },
     "F16-FR-16": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/negativeSamples.ts",
+        "src/editor/SampleDataCommand.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         244
       ],

@@ -189,15 +189,19 @@ export const AGENT_TOOLS: ToolDescriptor[] = [
     name: 'jsonschema_sample',
     fileArgs: ['schemaFile'],
     description:
-      'Generate a valid example instance from a JSON Schema. The output is validated against the schema before being returned.',
+      'Generate a valid example instance from a JSON Schema, or with invalid: true a test suite of invalid instances that each break exactly one constraint. Every output is checked by the validator before being returned.',
     inputSchema: {
       type: 'object',
-      properties: { schemaFile: file('Path to the JSON Schema.') },
+      properties: {
+        schemaFile: file('Path to the JSON Schema.'),
+        invalid: { type: 'boolean', description: 'Generate invalid (negative) cases instead of one valid sample.' },
+      },
       required: ['schemaFile'],
       additionalProperties: false,
     },
     run: (input, io) => toolkit.sample({
       schemaFile: required(str(input, 'schemaFile'), 'schemaFile', 'jsonschema_sample'),
+      invalid: flag(input, 'invalid'),
     }, io),
   },
   {
