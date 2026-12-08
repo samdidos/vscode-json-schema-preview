@@ -2324,6 +2324,26 @@
       ],
       "release": "0.26.0"
     },
+    "F16-FR-17": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-07",
+      "issues": [
+        353
+      ],
+      "release": "0.27.0"
+    },
+    "F16-FR-18": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-07",
+      "issues": [
+        344
+      ],
+      "release": "0.27.0"
+    },
     "F16-NFR-01": {
       "status": "implemented",
       "impl": [
@@ -2509,7 +2529,7 @@
       "issues": [
         242
       ],
-      "release": "later"
+      "release": "0.27.0"
     },
     "F17-FR-22": {
       "status": "planned",
@@ -2631,7 +2651,7 @@
       "issues": [
         248
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F18-FR-13": {
       "status": "planned",
@@ -2641,7 +2661,7 @@
       "issues": [
         248
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F18-NFR-01": {
       "status": "implemented",
@@ -3105,7 +3125,7 @@
       "issues": [
         324
       ],
-      "release": "later"
+      "release": "0.27.0"
     },
     "F22-FR-16": {
       "status": "planned",
@@ -3115,7 +3135,7 @@
       "issues": [
         324
       ],
-      "release": "later"
+      "release": "0.27.0"
     },
     "F22-NFR-01": {
       "status": "implemented",
@@ -3218,7 +3238,7 @@
       "issues": [
         243
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F23-FR-12": {
       "status": "planned",
@@ -3228,7 +3248,7 @@
       "issues": [
         243
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F23-FR-13": {
       "status": "planned",
@@ -3238,7 +3258,7 @@
       "issues": [
         243
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F23-NFR-01": {
       "status": "implemented",
@@ -3375,7 +3395,7 @@
       "issues": [
         328
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F24-FR-17": {
       "status": "planned",
@@ -3385,7 +3405,7 @@
       "issues": [
         328
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F24-FR-18": {
       "status": "planned",
@@ -3395,7 +3415,7 @@
       "issues": [
         247
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F24-FR-19": {
       "status": "planned",
@@ -3405,7 +3425,7 @@
       "issues": [
         247
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F24-FR-20": {
       "status": "planned",
@@ -3415,7 +3435,7 @@
       "issues": [
         247
       ],
-      "release": "later"
+      "release": "0.28.0"
     },
     "F24-NFR-01": {
       "status": "implemented",
@@ -3863,7 +3883,17 @@
       "issues": [
         328
       ],
-      "release": "later"
+      "release": "0.28.0"
+    },
+    "F27-FR-25": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-07",
+      "issues": [
+        342
+      ],
+      "release": "0.28.0"
     },
     "F27-NFR-01": {
       "status": "implemented",
@@ -4244,7 +4274,7 @@
       "issues": [
         242
       ],
-      "release": "later"
+      "release": "0.27.0"
     },
     "F29-NFR-01": {
       "status": "implemented",
@@ -4430,7 +4460,7 @@
       "issues": [
         242
       ],
-      "release": "later"
+      "release": "0.27.0"
     },
     "F30-NFR-01": {
       "status": "implemented",
@@ -4568,6 +4598,16 @@
         239
       ],
       "release": "0.25.0"
+    },
+    "F31-FR-12": {
+      "status": "planned",
+      "impl": [],
+      "note": "",
+      "specifiedAt": "2026-12-07",
+      "issues": [
+        343
+      ],
+      "release": "0.27.0"
     },
     "F31-NFR-01": {
       "status": "implemented",
