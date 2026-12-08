@@ -122,7 +122,7 @@ export function checkUnresolvedRef(
 
   if (target === '') {
     if (fragment === undefined || fragment === '') { return; }
-    if (fragment.startsWith('/') || fragment === '') {
+    if (fragment.startsWith('/')) {
       if (!resolvePointer(context.resource, fragment)) {
         report(`"$ref" points at "#${fragment}", which does not exist in this schema.`);
       }

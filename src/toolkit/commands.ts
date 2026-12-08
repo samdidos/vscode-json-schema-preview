@@ -334,6 +334,15 @@ export function lintFiles(request: LintFilesRequest, io: ToolkitIO): CommandResu
 
 const LINT_LEVEL = { error: 'error', warning: 'warning', info: 'note' } as const;
 
+/**
+ * Whether a read failed because the file does not exist: no error code, or
+ * ENOENT / ENOTDIR. Any other code (EACCES, a refusal) means it could not be checked.
+ */
+function isMissingFile(e: unknown): boolean {
+  const code = (e as NodeJS.ErrnoException | undefined)?.code;
+  return code === undefined || code === 'ENOENT' || code === 'ENOTDIR';
+}
+
 function checkSchemaQuality(io: ToolkitIO, schemaFile: string, name: string): FileCheck {
   const abs = path.resolve(io.cwd, schemaFile);
   let text: string;
@@ -344,8 +353,10 @@ function checkSchemaQuality(io: ToolkitIO, schemaFile: string, name: string): Fi
   }
   const languageId = languageForSchemaSource(abs);
   const dir = path.dirname(abs);
+  // F17-FR-17 — only a file that is not there is missing; one the reader
+  // refuses (an MCP root boundary, F33-FR-20) is not reported.
   const fileExists = (ref: string): boolean => {
-    try { io.readFile(path.resolve(dir, ref)); return true; } catch { return false; }
+    try { io.readFile(path.resolve(dir, ref)); return true; } catch (e) { return !isMissingFile(e); }
   };
   const found = lintSchema(text, languageId, { fileExists })
     .map((f) => ({ ...f, line: lineAt(text, f.offset) + 1 }))

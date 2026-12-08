@@ -84,6 +84,16 @@ suite('[F33-FR-20] jstk mcp — file arguments stay inside the roots', () => {
     assert.doesNotMatch(r.text, /secret"/);
   });
 
+  test('[F17-FR-17] lint does not call a file outside the roots missing, and still reports one that is', async () => {
+    fs.writeFileSync(path.join(tree.root, 'gone.json'), JSON.stringify({ $ref: './nowhere.json' }));
+    const invoke = createInvoker(nodeIo(tree.root));
+    const escapes = await invoke('jsonschema_lint', { schemaFile: 'escapes.json' });
+    assert.strictEqual(escapes.isError, false, escapes.text);
+    assert.doesNotMatch(escapes.text, /no-unresolved-ref/);
+    const gone = await invoke('jsonschema_lint', { schemaFile: 'gone.json' });
+    assert.match(gone.text, /no-unresolved-ref/);
+  });
+
   test('--root names the roots; a file in any of them is admitted', async () => {
     const invoke = createInvoker(nodeIo(tree.base), { roots: [tree.root, tree.other] });
     const ok = await invoke('jsonschema_validate', { dataFile: path.join(tree.other, 'data.json'), schemaFile: 'schema.json' });

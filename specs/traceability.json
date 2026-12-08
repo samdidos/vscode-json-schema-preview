@@ -2487,7 +2487,8 @@
         "src/core/schemaLintCorrectness.ts",
         "src/core/schemaLinter.ts",
         "src/editor/SchemaLintManager.ts",
-        "src/toolkit/commands.ts"
+        "src/toolkit/commands.ts",
+        "src/toolkit/confinement.ts"
       ],
       "note": "",
       "specifiedAt": "2026-12-05",

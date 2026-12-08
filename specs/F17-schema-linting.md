@@ -98,7 +98,8 @@ severities in parentheses.
   report a local `$ref` — a `#/…` pointer or a `#name` anchor — that has no
   target in the document, and a relative file `$ref` whose file does not
   exist, positioned on the `$ref` value. Remote references MUST NOT be fetched
-  for this rule.
+  for this rule, and a file the rule is not allowed to read (outside the roots
+  an agent tool is confined to, F33-FR-20) MUST NOT be reported as missing.
 - **F17-FR-18** A rule `required-declared` MUST report each `required` name
   that no `properties` entry declares and no `patternProperties` pattern
   matches, at error severity when `additionalProperties` is `false` (no
@@ -179,6 +180,8 @@ severities in parentheses.
 
 ## History
 
+- **2026-12-08** — F17-FR-17: a referenced file is reported missing only when
+  it does not exist; one the reader refuses (an MCP root boundary) is not.
 - **2026-12-07** — F17-FR-17..20 implemented (#329). `jsonschema.lint.rules`
   accepts `error` (F17-FR-03), the default severity of `required-declared` on
   a closed object; `no-empty-required` no longer repeats a name
