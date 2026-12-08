@@ -326,3 +326,84 @@ suite('[F03-FR-24][F17-FR-22] the CLI and custom meta-schemas', () => {
     assert.match((await runCli(['lint', 'm.json'], io)).stdout, /"unit"/, 'missing local meta-schema');
   });
 });
+
+suite('[S01-SR-12] files a document names are read only when they are regular files', () => {
+  const { readRegularFile, readRegularFileSync, MAX_REFERENCED_FILE_BYTES } = require('../../editor/localRead');
+  let dir: string;
+  setup(() => {
+    vscode.resetAll();
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jsp-localread-'));
+  });
+  teardown(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  test('a regular file is read with its modification time; a directory and an oversized file are refused', async () => {
+    const file = path.join(dir, 'meta.json');
+    fs.writeFileSync(file, JSON.stringify(META));
+    assert.deepStrictEqual(JSON.parse(readRegularFileSync(file).text), META);
+    assert.strictEqual(typeof readRegularFileSync(file).mtimeMs, 'number');
+    assert.deepStrictEqual(JSON.parse(await readRegularFile(file)), META);
+    assert.throws(() => readRegularFileSync(dir), /not a regular file/);
+    await assert.rejects(readRegularFile(dir), /not a regular file/);
+    const big = path.join(dir, 'big.json');
+    fs.writeFileSync(big, '');
+    fs.truncateSync(big, MAX_REFERENCED_FILE_BYTES + 1);
+    assert.throws(() => readRegularFileSync(big), /larger than 16 MiB/);
+    await assert.rejects(readRegularFile(big), /larger than 16 MiB/);
+  });
+
+  test('a device named as a $schema is refused at once, not read until memory runs out', async function () {
+    if (!fs.existsSync('/dev/zero')) { this.skip(); }
+    assert.strictEqual(readMetaSchema('/dev/zero', path.join(dir, 'a.json')), undefined);
+    assert.strictEqual(isJsonSchemaFile({
+      languageId: 'json', version: 1, getText: () => '{"$schema": "/dev/zero"}', uri: { fsPath: path.join(dir, 'a.json'), path: path.join(dir, 'a.json') },
+    }), false);
+    await assert.rejects(readRegularFile('/dev/zero'), /not a regular file/);
+  });
+
+  test('a named pipe is refused without waiting for a writer', async function () {
+    const fifo = path.join(dir, 'pipe.json');
+    try {
+      require('child_process').execFileSync('mkfifo', [fifo]);
+    } catch {
+      this.skip(); // no mkfifo (Windows)
+    }
+    assert.strictEqual(readMetaSchema(fifo, path.join(dir, 'a.json')), undefined);
+    await assert.rejects(readRegularFile(fifo), /not a regular file/);
+  });
+
+  test('a data file whose inline $schema names a device gets a load error, not a crash', async function () {
+    if (!fs.existsSync('/dev/zero')) { this.skip(); }
+    const text = '{"$schema": "/dev/zero", "a": 1}';
+    vscode.window.activeTextEditor = {
+      document: { languageId: 'json', getText: () => text, uri: { fsPath: path.join(dir, 'data.json') }, positionAt: () => new vscode.Position(0, 0) },
+    };
+    await validateCurrentFile({ fetchText: async () => { throw new Error('offline'); } })();
+    assert.ok(vscode.window.showErrorMessage.getCalls().some(c => /not a regular file/.test(c.args[0])),
+      vscode.window.showErrorMessage.getCalls().map(c => c.args[0]).join(' | '));
+  });
+});
+
+suite('[F03-FR-24] the meta-schema notice comes from a run that could have loaded it', () => {
+  test('an automatic run that misses a remote meta-schema in the cache says nothing; a manual run says so once', async () => {
+    vscode.resetAll();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jsp-notice-'));
+    try {
+      const schemaFile = path.join(dir, 'w.schema.json');
+      fs.writeFileSync(schemaFile, JSON.stringify(SCHEMA));
+      vscode.setConfig('json', 'schemas', [{ url: schemaFile, fileMatch: ['data.json'] }]);
+      vscode.workspace.asRelativePath.callsFake(() => 'data.json');
+      const text = JSON.stringify({ weight: 2 });
+      const document = { languageId: 'json', getText: () => text, uri: { fsPath: path.join(dir, 'data.json') }, positionAt: () => new vscode.Position(0, 0) };
+      vscode.window.activeTextEditor = { document };
+      const auth = { fetchText: async () => { throw new Error('offline'); } };
+      const cache = { readCached: () => undefined, getOriginalUrl: () => undefined };
+      const notices = () => vscode.window.showWarningMessage.getCalls().filter(c => /could not be loaded/.test(c.args[0])).length;
+      await validateCurrentFile(auth, cache, undefined, undefined, { silent: true, document })();
+      assert.strictEqual(notices(), 0, 'a cache miss on an automatic run is not news');
+      await validateCurrentFile(auth, cache)();
+      assert.strictEqual(notices(), 1, 'the manual run, which tried the network, says so');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

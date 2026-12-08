@@ -8,6 +8,7 @@ import * as path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { parseSchemaText } from '../core/schemaPointer';
 import { languageForSchemaSource, isYaml } from '../core/languages';
+import { readRegularFileSync } from './localRead';
 import { looksLikeMetaSchema, declaredKeywords, needsMetaSchema, knownDialect } from '../core/dialects';
 
 type CachedReader = (url: string) => string | undefined;
@@ -56,21 +57,18 @@ export function readMetaSchema(ref: string, docPath: string): unknown {
     return doc;
   }
   if (isUrl(where)) { return undefined; }
-  // One descriptor for the check and the read, so what is read is the file
-  // whose modification time was checked (no stat-then-open race).
-  let fd: number | undefined;
+  // S01-SR-12 — the path is document content: only a regular file under the
+  // cap is read, opened without blocking, through one descriptor (so the file
+  // whose modification time is checked is the file read).
   try {
-    fd = fs.openSync(where, 'r');
-    const { mtimeMs } = fs.fstatSync(fd);
     const hit = localMemo.get(where);
-    if (hit && hit.mtimeMs === mtimeMs) { return hit.doc; }
-    const doc = parseSchemaText(fs.readFileSync(fd, 'utf-8'), languageForSchemaSource(where));
+    if (hit && hit.mtimeMs === fs.statSync(where).mtimeMs) { return hit.doc; }
+    const { text, mtimeMs } = readRegularFileSync(where);
+    const doc = parseSchemaText(text, languageForSchemaSource(where));
     localMemo.set(where, { mtimeMs, doc });
     return doc;
   } catch {
     return undefined;
-  } finally {
-    if (fd !== undefined) { fs.closeSync(fd); }
   }
 }
 

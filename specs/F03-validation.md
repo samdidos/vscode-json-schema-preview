@@ -149,7 +149,7 @@ Errors are reported as VS Code diagnostics in the Problems panel.
   draft the meta-schema itself declares, and treat keywords of vocabularies it
   does not implement as annotations. When the meta-schema cannot be loaded it
   MUST fall back to keyword inference (F03-FR-15) and say so once per schema,
-  not refuse to validate.
+  on a run that could have loaded it, not refuse to validate.
 - **F03-FR-25** A pattern MUST mean what ECMA-262 says whichever engine runs
   it: before a pattern reaches RE2, `\s`, `\S` and `.` MUST be rewritten to
   their ECMA-262 sets (Unicode white space; any character but a line
@@ -190,6 +190,10 @@ Errors are reported as VS Code diagnostics in the Problems panel.
 
 ## History
 
+- **2026-12-08** — F03-FR-24: the fallback notice comes only from a run that
+  could have loaded the meta-schema; an automatic run, which reads remote
+  documents from the cache only, no longer reports a cache miss (and no longer
+  uses up the one notice a manual run would give).
 - **2026-12-07** — F03-FR-24 implemented (#331). The custom `$schema` is
   dropped before compiling, so Ajv never refuses a meta-schema it cannot
   validate against; OpenAPI 3.1's dialect is recognised offline as 2020-12.

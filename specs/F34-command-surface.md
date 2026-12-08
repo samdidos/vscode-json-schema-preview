@@ -173,6 +173,9 @@ and a grouped menu so the title bar stays legible as the command set grows.
 
 ## History
 
+- **2026-12-08** — F34-FR-14: a local target is read only when it is a regular
+  file under the S01-SR-12 cap, opened without blocking (`"$schema": "/dev/zero"`
+  crashed the extension host).
 - **2026-12-07** — F34-FR-14 implemented (#331) and made precise: a target
   counts as a meta-schema only when it defines a dialect, since every ordinary
   schema also declares a standard draft; the target is read from disk or the

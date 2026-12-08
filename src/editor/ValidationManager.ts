@@ -4,7 +4,7 @@
 // pure parsing/locating core is shared with F20 in workspaceValidation.ts.
 import * as vscode from 'vscode';
 import { governingSubschema } from '../core/ai/context';
-import * as fs from 'fs';
+import { readRegularFile } from './localRead';
 import * as path from 'path';
 import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './bindingLookup';
 import type { NativeSchemaMatch } from '../core/nativeSchema';
@@ -127,8 +127,10 @@ export function validateCurrentFile(
     // automatic run reads remote ones from the cache only.
     const externals = await loadExternalRefs(schema, baseUri, documentLoader(auth, cache, silent));
     // F03-FR-24 — a custom meta-schema that could not be loaded: validation
-    // goes on with the inferred draft, and says so once per schema.
-    if (externals.metaSchemaNotice && !metaNoticeShown.has(baseUri)) {
+    // goes on with the inferred draft, and says so once per schema — on a run
+    // that could have loaded it. An automatic run reads remote documents from
+    // the cache only, so its miss is not news.
+    if (externals.metaSchemaNotice && !silent && !metaNoticeShown.has(baseUri)) {
       metaNoticeShown.add(baseUri);
       vscode.window.showWarningMessage(externals.metaSchemaNotice);
     }
@@ -241,7 +243,8 @@ function documentLoader(auth: SchemaAuthManager, cache: SchemaCache | undefined,
   const fetch = fetchWithStaleFallback(auth, cache);
   return createRefLoader({
     remote: cacheOnly ? readCacheOnly(cache) : async url => (await fetch(url)).text,
-    readLocal: file => fs.promises.readFile(file, 'utf-8'),
+    // S01-SR-12 — a `$ref` or `$schema` path is document content.
+    readLocal: readRegularFile,
     parse: parseSchemaStrict,
   });
 }
@@ -263,7 +266,8 @@ async function loadSchema(
   const resolved = resolveLocalSchemaPath(schemaPath, doc.uri);
   // A cached copy (`file://` redirect) resolves refs against its original URL.
   const original = cache?.getOriginalUrl(resolved);
-  return { schema: parseSchemaStrict(fs.readFileSync(resolved, 'utf-8'), resolved), stale: false, uri: original ?? fileUri(resolved) };
+  // S01-SR-12 — an inline `$schema` path is document content.
+  return { schema: parseSchemaStrict(await readRegularFile(resolved), resolved), stale: false, uri: original ?? fileUri(resolved) };
 }
 
 /** Range of an Ajv instance path via the shared F03/F20 locator (AST-exact

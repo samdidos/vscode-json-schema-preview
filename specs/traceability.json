@@ -565,11 +565,11 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         331
       ],
-      "release": "0.26.0",
-      "implementedAt": "2026-12-07"
+      "release": "0.26.0"
     },
     "F03-FR-25": {
       "status": "implemented",
@@ -2602,11 +2602,11 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         331
       ],
-      "release": "0.26.0",
-      "implementedAt": "2026-12-07"
+      "release": "0.26.0"
     },
     "F17-NFR-01": {
       "status": "implemented",
@@ -5272,11 +5272,11 @@
       ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         331
       ],
-      "release": "0.26.0",
-      "implementedAt": "2026-12-07"
+      "release": "0.26.0"
     },
     "F34-NFR-01": {
       "status": "implemented",
@@ -5381,6 +5381,21 @@
         "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
+    },
+    "S01-SR-12": {
+      "status": "implemented",
+      "impl": [
+        "src/editor/localRead.ts",
+        "src/editor/dialectSources.ts",
+        "src/editor/ValidationManager.ts"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-08",
+      "implementedAt": "2026-12-08",
+      "issues": [
+        331
+      ],
+      "release": "0.26.0"
     },
     "S02-SR-01": {
       "status": "implemented",
