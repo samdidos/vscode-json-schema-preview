@@ -8,10 +8,14 @@ import { parseDocument, isMap, isSeq, isScalar, isPair } from 'yaml';
 import { isYaml } from './languages';
 import { createAjv, draftOf } from './ajvFactory';
 import { parseJsonPointer } from './schemaPointer';
+import {
+  checkContradiction, checkKeywordAppliesToType, checkRequiredDeclared, checkUnresolvedRef,
+  enterResource, indexDocument, type CorrectnessOptions, type DocumentIndex, type NodeContext,
+} from './schemaLintCorrectness';
 
 // ── Normalised schema tree ───────────────────────────────────────────────────
 
-export type Sev = 'hint' | 'info' | 'warning';
+export type Sev = 'hint' | 'info' | 'warning' | 'error';
 
 interface PropEntry { key: string; keyOffset: number; keyLength: number; value: TreeNode; }
 
@@ -162,7 +166,7 @@ function nearestKeyword(key: string): string | undefined {
  * Lint a schema document. Returns findings carrying their default severity;
  * the caller applies per-rule severity overrides and skips `off` rules.
  */
-export function lintSchema(text: string, languageId: string): LintFinding[] {
+export function lintSchema(text: string, languageId: string, options: CorrectnessOptions = {}): LintFinding[] {
   const root = buildSchemaTree(text, languageId);
   if (!root || root.kind !== 'object') { return []; }
   const findings: LintFinding[] = [];
@@ -193,7 +197,8 @@ export function lintSchema(text: string, languageId: string): LintFinding[] {
   }
 
   checkMetaSchema(root, findings);
-  walkSchema(root, findings, isJson, createSubCompiler());
+  const run: Run = { findings, isJson, compile: createSubCompiler(), index: indexDocument(root), options };
+  walkSchema(root, run, enterResource(root, { resource: root, remoteBase: false, inApplicator: false }));
   return findings;
 }
 
@@ -255,27 +260,44 @@ function nodeAt(node: TreeNode, segments: string[]): TreeNode | undefined {
   return current;
 }
 
+/** What one lint run carries down the walk. */
+interface Run {
+  findings: LintFinding[];
+  isJson: boolean;
+  compile: SubCompiler;
+  index: DocumentIndex;
+  options: CorrectnessOptions;
+}
+
+/** Keywords whose subschemas are combined with their parent rather than standing alone. */
+const APPLICATOR_POSITIONS = new Set(['allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'dependentSchemas', 'dependencies']);
+
 /** Recursively lint one schema-position object node. */
-function walkSchema(node: TreeNode, findings: LintFinding[], isJson: boolean, compile: SubCompiler): void {
+function walkSchema(node: TreeNode, run: Run, parent: NodeContext): void {
   if (node.kind !== 'object') { return; }
+  const context = enterResource(node, parent);
+  const { findings, isJson } = run;
+  const child = (sub: TreeNode, inApplicator = false): void =>
+    walkSchema(sub, run, { ...context, inApplicator });
 
   for (const entry of node.props) {
     const { key, value } = entry;
+    const applicator = APPLICATOR_POSITIONS.has(key);
 
     if (SCHEMA_VALUED.has(key)) {
-      walkSchema(value, findings, isJson, compile);
+      child(value, applicator);
     } else if (MAP_OF_SCHEMAS.has(key) && value.kind === 'object') {
       for (const sub of value.props) {
         if (key === 'properties') { checkPropertyDescription(sub, findings); }
-        walkSchema(sub.value, findings, isJson, compile);
+        child(sub.value, applicator);
       }
     } else if (ARRAY_OF_SCHEMAS.has(key) && value.kind === 'array') {
-      value.items.forEach(it => walkSchema(it, findings, isJson, compile));
+      value.items.forEach(it => child(it, applicator));
     } else if (key === 'items') {
-      if (value.kind === 'array') { value.items.forEach(it => walkSchema(it, findings, isJson, compile)); }
-      else { walkSchema(value, findings, isJson, compile); }
+      if (value.kind === 'array') { value.items.forEach(it => child(it)); }
+      else { child(value); }
     } else if (key === 'dependencies' && value.kind === 'object') {
-      value.props.forEach(sub => { if (sub.value.kind === 'object') { walkSchema(sub.value, findings, isJson, compile); } });
+      value.props.forEach(sub => { if (sub.value.kind === 'object') { child(sub.value, true); } });
     } else if (key === 'enum') {
       checkDuplicateEnum(value, findings, isJson);
     } else if (!DATA_KEYWORDS.has(key) && !isKnownOrExtension(key)) {
@@ -284,8 +306,12 @@ function walkSchema(node: TreeNode, findings: LintFinding[], isJson: boolean, co
   }
 
   checkExplicitAdditionalProperties(node, findings, isJson);
-  checkEmptyRequired(node, findings);
-  checkAnnotationValues(node, findings, compile);
+  checkUnresolvedRef(node, context, run.index, run.options, findings);
+  const declaredReported = checkRequiredDeclared(node, context, findings);
+  checkEmptyRequired(node, findings, declaredReported);
+  checkKeywordAppliesToType(node, findings);
+  checkContradiction(node, findings);
+  checkAnnotationValues(node, findings, run.compile);
 }
 
 function isKnownOrExtension(key: string): boolean {
@@ -334,7 +360,11 @@ function checkExplicitAdditionalProperties(
   });
 }
 
-function checkEmptyRequired(node: Extract<TreeNode, { kind: 'object' }>, findings: LintFinding[]): void {
+function checkEmptyRequired(
+  node: Extract<TreeNode, { kind: 'object' }>,
+  findings: LintFinding[],
+  alreadyReported: Set<number>,
+): void {
   const required = prop(node, 'required');
   const addl = prop(node, 'additionalProperties');
   const closed = addl?.value.kind === 'scalar' && addl.value.value === false;
@@ -344,6 +374,7 @@ function checkEmptyRequired(node: Extract<TreeNode, { kind: 'object' }>, finding
     propsNode?.value.kind === 'object' ? propsNode.value.props.map(p => p.key) : [],
   );
   for (const item of required.value.items) {
+    if (alreadyReported.has(item.offset)) { continue; }
     if (item.kind === 'scalar' && typeof item.value === 'string' && !declared.has(item.value)) {
       findings.push({
         ruleId: 'no-empty-required',

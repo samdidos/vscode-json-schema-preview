@@ -34,8 +34,8 @@ warnings) so the feature informs without nagging.
   document closes or stops being a schema.
 - **F17-FR-03** A setting `jsonschema.lint.enabled` (default `true`) MUST
   gate the whole feature; `jsonschema.lint.rules` (object of
-  `ruleId → "off" | "hint" | "info" | "warning"`) MUST override individual
-  rule severities.
+  `ruleId → "off" | "hint" | "info" | "warning" | "error"`) MUST override
+  individual rule severities.
 
 ### Rules (initial set)
 
@@ -57,7 +57,8 @@ severities in parentheses.
 - **F17-FR-09** `no-duplicate-enum` (warning): `enum` arrays MUST NOT contain
   duplicate values (deep equality).
 - **F17-FR-10** `no-empty-required` (warning): `required` MUST NOT list names
-  absent from `properties` when `additionalProperties` is `false`.
+  absent from `properties` when `additionalProperties` is `false`. A name that
+  `required-declared` (F17-FR-18) already reports MUST NOT be reported twice.
 - **F17-FR-11** Every diagnostic MUST carry the precise source range of the
   offending key/value (via `jsonc-parser` / YAML AST node positions), the rule
   ID as `code`, and severity per configuration.
@@ -97,14 +98,19 @@ severities in parentheses.
   report a local `$ref` — a `#/…` pointer or a `#name` anchor — that has no
   target in the document, and a relative file `$ref` whose file does not
   exist, positioned on the `$ref` value. Remote references MUST NOT be fetched
-  for this rule.
+  for this rule, and a file the rule is not allowed to read (outside the roots
+  an agent tool is confined to, F33-FR-20) MUST NOT be reported as missing.
 - **F17-FR-18** A rule `required-declared` MUST report each `required` name
   that no `properties` entry declares and no `patternProperties` pattern
   matches, at error severity when `additionalProperties` is `false` (no
   document can then be valid) and warning otherwise, with a quick fix renaming
   it to the nearest declared property when one is within the F21 near-miss
   distance. It MUST NOT report a node combined with `allOf`, `anyOf`, `oneOf`,
-  `$ref` or `if`, whose subschemas may declare the name.
+  `$ref` or `if`, whose subschemas may declare the name, nor a subschema in an
+  applicator position (`allOf`/`anyOf`/`oneOf`/`not`/`if`/`then`/`else`/
+  `dependentSchemas`/`dependencies`), whose parent may, nor a node that
+  declares none of `properties`, `patternProperties` and
+  `additionalProperties`.
 - **F17-FR-19** A rule `keyword-applies-to-type` (default severity warning)
   MUST report a keyword that applies to none of the instance types the node's
   `type` allows — `minimum` beside `"type": "string"`, `minLength` beside
@@ -173,6 +179,15 @@ severities in parentheses.
   is conveyed by VS Code's standard diagnostic UI (not colour alone).
 
 ## History
+
+- **2026-12-08** — F17-FR-17: a referenced file is reported missing only when
+  it does not exist; one the reader refuses (an MCP root boundary) is not.
+- **2026-12-07** — F17-FR-17..20 implemented (#329). `jsonschema.lint.rules`
+  accepts `error` (F17-FR-03), the default severity of `required-declared` on
+  a closed object; `no-empty-required` no longer repeats a name
+  `required-declared` reports (F17-FR-10); F17-FR-18 also stays silent in
+  applicator positions and on nodes that declare no properties, where the
+  parent schema usually declares the name (`then: { required: [...] }`).
 
 - **2026-12-05** — Added F17-FR-17..20 (planned, #329): rules for schemas that
   pass their meta-schema but cannot be what the author meant — unresolved

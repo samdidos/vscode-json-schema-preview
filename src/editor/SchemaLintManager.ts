@@ -2,6 +2,8 @@
 // pure linter (schemaLinter.ts) debounced on change, and exposes quick fixes as
 // a CodeActionProvider. Kept thin; all rule logic lives in the pure module.
 import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
 import { lintSchema, type LintFinding, type Sev } from '../core/schemaLinter';
 import { getLintEnabled, getLintRuleSeverities } from './settings';
 import { isJsonSchemaFile } from './schemaDocuments';
@@ -57,7 +59,7 @@ export class SchemaLintManager implements vscode.CodeActionProvider {
     }
 
     const overrides = getLintRuleSeverities();
-    const findings = lintSchema(document.getText(), document.languageId);
+    const findings = lintSchema(document.getText(), document.languageId, lintOptionsFor(document.uri));
     const kept: LintFinding[] = [];
     const diags: vscode.Diagnostic[] = [];
 
@@ -190,13 +192,27 @@ function isSchemaFileForLint(document: vscode.TextDocument): boolean {
   return isJsonSchemaFile(document) || /\.schema\.(json|jsonc|ya?ml)$/i.test(document.uri.fsPath);
 }
 
-function resolveSeverity(ruleId: string, fallback: Sev, overrides: Record<string, string>): Sev | 'off' {
+const SEVERITIES = new Set(['off', 'hint', 'info', 'warning', 'error']);
+
+/** A rule's configured severity (F17-FR-03), or its default when unset or unrecognised. */
+export function resolveSeverity(ruleId: string, fallback: Sev, overrides: Record<string, string>): Sev | 'off' {
   const o = overrides[ruleId];
-  return o === 'off' || o === 'hint' || o === 'info' || o === 'warning' ? o : fallback;
+  return SEVERITIES.has(o) ? (o as Sev | 'off') : fallback;
 }
 
-function toVsSeverity(sev: Sev): vscode.DiagnosticSeverity {
+/**
+ * Lint options for a schema on disk (F17-FR-17): a relative file `$ref` is
+ * checked against the schema's own directory. Other schemes check none.
+ */
+export function lintOptionsFor(uri: vscode.Uri): { fileExists?: (relativeRef: string) => boolean } {
+  if (uri.scheme !== 'file') { return {}; }
+  const dir = path.dirname(uri.fsPath);
+  return { fileExists: (ref) => fs.existsSync(path.resolve(dir, ref)) };
+}
+
+export function toVsSeverity(sev: Sev): vscode.DiagnosticSeverity {
   switch (sev) {
+    case 'error': return vscode.DiagnosticSeverity.Error;
     case 'warning': return vscode.DiagnosticSeverity.Warning;
     case 'info': return vscode.DiagnosticSeverity.Information;
     default: return vscode.DiagnosticSeverity.Hint;

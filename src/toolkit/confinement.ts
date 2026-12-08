@@ -69,7 +69,8 @@ export function confineIo(
     cwd: io.cwd,
     readFile: (absPath: string) => {
       if (!scope.admits(absPath)) {
-        throw new Error(`Refusing to read outside ${scope.label}: ${path.basename(absPath)}`);
+        // EACCES: the file may exist; it is not this caller's to read (F17-FR-17 asks).
+        throw Object.assign(new Error(`Refusing to read outside ${scope.label}: ${path.basename(absPath)}`), { code: 'EACCES' });
       }
       return io.readFile(absPath);
     },

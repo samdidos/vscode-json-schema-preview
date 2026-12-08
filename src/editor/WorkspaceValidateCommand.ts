@@ -23,6 +23,7 @@ import {
 } from '../core/workspaceValidation';
 import { findBoundSchemaPath, extractInlineSchemaUrl, resolveLocalSchemaPath } from './bindingLookup';
 import { lintSchema } from '../core/schemaLinter';
+import { lintOptionsFor, resolveSeverity, toVsSeverity } from './SchemaLintManager';
 import { isJsonSchemaFile } from './schemaDocuments';
 import { parseTestSuite, runTestSuite, isSuitePath } from '../core/schemaTests';
 import { resolveWithin, outsideRootMessage } from '../core/pathSafety';
@@ -302,7 +303,7 @@ class WorkspaceRun {
     // (c) Schema files: F17's lintable set (F20-FR-02/04).
     const isSchemaFile = /\.schema\.(json|jsonc|ya?ml)$/i.test(uri.fsPath) || isJsonSchemaFile(lightDoc);
     if (isSchemaFile) {
-      this.lintSchemaFile(text, languageId, relPath, folder, fileDiags);
+      this.lintSchemaFile(uri, text, languageId, relPath, folder, fileDiags);
     }
 
     // (a)+(b) Data files: settings binding first, else a non-meta inline
@@ -316,6 +317,7 @@ class WorkspaceRun {
   }
 
   private lintSchemaFile(
+    uri: vscode.Uri,
     text: string,
     languageId: string,
     relPath: string,
@@ -324,20 +326,15 @@ class WorkspaceRun {
   ): void {
     const overrides = getLintRuleSeverities();
     const issues: ValidationIssue[] = [];
-    for (const finding of lintSchema(text, languageId)) {
-      const override = overrides[finding.ruleId];
-      const severity = override === 'off' || override === 'hint' || override === 'info' || override === 'warning'
-        ? override
-        : finding.defaultSeverity;
+    for (const finding of lintSchema(text, languageId, lintOptionsFor(uri))) {
+      const severity = resolveSeverity(finding.ruleId, finding.defaultSeverity, overrides);
       if (severity === 'off') { continue; }
       const start = positionAt(text, finding.offset);
       const end = positionAt(text, finding.offset + finding.length);
       const diag = new vscode.Diagnostic(
         new vscode.Range(start, end),
         finding.message,
-        severity === 'warning' ? vscode.DiagnosticSeverity.Warning
-          : severity === 'info' ? vscode.DiagnosticSeverity.Information
-          : vscode.DiagnosticSeverity.Hint,
+        toVsSeverity(severity),
       );
       diag.source = SOURCE;
       diag.code = finding.ruleId;

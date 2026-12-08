@@ -69,6 +69,53 @@ suite('[F17-NFR-03] SchemaLintManager — diagnostics', () => {
   });
 });
 
+suite('[F17-FR-17][F17-FR-18] SchemaLintManager — correctness rules', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+
+  test('reports a missing relative file next to the schema on disk, and none for other schemes', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-ref-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'b.json'), '{}');
+      const text = '{"properties":{"a":{"$ref":"b.json"},"c":{"$ref":"gone.json"}}}';
+      const mgr = new SchemaLintManager();
+      mgr.lintDocument(makeDoc(text, 'json', path.join(dir, 'a.schema.json')));
+      const refs = collection().set.lastCall.args[1].filter((d: any) => d.code === 'no-unresolved-ref');
+      assert.strictEqual(refs.length, 1);
+      assert.match(refs[0].message, /gone\.json/);
+
+      const untitled = { ...makeDoc(text), uri: { fsPath: '/x.schema.json', scheme: 'untitled', toString: () => 'untitled:1' } };
+      mgr.lintDocument(untitled);
+      assert.ok(!collection().set.lastCall.args[1].some((d: any) => d.code === 'no-unresolved-ref'));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('an error default and an "error" override both map to an Error diagnostic', () => {
+    const mgr = new SchemaLintManager();
+    mgr.lintDocument(makeDoc('{"properties":{"name":{}},"required":["nmae"],"additionalProperties":false}'));
+    const declared = collection().set.lastCall.args[1].find((d: any) => d.code === 'required-declared');
+    assert.strictEqual(declared.severity, vscode.DiagnosticSeverity.Error);
+
+    vscode.setConfig('jsonschema.lint', 'rules', { 'require-schema-declaration': 'error' });
+    mgr.lintDocument(makeDoc('{"type":"object"}'));
+    const d = collection().set.lastCall.args[1].find((x: any) => x.code === 'require-schema-declaration');
+    assert.strictEqual(d.severity, vscode.DiagnosticSeverity.Error);
+  });
+
+  test('offers the near-miss rename as a quick fix', () => {
+    const mgr = new SchemaLintManager();
+    const text = '{"properties":{"name":{}},"required":["nmae"],"additionalProperties":false}';
+    const doc = makeDoc(text);
+    mgr.lintDocument(doc);
+    const at = text.indexOf('"nmae"');
+    const actions = mgr.provideCodeActions(doc, new vscode.Range(new vscode.Position(0, at), new vscode.Position(0, at + 1)));
+    assert.ok(actions.some((a: any) => a.title === 'Rename to "name"'));
+  });
+});
+
 suite('[F17-FR-12] SchemaLintManager — code actions', () => {
   test('offers a dedupe fix for a duplicate enum', () => {
     const mgr = new SchemaLintManager();
