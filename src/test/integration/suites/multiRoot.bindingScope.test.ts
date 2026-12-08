@@ -9,7 +9,7 @@
 import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { withQuickPick, withCapturedMessages, readJsonFile, writeFile, closeAllEditors, FIXTURES_ROOT } from '../helpers';
+import { withQuickPick, withCapturedMessages, readJsonFileWhen, writeFile, closeAllEditors, FIXTURES_ROOT } from '../helpers';
 
 const ROOT = path.join(FIXTURES_ROOT, 'multi-root');
 const PROJ_A = path.join(ROOT, 'projA');
@@ -62,7 +62,7 @@ suite('[S08-SR-04] Binding scope matrix — multi-root workspace', () => {
     await openDataFile();
     await bindActiveFile('schema.json', vscode.ConfigurationTarget.Workspace);
 
-    const ws = readJsonFile(WORKSPACE_FILE);
+    const ws = await readJsonFileWhen(WORKSPACE_FILE, json => (json.settings?.['json.schemas'] ?? []).length > 0);
     const entries: any[] = ws.settings?.['json.schemas'] ?? [];
     const entry = entries.find(e => e.fileMatch?.some((p: string) => p.endsWith('projA/data.json') || p.endsWith('projA\\data.json')));
     assert.ok(entry, `expected a folder-prefixed fileMatch entry for projA/data.json in ${JSON.stringify(ws.settings)}`);
@@ -80,7 +80,7 @@ suite('[S08-SR-04] Binding scope matrix — multi-root workspace', () => {
       // Write side (F04-FR-13): must be the absolute path, never a './'-relative
       // one — a relative path here would resolve against projA (the data file's
       // own folder) and silently point at a nonexistent projA/schema.json.
-      const settings = readJsonFile(PROJ_A_SETTINGS);
+      const settings = await readJsonFileWhen(PROJ_A_SETTINGS, json => (json['json.schemas'] ?? []).length > 0);
       const entry = (settings['json.schemas'] ?? []).find((e: any) => e.fileMatch?.includes('data.json'));
       assert.ok(entry, 'expected a json.schemas entry in projA/.vscode/settings.json');
       assert.ok(
