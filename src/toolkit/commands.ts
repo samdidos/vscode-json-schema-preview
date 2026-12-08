@@ -370,7 +370,7 @@ function localDialectKeywords(io: ToolkitIO, text: string, languageId: string, a
     try { return parseSchemaText(io.readFile(file), languageForSchemaSource(file)); } catch { return undefined; }
   };
   let metaUri: string;
-  try { metaUri = new URL(dollar, fileUri(abs)).href.replace(/#.*$/, ''); } catch { return undefined; }
+  try { metaUri = new URL(dollar, fileUri(abs)).href.split('#', 1)[0]; } catch { return undefined; }
   const meta = read(metaUri);
   return meta === undefined ? undefined : declaredKeywords(metaUri, meta, read);
 }

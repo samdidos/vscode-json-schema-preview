@@ -32,7 +32,7 @@ function isUrl(ref: string): boolean {
 
 /** Absolute URL or filesystem path of `ref`, read from the document at `docPath`. */
 function locate(ref: string, docPath: string): string {
-  const bare = ref.replace(/#.*$/, '');
+  const bare = ref.split('#', 1)[0];
   if (bare.startsWith('file:')) { return fileURLToPath(bare); }
   if (isUrl(bare)) { return bare; }
   return path.resolve(path.dirname(docPath), bare);
@@ -99,6 +99,6 @@ export function dialectKeywords(text: string, languageId: string, docPath: strin
   if (!dialect || !needsMetaSchema(dialect)) { return undefined; }
   const meta = readMetaSchema(dialect, docPath);
   if (meta === undefined) { return undefined; }
-  return declaredKeywords(isUrl(dialect) ? dialect.replace(/#.*$/, '') : pathToFileURL(locate(dialect, docPath)).href, meta,
+  return declaredKeywords(isUrl(dialect) ? dialect.split('#', 1)[0] : pathToFileURL(locate(dialect, docPath)).href, meta,
     target => readMetaSchema(target, docPath));
 }
