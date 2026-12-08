@@ -2,7 +2,7 @@
 // F29-FR-15): reading schemas from disk for dependency checks, and a debounced
 // save listener. The dependency logic itself lives in core/watchDeps.
 import * as vscode from 'vscode';
-import * as fs from 'fs';
+import { readRegularFile } from './localRead';
 import { parseSchemaText } from '../core/schemaPointer';
 import { languageForSchemaSource } from '../core/languages';
 import { isSuitePath } from '../core/schemaTests';
@@ -12,7 +12,8 @@ import { findBoundSchemaPath, extractInlineSchemaUrl } from './bindingLookup';
 
 /** Read and parse the schema at an absolute path; throws when it cannot. */
 export async function readSchemaFromDisk(absPath: string): Promise<unknown> {
-  const schema = parseSchemaText(await fs.promises.readFile(absPath, 'utf-8'), languageForSchemaSource(absPath));
+  // S01-SR-12 — a referenced path is document content.
+  const schema = parseSchemaText(await readRegularFile(absPath), languageForSchemaSource(absPath));
   if (schema === undefined) { throw new Error('the schema does not parse'); }
   return schema;
 }

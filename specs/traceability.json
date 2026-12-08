@@ -5387,7 +5387,11 @@
       "impl": [
         "src/editor/localRead.ts",
         "src/editor/dialectSources.ts",
-        "src/editor/ValidationManager.ts"
+        "src/editor/ValidationManager.ts",
+        "src/editor/schemaResolver.ts",
+        "src/editor/watchModes.ts",
+        "src/editor/deepDiffSides.ts",
+        "src/editor/SchemaTestsCommand.ts"
       ],
       "note": "",
       "specifiedAt": "2026-12-08",

@@ -3,7 +3,7 @@
 // HEAD baseline reads them at HEAD, so an edit to a referenced file is a
 // change rather than being compared against itself.
 import * as vscode from 'vscode';
-import * as fs from 'fs';
+import { readRegularFile } from './localRead';
 import type { DocResolver } from '../core/schemaBundler';
 import { createRefResolver, isRemoteUrl } from '../core/refTargets';
 import { parseSchemaText } from '../core/schemaPointer';
@@ -43,8 +43,8 @@ export function sideResolver(rootId: string, readLocal: (absPath: string) => Pro
   });
 }
 
-/** Local targets read from disk. */
-export const readFromDisk = (absPath: string): Promise<string> => fs.promises.readFile(absPath, 'utf-8');
+/** Local targets read from disk — only regular files, the path being document content (S01-SR-12). */
+export const readFromDisk = (absPath: string): Promise<string> => readRegularFile(absPath);
 
 /** Local targets read at Git HEAD. */
 export const readAtHead = (repo: GitRepository) => (absPath: string): Promise<string> => repo.show('HEAD', absPath);

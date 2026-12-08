@@ -371,6 +371,18 @@ suite('[S01-SR-12] files a document names are read only when they are regular fi
     await assert.rejects(readRegularFile(fifo), /not a regular file/);
   });
 
+  test('the $ref resolver and the watch modes refuse a device too', async function () {
+    if (!fs.existsSync('/dev/zero')) { this.skip(); }
+    const { makeResolver } = require('../../editor/schemaResolver');
+    const { readSchemaFromDisk } = require('../../editor/watchModes');
+    const { readFromDisk } = require('../../editor/deepDiffSides');
+    const resolve = makeResolver({ fetchText: async () => '{}' }, { readCached: () => undefined }, path.join(dir, 'root.json'));
+    await assert.rejects(resolve('/dev/zero', ''), /not a regular file/);
+    await assert.rejects(resolve('./missing.json', ''), /looked for .*missing\.json\)\.$/);
+    await assert.rejects(readSchemaFromDisk('/dev/zero'), /not a regular file/);
+    await assert.rejects(readFromDisk('/dev/zero'), /not a regular file/);
+  });
+
   test('a data file whose inline $schema names a device gets a load error, not a crash', async function () {
     if (!fs.existsSync('/dev/zero')) { this.skip(); }
     const text = '{"$schema": "/dev/zero", "a": 1}';

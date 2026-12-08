@@ -2,7 +2,7 @@
 // generation (F18) and the ref graph (F24): relative refs read from disk,
 // remote refs prefer the local cache, then fetch with stored credentials.
 import type * as vscode from 'vscode';
-import * as fs from 'fs';
+import { readRegularFileSync } from './localRead';
 import type { DocResolver, ResolvedDoc } from '../core/schemaBundler';
 import { parseSchemaText } from '../core/schemaPointer';
 import { languageForSchemaSource } from '../core/languages';
@@ -45,9 +45,10 @@ export function makeResolver(auth: SchemaAuthManager, cache: SchemaCache, rootFs
     }
     let text: string;
     try {
-      text = fs.readFileSync(id, 'utf-8');
-    } catch {
-      throw new Error(`Cannot resolve $ref "${uri}" (looked for ${id}).`);
+      text = readRegularFileSync(id).text; // S01-SR-12 — the path is document content
+    } catch (e) {
+      const why = (e as NodeJS.ErrnoException).code === 'ENOENT' ? '' : `: ${(e as Error).message}`;
+      throw new Error(`Cannot resolve $ref "${uri}" (looked for ${id})${why}.`);
     }
     return { id, schema: parseSchemaText(text, languageForSchemaSource(id)) ?? {} };
   });
