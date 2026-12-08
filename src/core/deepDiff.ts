@@ -101,6 +101,64 @@ async function resolveSide(side: DeepSide): Promise<ResolvedSide> {
   return { schema, unresolved, origins };
 }
 
+/** Rewrite every `#/$defs/<key>…` reference in `node` whose key `rename` maps. */
+function renameRefs(node: unknown, rename: Map<string, string>): void {
+  if (Array.isArray(node)) { node.forEach(n => renameRefs(n, rename)); return; }
+  if (!isObject(node)) { return; }
+  for (const [key, value] of Object.entries(node)) {
+    if (key === '$ref' && typeof value === 'string' && value.startsWith('#/$defs/')) {
+      const rest = value.slice('#/$defs/'.length);
+      const slash = rest.indexOf('/');
+      const to = rename.get(decodeURIComponent(slash < 0 ? rest : rest.slice(0, slash)));
+      if (to !== undefined) { node.$ref = `#/$defs/${encodeURIComponent(escape(to))}${slash < 0 ? '' : rest.slice(slash)}`; }
+    } else {
+      renameRefs(value, rename);
+    }
+  }
+}
+
+/**
+ * F15-FR-14 — the bundler names an embedded document by a hint and, on a
+ * clash, a suffix (`common`, `common_2`), so the same referenced file can get
+ * a different key on each side. The new side's keys are renamed to the old
+ * side's key for the same origin, so the comparison pairs them up instead of
+ * reporting one removed and one added.
+ */
+function alignKeys(before: ResolvedSide, after: ResolvedSide): void {
+  const defs = isObject(after.schema) && isObject(after.schema.$defs) ? after.schema.$defs : undefined;
+  if (!defs || !after.origins.size) { return; }
+  const oldKeyOf = new Map<string, string>();
+  for (const [key, origin] of before.origins) { if (!oldKeyOf.has(origin)) { oldKeyOf.set(origin, key); } }
+  const rename = new Map<string, string>();
+  for (const [key, origin] of after.origins) {
+    const target = oldKeyOf.get(origin);
+    if (target !== undefined && target !== key) { rename.set(key, target); }
+  }
+  if (!rename.size) { return; }
+  // A key that is in the way of a rename, and not itself renamed, moves aside.
+  const taken = new Set([...Object.keys(defs).filter(k => !rename.has(k)), ...rename.values()]);
+  for (const key of Object.keys(defs)) {
+    if (rename.has(key) || ![...rename.values()].includes(key)) { continue; }
+    let free = `${key}_moved`;
+    for (let i = 2; taken.has(free); i++) { free = `${key}_moved${i}`; }
+    taken.add(free);
+    rename.set(key, free);
+  }
+  const rebuilt: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(defs)) { rebuilt[rename.get(key) ?? key] = value; }
+  (after.schema as Record<string, unknown>).$defs = rebuilt;
+  renameRefs(after.schema, rename);
+  const origins = new Map<string, string>();
+  for (const [key, origin] of after.origins) { origins.set(rename.get(key) ?? key, origin); }
+  after.origins = origins;
+  after.unresolved = after.unresolved.map(u => {
+    const match = /^\/\$defs\/([^/]+)(.*)$/.exec(u.path);
+    const key = match?.[1].replace(/~1/g, '/').replace(/~0/g, '~');
+    const to = key === undefined ? undefined : rename.get(key);
+    return to === undefined || !match ? u : { ...u, path: `/$defs/${escape(to)}${match[2]}` };
+  });
+}
+
 /**
  * Compare two schemas with their external references resolved (F15-FR-14).
  * Entries inside an embedded document name the document they came from; each
@@ -109,6 +167,7 @@ async function resolveSide(side: DeepSide): Promise<ResolvedSide> {
  */
 export async function deepDiffSchemas(oldSide: DeepSide, newSide: DeepSide): Promise<DiffEntry[]> {
   const [before, after] = await Promise.all([resolveSide(oldSide), resolveSide(newSide)]);
+  alignKeys(before, after);
   const entries = diffSchemas(before.schema, after.schema).map(entry => {
     const key = /^\/\$defs\/([^/]+)/.exec(entry.path)?.[1]?.replace(/~1/g, '/').replace(/~0/g, '~');
     const origin = key === undefined ? undefined : after.origins.get(key) ?? before.origins.get(key);

@@ -19,6 +19,9 @@ const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const load = (m) => require(path.join(here, '..', 'out', m));
 
+/** How long a remote $ref may take to answer under --deep. */
+const FETCH_TIMEOUT_MS = 30_000;
+
 const USAGE =
   'Usage: npm run schema:compat -- <old-schema> <new-schema> [--strict] [--deep] [--json]\n' +
   '  Exit: 0 backward-compatible, 1 breaking, 2 strict-mode compatibility unknown.';
@@ -82,7 +85,8 @@ async function main() {
     const resolve = createRefResolver(rootId, async (id) => {
       let text;
       if (isRemoteUrl(id)) {
-        const response = await fetch(id);
+        // A remote $ref that never answers must not hang the check.
+        const response = await fetch(id, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
         if (!response.ok) { throw new Error(`HTTP ${response.status} ${id}`); }
         text = await response.text();
       } else {

@@ -141,6 +141,9 @@ leaving the editor.
 
 ## History
 
+- **2026-12-08** — F15-FR-14: a referenced file keyed differently on each side
+  (the bundler suffixes a clashing name in the order it meets refs) is paired
+  by its origin, not reported as one document removed and another added.
 - **2026-12-07** — F15-FR-14/15 implemented (#249): `jsonschema.diff.deep`,
   `jstk diff --deep` and the `jsonschema_diff` tool's `deep` flag bundle each
   side's external references (F14) before the comparison. A Git HEAD baseline

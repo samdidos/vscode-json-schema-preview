@@ -48,6 +48,28 @@ suite('[F15-FR-14] deepDiffSchemas() — external targets compared', () => {
     assert.ok(!entries.some(e => e.path.startsWith('/$defs/own')));
   });
 
+  test('the same referenced file pairs up even when the bundler keyed it differently on each side', async () => {
+    // Two files share a stem, so the bundler suffixes the second one it meets;
+    // the new side meets them in the other order.
+    const oldSchema = { properties: { x: { $ref: './a/common.json' }, y: { $ref: './b/common.json' } } };
+    const newSchema = { properties: { y: { $ref: './b/common.json' }, x: { $ref: './a/common.json' } } };
+    const before = { '/w/a/common.json': { type: 'string' }, '/w/b/common.json': { type: 'integer' } };
+    const after = { ...before, '/w/b/common.json': { type: 'string' } };
+    const entries = await deepDiffSchemas(side(oldSchema, before), side(newSchema, after));
+    assert.deepStrictEqual(entries.map(e => [e.path, e.kind, e.change]), [
+      ['/$defs/common_2/type', 'breaking', 'type(s) removed: integer (in b/common.json)'],
+    ]);
+  });
+
+  test('a new file that took an old key moves aside, so the old file still pairs up', async () => {
+    const oldSchema = { properties: { x: { $ref: './a/common.json' } } };
+    const newSchema = { properties: { y: { $ref: './b/common.json' }, x: { $ref: './a/common.json' } } };
+    const files = { '/w/a/common.json': { type: 'string' }, '/w/b/common.json': { type: 'integer' } };
+    const entries = await deepDiffSchemas(side(oldSchema, files), side(newSchema, files));
+    assert.ok(!entries.some(e => e.path.startsWith('/$defs/common/') || e.path === '/$defs/common'), JSON.stringify(entries));
+    assert.ok(entries.some(e => e.path.startsWith('/$defs/common_moved')), JSON.stringify(entries));
+  });
+
   test('a back-reference to the root points into it rather than embedding a copy', async () => {
     const schema = { type: 'object', properties: { child: { $ref: './child.json' } } };
     const files = { '/w/child.json': { properties: { parent: { $ref: './person.json' } } }, '/w/person.json': schema };

@@ -154,6 +154,8 @@ existing consumers).
 
 ## History
 
+- **2026-12-08** — F26-FR-13: `schema:compat --deep` gives a remote reference
+  30 seconds to answer, so an unresponsive host cannot hang the check.
 - **2026-12-07** — F26-FR-13 implemented (#249): `schema:compat --deep` and
   the action's `deep` input. The action checks the base commit out into a
   detached worktree, so the base schema's references resolve as they were at
