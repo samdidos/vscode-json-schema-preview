@@ -555,10 +555,17 @@
       "release": "0.24.0"
     },
     "F03-FR-24": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/dialects.ts",
+        "src/core/ajvFactory.ts",
+        "src/core/externalRefs.ts",
+        "src/editor/ValidationManager.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         331
       ],
@@ -2584,10 +2591,18 @@
       "release": "0.27.0"
     },
     "F17-FR-22": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaLinter.ts",
+        "src/core/dialects.ts",
+        "src/editor/dialectSources.ts",
+        "src/editor/SchemaLintManager.ts",
+        "src/editor/WorkspaceValidateCommand.ts",
+        "src/toolkit/commands.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         331
       ],
@@ -5248,10 +5263,16 @@
       "implementedAt": "2026-09-09"
     },
     "F34-FR-14": {
-      "status": "planned",
-      "impl": [],
+      "status": "implemented",
+      "impl": [
+        "src/core/schemaDetection.ts",
+        "src/core/dialects.ts",
+        "src/editor/dialectSources.ts",
+        "src/editor/schemaDocuments.ts"
+      ],
       "note": "",
       "specifiedAt": "2026-12-05",
+      "implementedAt": "2026-12-07",
       "issues": [
         331
       ],
@@ -5360,6 +5381,25 @@
         "src/editor/PreviewWebPanel.ts"
       ],
       "note": "VS Code API-bound; verified by manual / E2E testing"
+    },
+    "S01-SR-12": {
+      "status": "implemented",
+      "impl": [
+        "src/editor/localRead.ts",
+        "src/editor/dialectSources.ts",
+        "src/editor/ValidationManager.ts",
+        "src/editor/schemaResolver.ts",
+        "src/editor/watchModes.ts",
+        "src/editor/deepDiffSides.ts",
+        "src/editor/SchemaTestsCommand.ts"
+      ],
+      "note": "",
+      "specifiedAt": "2026-12-08",
+      "implementedAt": "2026-12-08",
+      "issues": [
+        331
+      ],
+      "release": "0.26.0"
     },
     "S02-SR-01": {
       "status": "implemented",

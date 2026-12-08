@@ -45,3 +45,11 @@ untrusted code execution and limits resource loading to necessary origins only.
 - **S01-SR-11** The `localResourceRoots` of each webview panel MUST be scoped
   to the minimum necessary directory (e.g. the schema file's parent directory
   for the preview panel).
+
+### Files Named by a Document
+
+- **S01-SR-12** A local path that a document names — a `$schema` or `$ref`
+  read without the user choosing that file — MUST be read only when it is a
+  regular file no larger than 16 MiB, and MUST be opened without blocking, so a
+  device (`/dev/zero`) or a named pipe written into a workspace file can
+  neither exhaust the extension host's memory nor hang it.

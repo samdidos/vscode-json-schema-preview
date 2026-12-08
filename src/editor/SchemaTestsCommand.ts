@@ -7,7 +7,7 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { readFileSync } from 'fs';
+import { readRegularFileSync } from './localRead';
 import {
   parseTestSuite, runTestSuite, isSuitePath, renderSuiteReport,
   type SuiteResult, type TestSuite, type CaseResult,
@@ -158,7 +158,7 @@ async function runSuites(diagnostics: vscode.DiagnosticCollection, targets: read
       loadInstance: (relPath: string) => {
         const abs = suiteRoot && resolveWithin(suiteRoot, suiteDir, relPath);
         if (!abs) { throw new Error(outsideRootMessage(relPath)); }
-        const text = readFileSync(abs, 'utf-8');
+        const text = readRegularFileSync(abs).text; // S01-SR-12
         return parseDataText(text, languageIdForPath(abs) ?? 'json')[0];
       },
     });

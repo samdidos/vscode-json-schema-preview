@@ -188,7 +188,9 @@ severities in parentheses.
   `required-declared` reports (F17-FR-10); F17-FR-18 also stays silent in
   applicator positions and on nodes that declare no properties, where the
   parent schema usually declares the name (`then: { required: [...] }`).
-
+- **2026-12-07** — F17-FR-22 implemented (#331): the declared keywords are the
+  meta-schema's `properties` and those of the meta-schemas it extends, read
+  from disk or the cache in the editor and from local files only in the CLI.
 - **2026-12-05** — Added F17-FR-17..20 (planned, #329): rules for schemas that
   pass their meta-schema but cannot be what the author meant — unresolved
   references, undeclared `required` names, inert keywords and contradictory

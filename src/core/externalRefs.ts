@@ -13,7 +13,8 @@
 // `a.json` first.
 
 import { pathToFileURL } from 'url';
-import { normaliseDraft } from './ajvFactory';
+import { normaliseDraft, customMetaSchemaUri } from './ajvFactory';
+import { metaSchemaFallbackNotice } from './dialects';
 
 /** Reads one document by absolute URI (`file:` or `http(s):`); throws on failure. */
 export type DocumentLoader = (uri: string) => Promise<unknown>;
@@ -23,6 +24,12 @@ export interface ExternalRefs {
   documents: Map<string, unknown>;
   /** One line per reference target that could not be loaded. */
   failures: string[];
+  /**
+   * F03-FR-24 — set when the schema's `$schema` names a custom meta-schema
+   * that could not be loaded: the one line to tell the user that validation
+   * fell back to the draft inferred from the schema's keywords.
+   */
+  metaSchemaNotice?: string;
 }
 
 /** Most documents followed from one root — a guard against runaway graphs. */
@@ -101,6 +108,20 @@ export async function loadExternalRefs(schema: unknown, rootUri: string, load: D
   const queue: Array<{ doc: unknown; logical: string; physical: string }> = [
     { doc: root, logical: rootId, physical: rootUri },
   ];
+  // F03-FR-24 — a custom dialect's meta-schema, loaded like a `$ref` target and
+  // stored under the URI compileSchema looks it up by.
+  let metaSchemaNotice: string | undefined;
+  const metaUri = customMetaSchemaUri(root, rootUri);
+  if (metaUri && !META_SCHEMA.test(metaUri)) {
+    try {
+      const meta = await load(metaUri);
+      if (meta === undefined) { throw new Error('could not be loaded'); }
+      documents.set(metaUri, meta);
+      known.add(metaUri);
+    } catch (e) {
+      metaSchemaNotice = metaSchemaFallbackNotice(metaUri, e instanceof Error ? e.message : String(e));
+    }
+  }
   for (let next = queue.shift(); next; next = queue.shift()) {
     const found = scan(next.doc, next.logical, next.physical);
     found.ids.forEach(id => known.add(id));
@@ -136,7 +157,7 @@ export async function loadExternalRefs(schema: unknown, rootUri: string, load: D
       queue.push({ doc, logical: docId, physical: loaded.from });
     }
   }
-  return { documents, failures };
+  return metaSchemaNotice ? { documents, failures, metaSchemaNotice } : { documents, failures };
 }
 
 /**

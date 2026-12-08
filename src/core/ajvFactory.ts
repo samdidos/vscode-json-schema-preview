@@ -11,6 +11,7 @@
 
 import { migrateSchema } from './draftMigration';
 import { createHash } from 'crypto';
+import { standardDraftOf, knownDialect, metaSchemaDraft } from './dialects';
 
 export type SchemaDraft = '2020-12' | '2019-09' | 'draft-07' | 'draft-06' | 'draft-04';
 
@@ -48,23 +49,22 @@ function keywordsUsed(schema: unknown): Set<string> {
 }
 
 /**
- * Classify a schema by its declared `$schema` URI (F03-FR-15). Without one, the
- * draft is inferred from the keywords the schema uses: a 2020-12-only or
- * 2019-09-only keyword selects that draft, a keyword both share selects
- * 2020-12 (2019-09 when some `items` is an array, its tuple form), and anything
- * else is draft-07.
+ * Classify a schema by its declared `$schema` URI (F03-FR-15). A custom
+ * dialect (F03-FR-24) takes the draft its meta-schema — `meta`, when the
+ * caller loaded it — is itself written in. Without either, the draft is
+ * inferred from the keywords the schema uses: a 2020-12-only or 2019-09-only
+ * keyword selects that draft, a keyword both share selects 2020-12 (2019-09
+ * when some `items` is an array, its tuple form), and anything else is
+ * draft-07.
  */
-export function draftOf(schema: unknown): SchemaDraft {
+export function draftOf(schema: unknown, meta?: unknown): SchemaDraft {
   const dollar =
     schema && typeof schema === 'object'
       ? (schema as Record<string, unknown>).$schema
       : undefined;
   if (typeof dollar === 'string') {
-    if (dollar.includes('2020-12')) { return '2020-12'; }
-    if (dollar.includes('2019-09')) { return '2019-09'; }
-    if (/draft-04/.test(dollar)) { return 'draft-04'; }
-    if (/draft-06/.test(dollar)) { return 'draft-06'; }
-    return 'draft-07';
+    const declared = standardDraftOf(dollar) ?? knownDialect(dollar)?.draft ?? metaSchemaDraft(meta);
+    if (declared) { return declared; }
   }
   if (!schema || typeof schema !== 'object') { return 'draft-07'; }
   const used = keywordsUsed(schema);
@@ -252,8 +252,8 @@ const DRAFT_07_META = 'http://json-schema.org/draft-07/schema';
  * `validateFormats: false` is passed (F03-FR-20). Ajv's console logging is
  * off unless `opts.logger` says otherwise: an unknown format is not an error.
  */
-export function createAjv(schema: unknown, opts: object): AjvInstance {
-  const draft = draftOf(schema);
+export function createAjv(schema: unknown, opts: object, meta?: unknown): AjvInstance {
+  const draft = draftOf(schema, meta);
   const Ctor: AjvCtor = draft === '2020-12'
     ? require('ajv/dist/2020').default
     : draft === '2019-09'
@@ -279,9 +279,36 @@ export function createAjv(schema: unknown, opts: object): AjvInstance {
  * converted to the numeric form (the F22 rewrites); any other document is
  * returned as is.
  */
-export function normaliseDraft(schema: unknown): unknown {
-  if (draftOf(schema) !== 'draft-04') { return schema; }
+export function normaliseDraft(schema: unknown, meta?: unknown): unknown {
+  if (draftOf(schema, meta) !== 'draft-04') { return schema; }
   return migrateSchema(schema, 'draft-07').schema;
+}
+
+/**
+ * F03-FR-24 — the URI of `schema`'s custom meta-schema (resolved against its
+ * `$id`, else `baseUri`), when its `$schema` names neither a standard draft
+ * nor a dialect known offline. Undefined otherwise.
+ */
+export function customMetaSchemaUri(schema: unknown, baseUri?: string): string | undefined {
+  if (!isObjectSchema(schema) || typeof schema.$schema !== 'string') { return undefined; }
+  const dollar = schema.$schema;
+  if (standardDraftOf(dollar) || knownDialect(dollar)) { return undefined; }
+  const id = typeof schema.$id === 'string' ? schema.$id : undefined;
+  for (const base of [id && baseUri ? safeUrl(id, baseUri) : id, baseUri, undefined]) {
+    const resolved = safeUrl(dollar, base);
+    if (resolved) { return resolved; }
+  }
+  return dollar;
+}
+
+function safeUrl(ref: string, base?: string): string | undefined {
+  try {
+    const url = new URL(ref, base);
+    url.hash = '';
+    return url.href;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface CompileOptions {
@@ -299,8 +326,20 @@ export interface CompileOptions {
  * Throws when the schema does not compile.
  */
 export function compileSchema(schema: unknown, ajvOpts: object, opts: CompileOptions = {}): ReturnType<AjvInstance['compile']> {
-  const root = normaliseDraft(schema);
-  const ajv = createAjv(root, ajvOpts);
+  // F03-FR-24 — a custom dialect compiles under the draft its meta-schema is
+  // written in (or the inferred one when it was not loaded). Its `$schema` is
+  // dropped before compiling: Ajv would otherwise refuse a meta-schema it
+  // cannot validate against, and keywords of vocabularies Ajv does not
+  // implement are annotations under `strict: false` either way.
+  const metaUri = customMetaSchemaUri(schema, opts.baseUri);
+  const meta = metaUri ? opts.externals?.get(metaUri) : undefined;
+  const normalised = normaliseDraft(schema, meta);
+  const ajv = createAjv(normalised, ajvOpts, meta);
+  let root = normalised;
+  if (metaUri && isObjectSchema(normalised)) {
+    const { $schema: _dialect, ...rest } = normalised;
+    root = rest;
+  }
   for (const [uri, doc] of opts.externals ?? []) {
     if (uri === opts.baseUri) { continue; }
     try {

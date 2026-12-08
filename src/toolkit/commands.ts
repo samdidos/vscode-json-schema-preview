@@ -18,6 +18,7 @@ import {
 import { parseSchemaText, parseRef, parseJsonPointer, resolvePointer } from '../core/schemaPointer';
 import { languageForSchemaSource } from '../core/languages';
 import { lintSchema } from '../core/schemaLinter';
+import { needsMetaSchema, declaredKeywords } from '../core/dialects';
 import { diffSchemas, summarise, renderReport, type DiffEntry } from '../core/schemaDiff';
 import { deepDiffSchemas } from '../core/deepDiff';
 import { compatibilityVerdict, verdictExitCode, renderCompatReport } from '../core/schemaCompat';
@@ -190,11 +191,20 @@ function refLoader(io: ToolkitIO): DocumentLoader {
   };
 }
 
-/** The base URI and external documents `schema` (read from `source`) needs (F03-FR-19). */
-async function compileOptions(io: ToolkitIO, schema: unknown, source: string): Promise<CompileOptions> {
+/**
+ * The base URI and external documents `schema` (read from `source`) needs
+ * (F03-FR-19), and the F03-FR-24 notice when its custom meta-schema could not
+ * be loaded.
+ */
+async function compileOptions(io: ToolkitIO, schema: unknown, source: string): Promise<CompileOptions & { notice?: string }> {
   const baseUri = isRemote(source) ? source : fileUri(source);
-  const { documents } = await loadExternalRefs(schema, baseUri, refLoader(io));
-  return { baseUri, externals: documents };
+  const { documents, metaSchemaNotice } = await loadExternalRefs(schema, baseUri, refLoader(io));
+  return { baseUri, externals: documents, notice: metaSchemaNotice };
+}
+
+/** Prefix a result's stderr with a notice, said once for the whole run (F03-FR-24). */
+function withNotice(result: CommandResult, notice: string | undefined): CommandResult {
+  return notice ? { ...result, stderr: `${notice}\n${result.stderr}` } : result;
 }
 
 /** Read + parse a schema from a path or an `http(s)` URL (F27-FR-04), or a data-error result. */
@@ -264,10 +274,10 @@ export async function validateFiles(request: ValidateFilesRequest, io: ToolkitIO
   if ('fail' in expanded) { return expanded.fail; }
   const loaded = await loadSchemaSource(io, schemaFile);
   if ('fail' in loaded) { return loaded.fail; }
-  const compile = await compileOptions(io, loaded.schema, loaded.source);
+  const { notice, ...compile } = await compileOptions(io, loaded.schema, loaded.source);
   const label = fileLabel(expanded.files);
   const checks = expanded.files.map((dataFile) => checkDataFile(io, dataFile, schemaFile, loaded.schema, compile, label(dataFile)));
-  return reportChecks(checks, formatOf(request), 'validate');
+  return withNotice(reportChecks(checks, formatOf(request), 'validate'), notice);
 }
 
 function checkDataFile(
@@ -345,6 +355,26 @@ function isMissingFile(e: unknown): boolean {
   return code === undefined || code === 'ENOENT' || code === 'ENOTDIR';
 }
 
+/**
+ * F17-FR-22 — the keywords a schema's custom meta-schema declares, when that
+ * meta-schema (and those it extends) is a local file. Lint never fetches, so a
+ * remote meta-schema contributes nothing.
+ */
+function localDialectKeywords(io: ToolkitIO, text: string, languageId: string, abs: string): ReadonlySet<string> | undefined {
+  const schema = parseSchemaText(text, languageId);
+  const dollar = schema && typeof schema === 'object' ? (schema as Record<string, unknown>).$schema : undefined;
+  if (typeof dollar !== 'string' || !needsMetaSchema(dollar)) { return undefined; }
+  const read = (uri: string): unknown => {
+    if (!uri.startsWith('file:')) { return undefined; }
+    const file = fileURLToPath(uri);
+    try { return parseSchemaText(io.readFile(file), languageForSchemaSource(file)); } catch { return undefined; }
+  };
+  let metaUri: string;
+  try { metaUri = new URL(dollar, fileUri(abs)).href.split('#', 1)[0]; } catch { return undefined; }
+  const meta = read(metaUri);
+  return meta === undefined ? undefined : declaredKeywords(metaUri, meta, read);
+}
+
 function checkSchemaQuality(io: ToolkitIO, schemaFile: string, name: string): FileCheck {
   const abs = path.resolve(io.cwd, schemaFile);
   let text: string;
@@ -360,7 +390,7 @@ function checkSchemaQuality(io: ToolkitIO, schemaFile: string, name: string): Fi
   const fileExists = (ref: string): boolean => {
     try { io.readFile(path.resolve(dir, ref)); return true; } catch (e) { return !isMissingFile(e); }
   };
-  const found = lintSchema(text, languageId, { fileExists })
+  const found = lintSchema(text, languageId, { fileExists, declaredKeywords: localDialectKeywords(io, text, languageId, abs) })
     .map((f) => ({ ...f, line: lineAt(text, f.offset) + 1 }))
     .sort((a, b) => a.offset - b.offset);
 

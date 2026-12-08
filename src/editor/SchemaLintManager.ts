@@ -9,6 +9,7 @@ import { getLintEnabled, getLintRuleSeverities } from './settings';
 import { isJsonSchemaFile } from './schemaDocuments';
 import { isSupported } from '../core/languages';
 import { computeJsonSchemaInsertEdits, computeYamlSchemaUpsertEdit } from '../core/inlineBindingEdits';
+import { dialectKeywords } from './dialectSources';
 
 const SOURCE = 'json-schema-lint';
 const DEBOUNCE_MS = 400;
@@ -59,7 +60,10 @@ export class SchemaLintManager implements vscode.CodeActionProvider {
     }
 
     const overrides = getLintRuleSeverities();
-    const findings = lintSchema(document.getText(), document.languageId, lintOptionsFor(document.uri));
+    const text = document.getText();
+    // F17-FR-22 — keywords the schema's custom meta-schema declares are known.
+    const declaredKeywords = dialectKeywords(text, document.languageId, document.uri.fsPath);
+    const findings = lintSchema(text, document.languageId, { ...lintOptionsFor(document.uri), declaredKeywords });
     const kept: LintFinding[] = [];
     const diags: vscode.Diagnostic[] = [];
 

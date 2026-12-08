@@ -12,6 +12,7 @@ import {
   checkContradiction, checkKeywordAppliesToType, checkRequiredDeclared, checkUnresolvedRef,
   enterResource, indexDocument, type CorrectnessOptions, type DocumentIndex, type NodeContext,
 } from './schemaLintCorrectness';
+import { knownDialect } from './dialects';
 
 // ── Normalised schema tree ───────────────────────────────────────────────────
 
@@ -166,9 +167,20 @@ function nearestKeyword(key: string): string | undefined {
  * Lint a schema document. Returns findings carrying their default severity;
  * the caller applies per-rule severity overrides and skips `off` rules.
  */
-export function lintSchema(text: string, languageId: string, options: CorrectnessOptions = {}): LintFinding[] {
+export function lintSchema(
+  text: string,
+  languageId: string,
+  options: CorrectnessOptions & { declaredKeywords?: ReadonlySet<string> } = {},
+): LintFinding[] {
   const root = buildSchemaTree(text, languageId);
   if (!root || root.kind !== 'object') { return []; }
+  // F17-FR-22 — keywords the schema's dialect declares are not unknown: those
+  // the caller read from its custom meta-schema, and a known dialect's own.
+  const dialect = prop(root, '$schema')?.value;
+  const declared = new Set<string>([
+    ...(options.declaredKeywords ?? []),
+    ...(dialect?.kind === 'scalar' && typeof dialect.value === 'string' ? knownDialect(dialect.value)?.keywords ?? [] : []),
+  ]);
   const findings: LintFinding[] = [];
   const isJson = !isYaml(languageId);
 
@@ -197,7 +209,7 @@ export function lintSchema(text: string, languageId: string, options: Correctnes
   }
 
   checkMetaSchema(root, findings);
-  const run: Run = { findings, isJson, compile: createSubCompiler(), index: indexDocument(root), options };
+  const run: Run = { findings, isJson, compile: createSubCompiler(), index: indexDocument(root), options, declared };
   walkSchema(root, run, enterResource(root, { resource: root, remoteBase: false, inApplicator: false }));
   return findings;
 }
@@ -267,6 +279,8 @@ interface Run {
   compile: SubCompiler;
   index: DocumentIndex;
   options: CorrectnessOptions;
+  /** F17-FR-22 — keywords the schema's dialect declares, so not unknown. */
+  declared: ReadonlySet<string>;
 }
 
 /** Keywords whose subschemas are combined with their parent rather than standing alone. */
@@ -300,7 +314,7 @@ function walkSchema(node: TreeNode, run: Run, parent: NodeContext): void {
       value.props.forEach(sub => { if (sub.value.kind === 'object') { child(sub.value, true); } });
     } else if (key === 'enum') {
       checkDuplicateEnum(value, findings, isJson);
-    } else if (!DATA_KEYWORDS.has(key) && !isKnownOrExtension(key)) {
+    } else if (!DATA_KEYWORDS.has(key) && !isKnownOrExtension(key) && !run.declared.has(key)) {
       findings.push(unknownKeywordFinding(entry));
     }
   }
