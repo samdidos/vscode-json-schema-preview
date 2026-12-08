@@ -33,8 +33,10 @@ import { parseSchemaText, locatePointerTarget, parseJsonPointer } from '../core/
 import { languageForSchemaSource, isSupported } from '../core/languages';
 import { SchemaAuthManager } from './SchemaAuthManager';
 import { SchemaCache } from './SchemaCache';
-import { getLintRuleSeverities, getWorkspaceValidationMaxFiles } from './settings';
+import { getLintRuleSeverities, getWorkspaceValidationMaxFiles, getValidationOnSchemaChange } from './settings';
 import { createRefLoader, readCacheFirst } from './schemaSources';
+import { dependencyChecker } from '../core/watchDeps';
+import { readSchemaFromDisk, watchSchemaSaves } from './watchModes';
 
 const SOURCE = 'json-schema-workspace';
 const CONCURRENCY = 4;
@@ -53,6 +55,61 @@ export function registerWorkspaceValidation(
     vscode.commands.registerCommand('jsonschema.validateWorkspace', () =>
       validateWorkspace(diagnostics, auth, cache)),
   );
+  // F20-FR-10 — opt-in re-validation of a schema's data files on save.
+  watchSchemaSaves(context, getValidationOnSchemaChange, changed =>
+    revalidateDependents(diagnostics, auth, cache, changed));
+}
+
+/** The schema reference a data file is bound to, settings first (F20-FR-02). */
+function boundSchemaRef(doc: vscode.TextDocument): { ref: string; fromSettings: boolean } | undefined {
+  const settingsRef = findBoundSchemaPath(doc);
+  if (settingsRef) { return { ref: settingsRef, fromSettings: true }; }
+  const inlineRef = extractInlineSchemaUrl(doc);
+  return inlineRef && !isMetaSchemaRef(inlineRef) ? { ref: inlineRef, fromSettings: false } : undefined;
+}
+
+/**
+ * F20-FR-10 — re-validate every workspace data file bound to a schema that is,
+ * or depends on, one of the `changed` files, unopened files included. Only
+ * those files' diagnostics are replaced; the rest of the collection is left as
+ * it was. Returns the files re-validated.
+ */
+export async function revalidateDependents(
+  diagnostics: vscode.DiagnosticCollection,
+  auth: SchemaAuthManager,
+  cache: SchemaCache,
+  changed: readonly string[],
+): Promise<vscode.Uri[]> {
+  if (!vscode.workspace.workspaceFolders?.length) { return []; }
+  const uris = await vscode.workspace.findFiles(FILE_GLOB, undefined, getWorkspaceValidationMaxFiles());
+  const checks = changed.map(file => dependencyChecker(file, readSchemaFromDisk));
+  const run = new WorkspaceRun(diagnostics, auth, cache, !vscode.workspace.isTrusted);
+  const affected: vscode.Uri[] = [];
+  for (const uri of uris) {
+    const languageId = languageIdForPath(uri.fsPath);
+    if (!languageId || !isSupported(languageId) || isSuitePath(uri.fsPath)) { continue; }
+    let text: string;
+    try {
+      const buffer = await fs.promises.readFile(uri.fsPath);
+      if (buffer.length > MAX_FILE_BYTES) { continue; }
+      text = buffer.toString('utf-8');
+    } catch { continue; }
+    const binding = boundSchemaRef({ uri, languageId, getText: () => text } as vscode.TextDocument);
+    // A save only ever touches a local file; a remote schema cannot depend on it.
+    if (!binding || SchemaAuthManager.isRemoteUrl(binding.ref)) { continue; }
+    const schemaPath = resolveLocalSchemaPath(binding.ref, uri);
+    let depends = false;
+    for (const check of checks) {
+      if (await check(schemaPath)) { depends = true; break; }
+    }
+    if (!depends) { continue; }
+    diagnostics.delete(uri);
+    try {
+      await run.processFile(uri);
+    } catch { /* F20-FR-04 — one file failing never stops the others */ }
+    affected.push(uri);
+  }
+  return affected;
 }
 
 async function validateWorkspace(
@@ -250,11 +307,9 @@ class WorkspaceRun {
 
     // (a)+(b) Data files: settings binding first, else a non-meta inline
     // $schema (F20-FR-02).
-    const settingsRef = findBoundSchemaPath(lightDoc);
-    const inlineRef = settingsRef ? undefined : extractInlineSchemaUrl(lightDoc);
-    const schemaRef = settingsRef ?? (inlineRef && !isMetaSchemaRef(inlineRef) ? inlineRef : undefined);
-    if (schemaRef) {
-      await this.validateDataFile(uri, text, languageId, schemaRef, settingsRef !== undefined, relPath, folder, fileDiags);
+    const binding = boundSchemaRef(lightDoc);
+    if (binding) {
+      await this.validateDataFile(uri, text, languageId, binding.ref, binding.fromSettings, relPath, folder, fileDiags);
     }
 
     if (fileDiags.length) { this.diagnostics.set(uri, fileDiags); }

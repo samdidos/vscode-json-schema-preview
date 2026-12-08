@@ -163,14 +163,14 @@ suite('extension — activate()', () => {
 
   test('onDidSaveTextDocument re-evaluates context', () => {
     ext.activate(context);
-    const cb = vscode.workspace.onDidSaveTextDocument.lastCall.args[0];
     const doc = {
       languageId: 'json',
       getText: () => '{"title":"no schema"}',
       uri: { fsPath: '/ws/data.json' },
     };
     vscode.window.activeTextEditor = { document: doc };
-    cb(doc);
+    // Several features listen for saves (the watch modes too); fire them all.
+    for (const call of vscode.workspace.onDidSaveTextDocument.getCalls()) { call.args[0](doc); }
     assert.ok(
       vscode.commands.executeCommand.calledWith('setContext', 'jsonschema.isJsonSchema', false)
     );

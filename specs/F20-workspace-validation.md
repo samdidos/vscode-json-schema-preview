@@ -123,6 +123,12 @@ file.
 
 ## History
 
+- **2026-12-08** — F20-FR-10 / F29-FR-15: saving a data file bound to a schema
+  (settings, or an inline `$schema` naming no meta-schema) no longer starts a
+  workspace scan; it is data, which validation on save already covers.
+- **2026-12-07** — F20-FR-10 implemented (#246): on save, the schemas each
+  bound data file names are checked for a local dependency on the saved file;
+  only the dependent files are re-validated and have their diagnostics replaced.
 - **2026-12-05** — Added F20-FR-10 (planned, #246): re-validating a schema's
   data files when the schema changes — the first slice of the watch modes,
   scheduled ahead of the others.

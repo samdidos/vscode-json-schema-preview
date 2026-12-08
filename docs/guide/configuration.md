@@ -162,7 +162,37 @@ Maximum number of files the **JSON Schema: Validate Workspace** command scans in
   "jsonschema.workspaceValidation.maxFiles": 5000
 }
 ```
+
+## `jsonschema.validation.onSchemaChange`
+
+| Type | Default |
+|------|---------|
+| `boolean` | `false` |
+
+When on, saving a schema file — or a local file it references through `$ref` — re-validates every workspace data file bound to that schema, including files that aren't open, using the same discovery as **JSON Schema: Validate Workspace**. Only those files' diagnostics are replaced. The run starts after a short pause once you save, never while you type.
+
+```json
+{
+  "jsonschema.validation.onSchemaChange": true
+}
+```
 <!-- spec:F20 end -->
+
+<!-- spec:F29 start -->
+## `jsonschema.tests.onSave`
+
+| Type | Default |
+|------|---------|
+| `boolean` | `false` |
+
+When on, saving a schema file — or a local file it references through `$ref` — re-runs the `*.schema.test.json` suites whose `schema` is that file or references it. Failing cases appear as diagnostics on the suite, exactly as with **JSON Schema: Run Schema Tests**; other suites' results are left as they were.
+
+```json
+{
+  "jsonschema.tests.onSave": true
+}
+```
+<!-- spec:F29 end -->
 
 ---
 

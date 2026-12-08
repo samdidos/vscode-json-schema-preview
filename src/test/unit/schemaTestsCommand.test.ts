@@ -82,10 +82,10 @@ suite('SchemaTestsCommand — running suites from the editor', () => {
     fs.rmSync(outside, { recursive: true, force: true });
   });
 
-  test('[F29-FR-10] registration disposes the diagnostic collection and the command with the extension', () => {
+  test('[F29-FR-10][F29-FR-15] registration disposes the diagnostic collection, the save watch and the command with the extension', () => {
     registerSchemaTests(context as never);
     assert.strictEqual(vscodeMock.languages.createDiagnosticCollection.firstCall.args[0], 'jsonschema-tests');
-    assert.strictEqual(context.subscriptions.length, 2);
+    assert.strictEqual(context.subscriptions.length, 4);
     assert.strictEqual(context.subscriptions[0], collection);
   });
 

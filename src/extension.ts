@@ -25,7 +25,7 @@ import { SchemaRefCompletionProvider } from './editor/SchemaRefCompletionProvide
 import { TomlIntellisenseProvider } from './editor/TomlIntellisenseProvider';
 import { SchemaLintManager } from './editor/SchemaLintManager';
 import { SchemaCatalogManager } from './editor/SchemaCatalogManager';
-import { bundleSchemaCommand } from './editor/SchemaBundleCommand';
+import { bundleSchemaCommand, registerBundleSync } from './editor/SchemaBundleCommand';
 import { generateTypesCommand } from './editor/GenerateTypesCommand';
 import { registerSchemaDiff } from './editor/SchemaDiffCommand';
 import { registerWorkspaceValidation } from './editor/WorkspaceValidateCommand';
@@ -263,7 +263,7 @@ export function activate(context: vscode.ExtensionContext) {
     // ── Credentials and the local schema cache (F07/F08) ───────────────────────
     ...schemaCacheCommands(services),
 
-    vscode.commands.registerCommand('jsonschema.bundleSchema', bundleSchemaCommand(authManager, schemaCache)),
+    vscode.commands.registerCommand('jsonschema.bundleSchema', bundleSchemaCommand(authManager, schemaCache, registerBundleSync(context, authManager, schemaCache))),
 
     // ── Generate TypeScript types from a schema (F18) ─────────────────────────
     vscode.commands.registerCommand('jsonschema.generateTypes', generateTypesCommand(authManager, schemaCache)),

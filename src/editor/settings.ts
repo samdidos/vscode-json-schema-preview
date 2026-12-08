@@ -219,3 +219,13 @@ export function getSchemaDetection(): SchemaDetection {
   const raw = cfg.get<string>('schemaDetection');
   return raw === 'filename' || raw === 'strict' ? raw : 'auto';
 }
+
+/** Whether saving a schema re-validates the workspace data bound to it (F20-FR-10; default false). */
+export function getValidationOnSchemaChange(): boolean {
+  return vscode.workspace.getConfiguration('jsonschema.validation').get<boolean>('onSchemaChange') === true;
+}
+
+/** Whether saving a schema re-runs the test suites guarding it (F29-FR-15; default false). */
+export function getTestsOnSave(): boolean {
+  return vscode.workspace.getConfiguration('jsonschema.tests').get<boolean>('onSave') === true;
+}
