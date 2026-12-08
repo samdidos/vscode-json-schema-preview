@@ -277,12 +277,13 @@ function numericBound(node: ObjectNode, side: 'min' | 'max'): Bound | undefined 
   const candidates: Bound[] = [];
   if (inclusive) { candidates.push({ value: inclusive.value, exclusive: exclusiveFlag, at: inclusive.at, key: inclusiveKey }); }
   if (exclusive) { candidates.push({ value: exclusive.value, exclusive: true, at: exclusive.at, key: exclusiveKey }); }
-  if (!candidates.length) { return undefined; }
+  const [first, ...rest] = candidates;
+  if (!first) { return undefined; }
   const tighter = (a: Bound, b: Bound): Bound => {
     if (a.value !== b.value) { return (side === 'min' ? a.value > b.value : a.value < b.value) ? a : b; }
     return a.exclusive ? a : b;
   };
-  return candidates.reduce(tighter);
+  return rest.reduce((best, next) => tighter(best, next), first);
 }
 
 const COUNT_PAIRS: Array<[string, string, string]> = [
