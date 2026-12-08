@@ -47,6 +47,9 @@ export class BundleSyncs implements vscode.Disposable {
   private readonly status: vscode.StatusBarItem;
   private readonly debouncer: Debouncer<string>;
   private readonly listener: vscode.Disposable;
+  /** The rebuild running for each target, and the targets saved again meanwhile. */
+  private readonly inFlight = new Map<string, Promise<void>>();
+  private readonly again = new Set<string>();
 
   constructor(
     private readonly auth: SchemaAuthManager,
@@ -77,13 +80,32 @@ export class BundleSyncs implements vscode.Disposable {
     }
   }
 
-  /** Rebuild one bundle from disk and write it; a failure warns and keeps the sync. */
-  async rebuild(target: string): Promise<void> {
+  /**
+   * Rebuild one bundle from disk and write it; a failure warns and keeps the
+   * sync. One rebuild per target runs at a time: a save during a rebuild queues
+   * one more, so a slow (remote) rebuild can never land after a newer one.
+   */
+  rebuild(target: string): Promise<void> {
+    const running = this.inFlight.get(target);
+    if (running) { this.again.add(target); return running; }
+    const run = (async () => {
+      do {
+        this.again.delete(target);
+        await this.rebuildOnce(target);
+      } while (this.again.has(target));
+    })().finally(() => this.inFlight.delete(target));
+    this.inFlight.set(target, run);
+    return run;
+  }
+
+  private async rebuildOnce(target: string): Promise<void> {
     const sync = this.syncs.get(target);
     if (!sync) { return; }
     try {
       const root = await readSchemaFromDisk(sync.root);
       const { schema } = await bundleSchema(root, makeResolver(this.auth, this.cache, sync.root), { rootId: sync.root });
+      // Stopped while it was building: the target is no longer ours to write.
+      if (this.syncs.get(target) !== sync) { return; }
       await fs.promises.writeFile(target, await serializeBundle(schema, sync.languageId), 'utf-8');
       sync.deps = await localDependencies(sync.root, readSchemaFromDisk);
     } catch (e) {

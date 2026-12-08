@@ -7,6 +7,8 @@ import { parseSchemaText } from '../core/schemaPointer';
 import { languageForSchemaSource } from '../core/languages';
 import { isSuitePath } from '../core/schemaTests';
 import { createDebouncer, WATCH_DEBOUNCE_MS, type Timers } from '../core/watchDeps';
+import { isMetaSchemaRef } from '../core/workspaceValidation';
+import { findBoundSchemaPath, extractInlineSchemaUrl } from './bindingLookup';
 
 /** Read and parse the schema at an absolute path; throws when it cannot. */
 export async function readSchemaFromDisk(absPath: string): Promise<unknown> {
@@ -19,12 +21,29 @@ const SCHEMA_LANGUAGES = new Set(['json', 'jsonc', 'yaml', 'yml']);
 
 /**
  * Whether a saved document could be a schema or a document a schema
- * references: a JSON/YAML file on disk that is not a test suite. Detection is
+ * references: a JSON/YAML file on disk that is neither a test suite nor a
+ * data file bound to a schema. Detection is
  * deliberately loose — a referenced fragment rarely looks like a schema — the
  * dependency check decides.
  */
 export function mayBeSchemaSource(doc: vscode.TextDocument): boolean {
-  return doc.uri.scheme === 'file' && SCHEMA_LANGUAGES.has(doc.languageId) && !isSuitePath(doc.uri.fsPath);
+  return doc.uri.scheme === 'file' && SCHEMA_LANGUAGES.has(doc.languageId) && !isSuitePath(doc.uri.fsPath)
+    && !isBoundData(doc);
+}
+
+/**
+ * A data file bound to a schema — through settings, or an inline `$schema`
+ * that names no meta-schema (F20-FR-02). Saving one starts no workspace scan:
+ * it is data, and validation on save already covers it.
+ */
+function isBoundData(doc: vscode.TextDocument): boolean {
+  try {
+    if (findBoundSchemaPath(doc)) { return true; }
+    const inline = extractInlineSchemaUrl(doc);
+    return inline !== undefined && !isMetaSchemaRef(inline);
+  } catch {
+    return false; // undecidable: let the dependency check decide
+  }
 }
 
 /**

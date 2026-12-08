@@ -73,6 +73,13 @@ suite('watchModes — the debounced save listener', () => {
     assert.strictEqual(mayBeSchemaSource(savedDoc('/ws/a.schema.test.json')), false);
   });
 
+  test('[F20-FR-10] saving a data file bound to a schema starts no scan; a schema still does', () => {
+    const doc = (text: string) => ({ ...savedDoc('/ws/d.json'), version: 1, getText: () => text });
+    assert.strictEqual(mayBeSchemaSource(doc('{"$schema": "./person.schema.json", "name": "Ada"}')), false);
+    assert.strictEqual(mayBeSchemaSource(doc('{"$schema": "https://json-schema.org/draft/2020-12/schema"}')), true);
+    assert.strictEqual(mayBeSchemaSource(doc('{"type": "string"}')), true, 'an unbound fragment may be a $ref target');
+  });
+
   test('[F20-FR-10] saves are collected, debounced, and run only while enabled', async () => {
     const { timers, flush } = manualTimers();
     const context = { subscriptions: [] as Array<{ dispose(): void }> };
@@ -285,6 +292,36 @@ suite('[F14-FR-13] keeping a bundle in sync', () => {
     vscode.window.showQuickPick.callsFake(async (items: Array<{ target: string }>) => items[0]);
     await syncs.stop();
     assert.deepStrictEqual(syncs.targets, [], '"All" stops every sync');
+    syncs.dispose();
+  });
+
+  test('one rebuild per target at a time: a save meanwhile runs once more, after it', async () => {
+    const root = write('remote-root.json', { properties: { a: { $ref: 'https://e.test/a.json' } } });
+    const target = path.join(dir, 'remote-out.json');
+    const answers: Array<(text: string) => void> = [];
+    const gatedAuth = { fetchText: () => new Promise<string>(resolve => answers.push(resolve)) } as never;
+    const syncs = new BundleSyncs(gatedAuth, fakeCache);
+    await syncs.start(root, target, 'json');
+
+    const first = syncs.rebuild(target);
+    const second = syncs.rebuild(target);
+    assert.strictEqual(first, second, 'a save during a rebuild joins it');
+    await settle();
+    assert.strictEqual(answers.length, 1, 'the second rebuild waits for the first');
+    answers[0](JSON.stringify({ type: 'string' }));
+    await settle();
+    assert.strictEqual(answers.length, 2, 'then runs once more');
+    answers[1](JSON.stringify({ type: 'number' }));
+    await first;
+    assert.strictEqual(JSON.parse(fs.readFileSync(target, 'utf-8')).$defs.a.type, 'number', 'the newest build is the one on disk');
+
+    const stopped = syncs.rebuild(target);
+    await settle();
+    fs.rmSync(target);
+    await syncs.stop(target);
+    answers[2](JSON.stringify({ type: 'boolean' }));
+    await stopped;
+    assert.ok(!fs.existsSync(target), 'a bundle stopped mid-rebuild is not written');
     syncs.dispose();
   });
 
