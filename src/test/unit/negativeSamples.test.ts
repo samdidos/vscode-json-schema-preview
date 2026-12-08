@@ -139,6 +139,14 @@ suite('[F16-FR-15] generateNegatives() — gated, skipped when not isolated, det
     assert.ok(unresolved.skipped.some(s => s.keyword === '$ref' && /cannot resolve/.test(s.reason)));
   });
 
+  test('an enum with no free value of its type is reported as skipped', () => {
+    for (const values of [[{ a: 1 }], [null], [true, false]]) {
+      const result = generateNegatives({ $schema: D2020, enum: values });
+      assert.ok(result.ok);
+      assert.ok(result.skipped.some(s => s.keyword === 'enum' && s.schemaPath === '#/enum'), JSON.stringify(values));
+    }
+  });
+
   test('a mutation that leaves the instance valid is skipped', () => {
     // `pattern: ".*"` accepts "!!", so the pattern break does not hold.
     const result = generateNegatives({ $schema: D2020, type: 'string', pattern: '.*' });
@@ -209,6 +217,9 @@ suite('[F16-FR-14] jstk sample --invalid and the agent tool', () => {
     const open = await runCli(['sample', 's/open.json', '--invalid'], io);
     assert.strictEqual(open.code, EXIT.data);
     assert.match(open.stderr, /No constraint/);
+    const json = await runCli(['sample', 's/open.json', '--invalid', '--json'], io);
+    assert.strictEqual(json.code, EXIT.data, '--json reports nothing generated with the same code');
+    assert.deepStrictEqual(JSON.parse(json.stdout).cases, []);
   });
 
   test('the jsonschema_sample tool accepts invalid: true', async () => {

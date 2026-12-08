@@ -97,6 +97,7 @@ function mutations(schema: Schema, value: Json, schemaPath: string, ctx: Walk): 
       : [];
     const free = candidates.find(c => !taken.has(JSON.stringify(c)));
     if (free !== undefined) { out.push({ keyword: 'enum', make: () => free }); }
+    else { ctx.skip('enum', `${schemaPath}/enum`, 'no value of the same type lies outside this enum'); }
   }
   if ('const' in schema) {
     const c = schema.const;

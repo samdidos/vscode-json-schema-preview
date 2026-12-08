@@ -375,7 +375,9 @@ function sampleInvalid(request: SampleRequest, schema: unknown, resolveRef: (ref
     return err(`Cannot generate invalid samples for ${name}:\n${result.errors.map((e) => `  ${e}`).join('\n')}\n`, EXIT.data);
   }
   const suite = negativeSuite(`./${name}`, result.cases);
-  if (request.json) { return jsonOut({ suite, cases: result.cases, skipped: result.skipped }, EXIT.ok); }
+  // Nothing generated is the data code in either output form.
+  const code = result.cases.length ? EXIT.ok : EXIT.data;
+  if (request.json) { return jsonOut({ suite, cases: result.cases, skipped: result.skipped }, code); }
   const skipped = result.skipped.length
     ? `Skipped ${result.skipped.length} constraint(s) that cannot be broken in isolation:\n${result.skipped.map((k) => `  ${k.keyword} at ${k.schemaPath}: ${k.reason}`).join('\n')}\n`
     : '';

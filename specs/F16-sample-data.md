@@ -161,6 +161,9 @@ stable fixtures suitable for committing.
   F16-FR-08 gate rejected the result and no sample was produced. Added
   F16-FR-18 (planned, #344): `maxContains` honoured exactly, rather than
   only by the gate.
+- **2026-12-08** — F16-FR-15: an `enum` with no free value of its own type is
+  reported as skipped (it was silently left out), and `jstk sample --invalid
+  --json` exits with the data code when nothing was generated, as text output does.
 - **2026-12-07** — F16-FR-14/15/16 implemented (#244): **Generate Sample
   Data** → *Invalid cases (schema test suite)*, `jstk sample --invalid` and the
   `jsonschema_sample` tool's `invalid` flag. Each case breaks one keyword of
