@@ -72,6 +72,12 @@ not ground truth. The site states this next to the number.
   a median interval of ~1.3 days leaves the published Delivery view stale for
   most of its life; it sat three releases behind (ending at v0.13.0 while the
   extension shipped v0.16.0) when this requirement was written.
+  The refresh lands through its own pull request, after the tag exists, so the
+  test suite's freshness check MUST accept a snapshot that lacks only the
+  newest release tag and MUST fail when it lacks any older one. A release
+  therefore never turns CI red on its own, and a refresh PR left unmerged
+  across a second release still does. `npm run dora:check` stays strict: it is
+  how the refresh workflow decides the file is due.
 - **S14-SR-09** `npm run dora:check` MUST distinguish **"no release tags are
   visible"** from **"`dora.json` is stale"**, and MUST say which. The two are
   indistinguishable by value — a checkout with no tags computes zero releases,
@@ -121,3 +127,11 @@ not ground truth. The site states this next to the number.
    `dora.dev`.
 4. `scripts/maturity-score.mjs` contains no reference to `dora.json`, and the
    maturity score is unaffected by this spec.
+
+## History
+
+- **2026-12-12** — S14-SR-08: the CI freshness check tolerates one release of
+  lag. Before, it required `dora.json` to cover the newest tag, which cannot
+  hold between a release and the merge of the refresh PR it triggers, so the
+  release commit's CI and every PR in that window failed although nothing was
+  wrong. The refresh flow itself is unchanged.

@@ -12,17 +12,23 @@ const script = read('scripts/dora-metrics.mjs');
 const refresh = read('.github/workflows/maturity-refresh.yml');
 const dora = JSON.parse(read('dora.json'));
 
-/** Newest `vX.Y.Z` tag reachable from this checkout, oldest→newest by
- *  creation date (mirrors scripts/dora-metrics.mjs's own ordering), or
- *  undefined when no tags are visible (shallow-clone hazard, S14-SR-09). */
-function latestVisibleTag(): string | undefined {
+/** `vX.Y.Z` tags visible in this checkout, oldest→newest by creation date
+ *  (mirrors scripts/dora-metrics.mjs's own ordering); empty when no tags are
+ *  visible (shallow-clone hazard, S14-SR-09). */
+function visibleTags(): string[] {
   const out = execFileSync(
     'git',
     ['for-each-ref', '--sort=creatordate', "--format=%(refname:short)", 'refs/tags/v*'],
     { cwd: ROOT, encoding: 'utf-8' },
   );
-  const tags = out.split('\n').filter(Boolean);
-  return tags[tags.length - 1];
+  return out.split('\n').filter(Boolean);
+}
+
+/** The release tags (oldest→newest) the snapshot should cover but does not.
+ *  The newest tag is exempt: its refresh arrives in a PR opened after it. */
+function staleReleases(tags: readonly string[], covered: readonly string[]): string[] {
+  const have = new Set(covered);
+  return tags.slice(0, -1).filter((t) => !have.has(t));
 }
 
 suite('S14 — delivery-metric freshness', () => {
@@ -90,27 +96,41 @@ suite('S14 — delivery-metric freshness', () => {
     );
   });
 
-  test('[S14-SR-08] the committed snapshot covers the released version', () => {
+  test('[S14-SR-08] the committed snapshot is at most one release behind the tags', () => {
     // The reason this requirement exists: dora.json sat three releases behind
     // the shipped extension, so the published Delivery view under-reported.
     //
-    // Compared against the actual latest git tag, not package.json's version:
-    // a release-please PR bumps package.json ahead of tagging (the tag lands
+    // Compared against the actual git tags, not package.json's version: a
+    // release-please PR bumps package.json ahead of tagging (the tag lands
     // only once that PR merges), so package.json alone can't tell a release
     // that's merely pending from a snapshot that's truly stale. When no tag
     // is visible at all (the shallow-checkout hazard S14-SR-09 already
     // handles for the CLI checker), there is nothing to compare against, so
     // this check is skipped rather than blamed on the data.
-    const latestTag = latestVisibleTag();
-    if (!latestTag) {
+    //
+    // The newest tag may be missing: the refresh that adds it is a PR opened
+    // after the tag, so until it merges the release commit and every PR in
+    // between would otherwise fail on a snapshot nobody could have updated.
+    const tags = visibleTags();
+    if (tags.length === 0) {
       return;
     }
-    const tags = (dora.perRelease as { tag: string }[]).map((r) => r.tag);
-    assert.ok(
-      tags.includes(latestTag),
-      `dora.json ends at ${tags[tags.length - 1]} but the latest release tag is ${latestTag} — run \`npm run dora\``,
+    const covered = (dora.perRelease as { tag: string }[]).map((r) => r.tag);
+    const missing = staleReleases(tags, covered);
+    assert.deepStrictEqual(
+      missing,
+      [],
+      `dora.json ends at ${covered[covered.length - 1]} and misses ${missing.join(', ')} — run \`npm run dora\``,
     );
-    assert.equal(dora.releaseCount, tags.length);
+    assert.equal(dora.releaseCount, covered.length);
+  });
+
+  test('[S14-SR-08] one release of lag is tolerated, two are not', () => {
+    assert.deepStrictEqual(staleReleases(['v1', 'v2', 'v3'], ['v1', 'v2', 'v3']), []);
+    assert.deepStrictEqual(staleReleases(['v1', 'v2', 'v3'], ['v1', 'v2']), [], 'the refresh PR is pending');
+    assert.deepStrictEqual(staleReleases(['v1', 'v2', 'v3'], ['v1']), ['v2'], 'a refresh was missed');
+    assert.deepStrictEqual(staleReleases(['v1', 'v2', 'v3'], ['v1', 'v3']), ['v2'], 'a hole is stale too');
+    assert.deepStrictEqual(staleReleases(['v1'], []), [], 'the very first release is pending too');
   });
 
   test('[S14-SR-09] a tagless checkout is reported as a checkout problem, not staleness', () => {
