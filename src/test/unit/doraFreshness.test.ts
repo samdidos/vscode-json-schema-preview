@@ -25,6 +25,13 @@ function latestVisibleTag(): string | undefined {
   return tags[tags.length - 1];
 }
 
+/** Release tags pointing at the checked-out commit: non-empty only on the
+ *  commit a release was cut from. */
+function tagsAtHead(): string[] {
+  const out = execFileSync('git', ['tag', '--points-at', 'HEAD', '--list', 'v*'], { cwd: ROOT, encoding: 'utf-8' });
+  return out.split('\n').filter(Boolean);
+}
+
 suite('S14 — delivery-metric freshness', () => {
   test('[S14-SR-08] the refresh runs after a release, not only on a schedule', () => {
     // The whole trigger block, before the first job.
@@ -101,8 +108,12 @@ suite('S14 — delivery-metric freshness', () => {
     // is visible at all (the shallow-checkout hazard S14-SR-09 already
     // handles for the CLI checker), there is nothing to compare against, so
     // this check is skipped rather than blamed on the data.
+    //
+    // One exception: the release commit itself, which the tag points at. The
+    // refresh PR can only follow it, so that commit's CI on main is the one
+    // run where nobody could have updated dora.json yet.
     const latestTag = latestVisibleTag();
-    if (!latestTag) {
+    if (!latestTag || tagsAtHead().includes(latestTag)) {
       return;
     }
     const tags = (dora.perRelease as { tag: string }[]).map((r) => r.tag);

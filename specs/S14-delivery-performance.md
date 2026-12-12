@@ -72,6 +72,10 @@ not ground truth. The site states this next to the number.
   a median interval of ~1.3 days leaves the published Delivery view stale for
   most of its life; it sat three releases behind (ending at v0.13.0 while the
   extension shipped v0.16.0) when this requirement was written.
+  The test suite's check that the snapshot covers the newest tag MUST skip
+  the commit that tag points at: the refresh is a pull request that can only
+  follow the release, so on the release commit itself the file cannot yet be
+  current. Every other commit is checked.
 - **S14-SR-09** `npm run dora:check` MUST distinguish **"no release tags are
   visible"** from **"`dora.json` is stale"**, and MUST say which. The two are
   indistinguishable by value — a checkout with no tags computes zero releases,
@@ -121,3 +125,9 @@ not ground truth. The site states this next to the number.
    `dora.dev`.
 4. `scripts/maturity-score.mjs` contains no reference to `dora.json`, and the
    maturity score is unaffected by this spec.
+
+## History
+
+- **2026-12-12** — S14-SR-08: the freshness test skips the release commit.
+  CI on that commit ran before the refresh PR could exist, so every release
+  turned main red although nothing was wrong. The refresh flow is unchanged.
