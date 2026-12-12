@@ -2,6 +2,17 @@
 
 All notable changes to the "json-schema-preview" extension will be documented in this file.
 
+## [0.26.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.25.0...v0.26.0) (2026-12-08)
+
+
+### Features
+
+* custom meta-schemas and dialects ([#352](https://github.com/samdidos/vscode-json-schema-preview/issues/352)) ([21c8541](https://github.com/samdidos/vscode-json-schema-preview/commit/21c854151f7e2dc0bc0afb72a0a8c79fb6b10078))
+* **diff:** deep mode that compares what external $refs point at ([#350](https://github.com/samdidos/vscode-json-schema-preview/issues/350)) ([10cb74f](https://github.com/samdidos/vscode-json-schema-preview/commit/10cb74f60a44315bd126e3881fe9ee34cab45819))
+* **lint:** rules for schemas that are valid but cannot be right ([#348](https://github.com/samdidos/vscode-json-schema-preview/issues/348)) ([fc3beb5](https://github.com/samdidos/vscode-json-schema-preview/commit/fc3beb5130c72220d9f9d4296aca6d706ef31c66))
+* **sample:** generate invalid cases that each break one constraint ([#349](https://github.com/samdidos/vscode-json-schema-preview/issues/349)) ([f88be5d](https://github.com/samdidos/vscode-json-schema-preview/commit/f88be5d1e706af855187c98fd33f18bc92652acf))
+* watch modes — bundle sync, re-validate and re-test on schema save ([#351](https://github.com/samdidos/vscode-json-schema-preview/issues/351)) ([e7a758f](https://github.com/samdidos/vscode-json-schema-preview/commit/e7a758f545f37d873bca6edfd40f7b437910d697))
+
 ## [0.25.0](https://github.com/samdidos/vscode-json-schema-preview/compare/v0.24.0...v0.25.0) (2026-12-06)
 
 
