@@ -186,10 +186,11 @@ suite('[F33-FR-18] publish-mcp-registry.yml lists an approved CLI release in the
   const runs = (): string[] => job.steps.map((s) => s.run ?? '');
   const indexOf = (needle: string): number => runs().findIndex((r) => r.includes(needle));
 
-  test('is its own workflow, run by hand with a validated version, from the cli-v tag', () => {
-    assert.deepStrictEqual(Object.keys(workflow.on), ['workflow_dispatch']);
-    const input = workflow.on.workflow_dispatch.inputs.version;
-    assert.strictEqual(input.required, true);
+  test('is its own workflow, called or run by hand with a validated version, from the cli-v tag', () => {
+    assert.deepStrictEqual(Object.keys(workflow.on).sort(), ['workflow_call', 'workflow_dispatch']);
+    for (const trigger of ['workflow_dispatch', 'workflow_call']) {
+      assert.strictEqual(workflow.on[trigger].inputs.version.required, true, `${trigger} takes the version`);
+    }
     assert.strictEqual(job.env?.VERSION, '${{ inputs.version }}');
     const validate = indexOf("grep -Eq '^[0-9]+\\.[0-9]+\\.[0-9]+$'");
     const checkout = job.steps.findIndex((s) => (s.uses ?? '').startsWith('actions/checkout@'));
@@ -198,8 +199,33 @@ suite('[F33-FR-18] publish-mcp-registry.yml lists an approved CLI release in the
     assert.ok(runs().every((r) => !r.includes('${{')), 'inputs reach shell steps through env, never interpolated');
     const publishCli = read('publish-cli.yml');
     assert.ok(!publishCli.includes('mcp-publisher'), 'publish-cli.yml must not publish to the registry itself');
+    assert.ok(publishCli.includes("the extension's release lists it in the MCP Registry"),
+      'the staging summary says the listing follows the extension release');
     assert.ok(publishCli.includes('run the \\"Publish to MCP Registry\\" workflow with version ${VERSION}'),
-      'the staging summary says to run this workflow once the version is live');
+      'and how to run this workflow by hand');
+  });
+
+  test('publish.yml lists the release once its publish job, gated on the live CLI, succeeds', () => {
+    const publishYml = YAML.parse(read('publish.yml'));
+    const caller = publishYml.jobs['publish-mcp-registry'];
+    assert.strictEqual(caller.uses, './.github/workflows/publish-mcp-registry.yml');
+    assert.deepStrictEqual(caller.needs, ['resolve-tag', 'publish']);
+    assert.strictEqual(caller.if, "needs.publish.result == 'success'", 'only after the release published');
+    assert.strictEqual(caller.with.version, '${{ needs.resolve-tag.outputs.version }}');
+    assert.deepStrictEqual(caller.permissions, { contents: 'read', 'id-token': 'write' });
+    // The gate: publish stops at its first step unless the CLI is live on npm.
+    const first = (publishYml.jobs.publish.steps as Step[]).find((s) => s.run);
+    assert.match(first?.run ?? '', /npm view "json-schema-toolkit@\$\{version\}" version/);
+    // A registry failure must not hold back the release: nothing depends on it.
+    for (const [name, other] of Object.entries(publishYml.jobs) as [string, { needs?: string | string[] }][]) {
+      assert.ok(![other.needs ?? []].flat().includes('publish-mcp-registry'), `${name} must not wait on the registry`);
+    }
+    // The version is the tag without its `v`, passed through env.
+    const resolve = publishYml.jobs['resolve-tag'];
+    assert.strictEqual(resolve.outputs.version, '${{ steps.version.outputs.version }}');
+    const derive = (resolve.steps as (Step & { id?: string; env?: Record<string, string> })[]).find((s) => s.id === 'version');
+    assert.strictEqual(derive?.env?.TAG, '${{ steps.resolve.outputs.tag }}');
+    assert.match(derive?.run ?? '', /version=\$\{TAG#v\}/);
   });
 
   test('refuses to publish until the version is approved and live on npm', () => {

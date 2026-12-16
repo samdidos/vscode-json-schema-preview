@@ -5049,9 +5049,10 @@
       "status": "implemented",
       "impl": [
         ".github/workflows/publish-mcp-registry.yml",
-        ".github/workflows/publish-cli.yml"
+        ".github/workflows/publish-cli.yml",
+        ".github/workflows/publish.yml"
       ],
-      "note": "manual publish-mcp-registry.yml: validated version input, cli-v tag checkout, live-on-npm check, pinned cosign-verified official mcp-publisher, GitHub OIDC; publish-cli.yml's staging summary points to it; asserted by distribution.test.ts",
+      "note": "publish-mcp-registry.yml (workflow_call + manual workflow_dispatch): validated version input, cli-v tag checkout, live-on-npm check, pinned cosign-verified official mcp-publisher, GitHub OIDC; publish.yml calls it after its publish job succeeds (that job stops unless the CLI is live on npm), nothing waits on it; publish-cli.yml staging summary says the listing follows the release and how to run it by hand; asserted by distribution.test.ts",
       "specifiedAt": "2026-11-25",
       "implementedAt": "2026-11-25"
     },
