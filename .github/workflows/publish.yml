@@ -45,6 +45,7 @@ jobs:
       contents: write # `gh release view`/`list` only return drafts to a token with push access
     outputs:
       tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,6 +83,12 @@ jobs:
               echo "No draft release matching manifest version $version — nothing to publish." >&2
             fi
           fi
+
+      - name: Derive the version from the tag
+        id: version
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: resolve-tag
@@ -218,3 +225,17 @@ jobs:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         # Exact version, installed with lifecycle scripts off (Sonar githubactions:S6505).
         run: npm exec --yes --ignore-scripts --package=ovsx@1.4.0 -- ovsx publish json-schema-preview.vsix --skip-duplicate
+
+  # F33-FR-18 — list the release in the MCP Registry. Only after `publish`
+  # succeeded: that job stops at its first step unless the CLI version is live
+  # on npm (S21-SR-10), and the registry accepts only a version npm serves. A
+  # separate job, so a registry outage never holds back the extension release.
+  publish-mcp-registry:
+    needs: [resolve-tag, publish]
+    if: needs.publish.result == 'success'
+    permissions:
+      contents: read
+      id-token: write # OIDC token mcp-publisher exchanges for io.github.samdidos/*
+    uses: ./.github/workflows/publish-mcp-registry.yml
+    with:
+      version: ${{ needs.resolve-tag.outputs.version }}

@@ -132,16 +132,21 @@ consumes it.
   a compromised later release. A unit test MUST fail when the pinned version and
   the CLI package version differ, so a CLI release cannot forget the bump.
 - **F33-FR-18** A CLI release MUST be publishable to the MCP Registry by its
-  own workflow, `publish-mcp-registry.yml`, run by hand with the version once
-  the maintainer has approved the staged npm version (S21-SR-06): the registry
-  only accepts a version npm serves, and a staged version is not served until
-  approved. The workflow MUST validate the version input and check out the
+  own workflow, `publish-mcp-registry.yml`, once the maintainer has approved
+  the staged npm version (S21-SR-06): the registry only accepts a version npm
+  serves, and a staged version is not served until approved. `publish.yml`
+  MUST call it with the release's version after its `publish` job succeeds,
+  and only then, since that job stops unless the CLI version is live on npm
+  (S21-SR-10); a registry failure MUST NOT hold back the extension release.
+  The workflow MUST also remain runnable by hand with a version, to catch up
+  or list a version again. The workflow MUST validate the version input and check out the
   `cli-v<version>` tag `publish-cli.yml` creates when it stages that version
   (S21-SR-08). Before touching the registry it MUST check that `server.json`
   there carries that version and that the version is live on npm with the
   expected `mcpName`, and otherwise fail with a message telling the maintainer
   to approve the staged version and run it again. `publish-cli.yml` MUST say,
-  in its staging summary, to run it once the version is live. The workflow
+  in its staging summary, that the listing follows the extension's release
+  and how to run it by hand. The workflow
   MUST use the official `mcp-publisher` from the `modelcontextprotocol/registry`
   GitHub releases, pinned to an exact release and with its Sigstore signature
   verified (cosign, against that release's workflow identity) before it runs.
@@ -220,6 +225,13 @@ The first three are tracked in [#252](https://github.com/samdidos/vscode-json-sc
 - **S15 (cross-platform tooling)** — the server is Node-only, no shell.
 
 ## History
+
+- **2026-12-16** — Amended F33-FR-18: `publish.yml` lists each release in the
+  MCP Registry after its `publish` job succeeds. The manual run was the only
+  path and was done once, so the registry still offered 0.22.0 while npm
+  served 0.26.0. The `publish` job already refuses to start until the CLI
+  version is live on npm, so the listing waits for the maintainer's approval
+  without a hook or a poll.
 
 - **2026-12-06** — Amended F33-FR-20 before release: a relative argument
   resolved against the first `--root`, so `jstk mcp --root ./schemas --root

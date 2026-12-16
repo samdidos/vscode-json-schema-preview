@@ -258,13 +258,15 @@ tools.
 The CLI package ships a `server.json` and an `mcpName` field
 (`io.github.samdidos/json-schema-toolkit`), which is what the
 [MCP Registry](https://registry.modelcontextprotocol.io) reads. The registry only accepts a version that is live on npm, and a CLI
-release is only *staged* there until you approve it, so listing it is a manual
-step after the approval:
+release is only *staged* there until you approve it, so the listing waits for
+the approval:
 
 1. Approve the staged version on npm (json-schema-toolkit → Staged, or
-   `npm stage approve <stage-id>`). The staging run's summary lists both steps.
-2. In GitHub Actions, run the **Publish to MCP Registry** workflow
-   (`publish-mcp-registry.yml`) with that version.
+   `npm stage approve <stage-id>`). The staging run's summary says how.
+2. The extension's **Publish** workflow lists that version in the registry
+   once its Marketplace job succeeds; that job only starts once the CLI
+   version is live. To list a version by hand, run the **Publish to MCP
+   Registry** workflow (`publish-mcp-registry.yml`) with it.
 
 The workflow checks out the `cli-v<version>` tag, refuses to continue if the
 version isn't live on npm yet, and then runs the official `mcp-publisher`
