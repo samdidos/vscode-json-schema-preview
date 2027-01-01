@@ -1,9 +1,9 @@
 {
   "$comment": "Cached OpenSSF Scorecard grade read by scripts/maturity-score.mjs. Refresh with `npm run maturity:ossf`.",
   "source": "https://api.securityscorecards.dev/projects/github.com/samdidos/vscode-json-schema-preview",
-  "fetchedAt": "2026-12-05",
-  "scorecardDate": "2026-12-05",
-  "score": 5.9,
+  "fetchedAt": "2027-01-01",
+  "scorecardDate": "2026-12-29",
+  "score": 6.2,
   "checks": [
     {
       "name": "Binary-Artifacts",
@@ -15,7 +15,7 @@
     },
     {
       "name": "CI-Tests",
-      "score": null
+      "score": 9
     },
     {
       "name": "CII-Best-Practices",
@@ -59,7 +59,7 @@
     },
     {
       "name": "SAST",
-      "score": null
+      "score": 10
     },
     {
       "name": "Security-Policy",
